@@ -1,6 +1,7 @@
 import { ArrowLeft, BarChart3, FileSignature, Inbox, Table2 } from 'lucide-react';
 
 import BrandLogo from '../BrandLogo';
+import AdminAuthArt from './AdminAuthArt';
 
 // What the panel is for (shown next to the form on large screens)
 const FEATURES = [
@@ -20,7 +21,7 @@ export default function AdminAuthLayout({ children, back }) {
     <main className="algPage">
       <aside className="algAside">
         <span className="algArt" aria-hidden="true">
-          <img src="/images/products/silo-tank.webp" alt="" loading="lazy" />
+          <AdminAuthArt />
         </span>
         <span className="algOrb one" aria-hidden="true" />
         <span className="algGrid" aria-hidden="true" />
