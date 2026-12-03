@@ -1,7 +1,6 @@
 import { ArrowLeft, BarChart3, FileSignature, Inbox, Table2 } from 'lucide-react';
 
 import BrandLogo from '../BrandLogo';
-import AdminAuthArt from './AdminAuthArt';
 
 // What the panel is for (shown next to the form on large screens)
 const FEATURES = [
@@ -20,10 +19,9 @@ export default function AdminAuthLayout({ children, back }) {
   return (
     <main className="algPage">
       <aside className="algAside">
-        <span className="algGlow" aria-hidden="true" />
-        <span className="algArt" aria-hidden="true">
-          <AdminAuthArt />
-        </span>
+        <span className="algOrb one" aria-hidden="true" />
+        <span className="algOrb two" aria-hidden="true" />
+        <span className="algGrid" aria-hidden="true" />
 
         <div className="algBrand">
           <BrandLogo variant="light" alt="RMA Plastik" />
@@ -49,13 +47,7 @@ export default function AdminAuthLayout({ children, back }) {
           </ul>
         </div>
 
-        <div className="algTrust">
-          <span>ISO 9001</span>
-          <span>ISO 14001</span>
-          <span>ISO 45001</span>
-        </div>
-
-        <small className="algCopy">© {new Date().getFullYear()} RMA Plastik — Rotasyonel Kalıplama</small>
+        <small className="algCopy">© {new Date().getFullYear()} RMA Plastik</small>
       </aside>
 
       <section className="algMain">
