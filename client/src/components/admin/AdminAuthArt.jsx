@@ -1,68 +1,68 @@
 /*
-  Hand-drawn blueprint-style sketch of a rotomoulded storage tank —
-  decorative only, stands in for a stock photo on the login panel.
-  Pure line art so it reads as a technical drawing, not a pasted image.
+  Signature mark for the admin sign-in screens: a technical-drawing take
+  on rotational moulding itself — two counter-rotating axes, each
+  carrying a mould at its ends, inside a static blueprint frame.
+  Pure line art (no photo), animated, decorative only.
 */
 export default function AdminAuthArt({ className = '' }) {
   return (
     <svg
       className={className}
-      viewBox="0 0 420 620"
+      viewBox="0 0 600 600"
       fill="none"
       aria-hidden="true"
       focusable="false"
     >
-      <circle className="aaaCompass" cx="210" cy="320" r="255" strokeDasharray="1.5 7" />
+      {/* static blueprint frame */}
+      <circle className="aaaCompass" cx="300" cy="300" r="284" strokeDasharray="1.5 7" />
 
-      {/* corner registration marks */}
-      {[[36, 40], [384, 40], [36, 580], [384, 580]].map(([x, y]) => (
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+        const rad = (deg * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const x1 = 300 + 286 * cos;
+        const y1 = 300 + 286 * sin;
+        const x2 = 300 + 300 * cos;
+        const y2 = 300 + 300 * sin;
+        return <path key={deg} d={`M${x1},${y1} L${x2},${y2}`} className="aaaTick" />;
+      })}
+
+      {[[40, 40], [560, 40], [40, 560], [560, 560]].map(([x, y]) => (
         <g key={`${x}-${y}`} className="aaaCrop">
           <path d={`M${x - 10},${y} h20`} />
           <path d={`M${x},${y - 10} v20`} />
         </g>
       ))}
 
-      {/* tank seams: front arc solid, back arc dashed */}
-      {[140, 260, 360, 440].map((y, i) => (
-        <g key={y}>
-          <path d={`M132,${y} A78,20 0 0,0 288,${y}`} className="aaaSolid" />
-          <path d={`M132,${y} A78,20 0 0,1 288,${y}`} className="aaaDashed" />
-          {i === 0 && (
-            <>
-              <circle cx="150" cy={y - 2} r="2" className="aaaRivet" />
-              <circle cx="270" cy={y - 2} r="2" className="aaaRivet" />
-            </>
-          )}
-        </g>
-      ))}
+      {/* primary rotation axis */}
+      <g className="algRingA">
+        <circle cx="300" cy="300" r="220" className="aaaDashed" />
+        <path d="M80,300 H520" className="aaaDashed" />
+        {[80, 520].map((x) => (
+          <g key={x} transform={`translate(${x},300)`}>
+            <rect x="-11" y="-21" width="22" height="42" rx="9" className="aaaSolid" />
+            <path d="M-11,-4 H11 M-11,10 H11" className="aaaSeam" />
+            <circle r="2" cy="-14" className="aaaRivet" />
+          </g>
+        ))}
+      </g>
 
-      {/* body sides */}
-      <path d="M132,140 V440" className="aaaSolid" />
-      <path d="M288,140 V440" className="aaaSolid" />
+      {/* secondary rotation axis, perpendicular, drawn as a squashed ellipse for perspective */}
+      <g className="algRingB">
+        <ellipse cx="300" cy="300" rx="220" ry="78" className="aaaDashed" />
+        <path d="M300,222 V378" className="aaaDashed" />
+        {[222, 378].map((y) => (
+          <g key={y} transform={`translate(300,${y})`}>
+            <rect x="-21" y="-11" width="42" height="22" rx="9" className="aaaSolid" />
+            <path d="M-4,-11 V11 M10,-11 V11" className="aaaSeam" />
+            <circle r="2" cx="-14" className="aaaRivet" />
+          </g>
+        ))}
+      </g>
 
-      {/* manhole cover */}
-      <ellipse cx="172" cy="118" rx="13" ry="4.5" className="aaaSolid" />
-      <path d="M172,122.5 V140" className="aaaSolid" />
-
-      {/* ladder */}
-      <path d="M252,150 V460" className="aaaSolid" />
-      <path d="M270,160 V452" className="aaaSolid" />
-      {Array.from({ length: 9 }, (_, i) => 168 + i * 36).map((y) => (
-        <path key={y} d={`M252,${y} H270`} className="aaaSolid" />
-      ))}
-
-      {/* support frame */}
-      <path d="M150,455 L108,566 H318 L270,455" className="aaaSolid" />
-      <path d="M150,455 L270,455" className="aaaDashed" />
-      <path d="M108,566 L318,566" className="aaaSolid" />
-
-      {/* dimension line */}
-      <path d="M132,598 V606 M288,598 V606 M132,602 H288" className="aaaDim" />
-
-      {/* stray drafting crosses */}
-      {[[60, 150], [360, 480], [70, 500]].map(([x, y]) => (
-        <path key={`${x}-${y}`} d={`M${x - 6},${y} h12 M${x},${y - 6} v12`} className="aaaCross" />
-      ))}
+      {/* hub */}
+      <circle cx="300" cy="300" r="11" className="aaaSolid" />
+      <path d="M300,282 V318 M282,300 H318" className="aaaSolid" />
     </svg>
   );
 }

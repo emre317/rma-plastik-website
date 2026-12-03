@@ -23,8 +23,6 @@ export default function AdminAuthLayout({ children, back }) {
         <span className="algArt" aria-hidden="true">
           <AdminAuthArt />
         </span>
-        <span className="algOrb one" aria-hidden="true" />
-        <span className="algGrid" aria-hidden="true" />
 
         <div className="algBrand">
           <BrandLogo variant="light" alt="RMA Plastik" />

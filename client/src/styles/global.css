@@ -28922,14 +28922,17 @@ html.booting .heroBrandName strong {
   inset: 0;
   overflow: hidden;
   display: block;
+  -webkit-mask-image: linear-gradient(100deg, transparent 0%, #000 38%, #000 100%);
+  mask-image: linear-gradient(100deg, transparent 0%, #000 38%, #000 100%);
 }
 
 .algArt svg {
   position: absolute;
-  inset-inline-end: -4%;
-  bottom: -6%;
-  width: min(48%, 380px);
+  top: 50%;
+  inset-inline-end: -14%;
+  width: min(86%, 660px);
   height: auto;
+  transform: translateY(-50%);
   color: var(--accent-light);
 }
 
@@ -28937,76 +28940,72 @@ html.booting .heroBrandName strong {
   stroke: currentColor;
   stroke-width: 1.4;
   stroke-linecap: round;
-  opacity: 0.4;
+  opacity: 0.42;
+}
+
+.algArt .aaaSeam {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.3;
 }
 
 .algArt .aaaDashed {
   stroke: currentColor;
-  stroke-width: 1.2;
-  stroke-dasharray: 3 5;
-  opacity: 0.22;
+  stroke-width: 1.1;
+  stroke-dasharray: 2 6;
+  opacity: 0.26;
 }
 
 .algArt .aaaRivet {
   fill: currentColor;
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 .algArt .aaaCompass {
   stroke: currentColor;
   stroke-width: 1;
-  opacity: 0.16;
+  opacity: 0.14;
+}
+
+.algArt .aaaTick {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.2;
 }
 
 .algArt .aaaCrop path {
   stroke: currentColor;
   stroke-width: 1.2;
-  opacity: 0.3;
-}
-
-.algArt .aaaCross {
-  stroke: currentColor;
-  stroke-width: 1.2;
-  opacity: 0.25;
-}
-
-.algArt .aaaDim {
-  stroke: currentColor;
-  stroke-width: 1;
   opacity: 0.28;
 }
 
-.algArt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, var(--ink-900) 0%, transparent 30%);
+.algArt .algRingA,
+.algArt .algRingB {
+  transform-origin: 300px 300px;
 }
 
-.algOrb {
-  position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: phDrift 22s ease-in-out infinite alternate;
+.algArt .algRingA {
+  animation: algOrbitCW 54s linear infinite;
 }
 
-.algOrb.one {
-  top: -18%;
-  inset-inline-end: -22%;
-  width: 640px;
-  aspect-ratio: 1;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent-light) 20%, transparent), transparent 65%);
+.algArt .algRingB {
+  animation: algOrbitCCW 70s linear infinite;
 }
 
-.algGrid {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1.4px);
-  background-size: 24px 24px;
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 80% 20%, #000 10%, transparent 75%);
-  mask-image: radial-gradient(ellipse 70% 60% at 80% 20%, #000 10%, transparent 75%);
+@keyframes algOrbitCW {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes algOrbitCCW {
+  to { transform: rotate(-360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .algArt .algRingA,
+  .algArt .algRingB {
+    animation: none;
+  }
 }
 
 .algBrand {
@@ -29056,23 +29055,31 @@ html.booting .heroBrandName strong {
 }
 
 .algFeatures {
+  position: relative;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 24px;
   list-style: none;
 }
 
+.algFeatures::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 22px;
+  bottom: 22px;
+  inset-inline-start: 19px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04));
+}
+
 .algFeatures li {
-  padding: 14px 16px;
+  position: relative;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 10px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .algFeatureIcon {
@@ -29081,15 +29088,19 @@ html.booting .heroBrandName strong {
   display: grid;
   place-items: center;
   flex: none;
-  border: 1px solid color-mix(in srgb, var(--accent-light) 30%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent-light) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-light) 40%, transparent);
+  border-radius: 50%;
+  background: var(--ink-900);
   color: var(--accent-light);
 }
 
 .algFeatureIcon svg {
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
+}
+
+.algFeatures > li > span:last-child {
+  padding-top: 3px;
 }
 
 .algFeatures strong {
@@ -29101,7 +29112,7 @@ html.booting .heroBrandName strong {
 .algFeatures small {
   display: block;
   margin-top: 2px;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.58);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -29160,12 +29171,23 @@ html.booting .heroBrandName strong {
 
 .algEyebrow {
   display: inline-flex;
-  margin-bottom: 10px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
   color: var(--accent);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.algEyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .algCard h1 {
@@ -29416,7 +29438,6 @@ html.booting .heroBrandName strong {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .algOrb,
   .algCard,
   .algError,
   .algSpin {
