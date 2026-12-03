@@ -20,6 +20,7 @@ export default function AdminAuthLayout({ children, back }) {
   return (
     <main className="algPage">
       <aside className="algAside">
+        <span className="algGlow" aria-hidden="true" />
         <span className="algArt" aria-hidden="true">
           <AdminAuthArt />
         </span>
