@@ -4,7 +4,7 @@ import { Languages, Plus, Trash2 } from 'lucide-react';
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { getSettings, updateSettings } from '../../services/adminContentApi';
-import { translateOfferTexts } from '../../services/adminApi';
+import { getOfferTranslateStatus, googleTranslateUrl, translateOfferTexts } from '../../services/adminApi';
 
 const GROUPS = [
   {
@@ -110,6 +110,12 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [translating, setTranslating] = useState(false);
+  // true: the server translates; false: Google Translate is opened in a new tab
+  const [autoTranslate, setAutoTranslate] = useState(false);
+
+  useEffect(() => {
+    call(getOfferTranslateStatus).then((response) => setAutoTranslate(response.data?.enabled === true)).catch(() => {});
+  }, [call]);
 
   useEffect(() => {
     (async () => {
@@ -257,10 +263,31 @@ export default function AdminSettings() {
                   <textarea rows={6} dir={item.dir} value={form[item.key]} placeholder={item.placeholder} onChange={(event) => setForm((current) => ({ ...current, [item.key]: event.target.value }))} />
                 </label>
               ))}
-              <button type="button" className="cmsButton" onClick={translateTerms} disabled={translating || !form.offerTerms.trim()}>
-                <Languages aria-hidden="true" />
-                {translating ? 'Çevriliyor…' : 'Türkçe metni İngilizce ve Arapçaya çevir'}
-              </button>
+              {autoTranslate ? (
+                <button type="button" className="cmsButton" onClick={translateTerms} disabled={translating || !form.offerTerms.trim()}>
+                  <Languages aria-hidden="true" />
+                  {translating ? 'Çevriliyor…' : 'Türkçe metni İngilizce ve Arapçaya çevir'}
+                </button>
+              ) : (
+                <>
+                  <small className="cmsHint">Türkçe metni Google Çeviri’de çevrilmiş olarak açın, çeviriyi kopyalayıp ilgili alana yapıştırın ve kaydedin.</small>
+                  <div className="adOfferTranslateLinks">
+                    {[['en', 'İngilizceye çevir'], ['ar', 'Arapçaya çevir']].map(([target, label]) => (
+                      <a
+                        key={target}
+                        className={`cmsButton${form.offerTerms.trim() ? '' : ' disabled'}`}
+                        href={form.offerTerms.trim() ? googleTranslateUrl(form.offerTerms, target) : undefined}
+                        aria-disabled={!form.offerTerms.trim()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Languages aria-hidden="true" />
+                        {label}
+                      </a>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="cmsCard">

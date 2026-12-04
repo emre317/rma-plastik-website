@@ -99,6 +99,15 @@ export function getQuoteAssignees(token) {
   });
 }
 
+/* { enabled }: false = no translation key on the server (Google Translate is opened instead) */
+export function getOfferTranslateStatus(token) {
+  return request('/quote/offer/translate', { token, fallbackMessage: 'Çeviri durumu alınamadı.' });
+}
+
+/* Turkish text opened in Google Translate in a new tab (no key or cost; the user copies the result) */
+export const googleTranslateUrl = (text, target) =>
+  `https://translate.google.com/?sl=tr&tl=${encodeURIComponent(target)}&op=translate&text=${encodeURIComponent(String(text || '').slice(0, 5000))}`;
+
 /* Turkish proforma texts -> { key: { en, ar } } (shown for review, not saved) */
 export function translateOfferTexts(texts, token) {
   return request('/quote/offer/translate', {

@@ -19,6 +19,7 @@ import {
   sendQuoteOffer,
   remindQuoteOffer,
   translateOfferTexts,
+  offerTranslateStatus,
   createProjectRequest,
   downloadProjectFile,
 } from '../controllers/quoteController.js';
@@ -106,6 +107,7 @@ router.get(
 router.get('/report', requireAdmin, sales, getQuoteReport);
 router.get('/assignees', requireAdmin, sales, getQuoteAssignees);
 // Turkish proforma terms / notes -> English and Arabic (returned, not saved)
+router.get('/offer/translate', requireAdmin, sales, offerTranslateStatus);
 router.post('/offer/translate', requireAdmin, sales, translateOfferTexts);
 router.get('/customer', requireAdmin, sales, getCustomer);
 router.get('/recent', requireAdmin, sales, getRecentQuotes);

@@ -9,7 +9,7 @@ import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import {
-  getQuoteAssignees, getQuoteById, remindQuoteOffer, saveQuoteOffer, sendQuoteOffer, translateOfferTexts,
+  getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, remindQuoteOffer, saveQuoteOffer, sendQuoteOffer, translateOfferTexts,
 } from '../../services/adminApi';
 import { getSettings } from '../../services/adminContentApi';
 import { SITE_URL } from '../../seo/site';
@@ -113,6 +113,8 @@ export default function AdminQuoteOffer() {
   const [quote, setQuote] = useState(null);
   const [settings, setSettings] = useState(null);
   const [team, setTeam] = useState([]);
+  // true: the server translates; false: the texts are opened in Google Translate
+  const [autoTranslate, setAutoTranslate] = useState(false);
   const [offer, setOffer] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState('');
@@ -125,12 +127,14 @@ export default function AdminQuoteOffer() {
 
     (async () => {
       try {
-        const [quoteResponse, settingsResponse, teamResponse] = await Promise.all([
+        const [quoteResponse, settingsResponse, teamResponse, translateResponse] = await Promise.all([
           call(getQuoteById, id),
           call(getSettings).catch(() => ({ data: {} })),
           call(getQuoteAssignees).catch(() => ({ team: [] })),
+          call(getOfferTranslateStatus).catch(() => ({ data: {} })),
         ]);
         if (cancelled) return;
+        setAutoTranslate(translateResponse.data?.enabled === true);
         const salesTeam = Array.isArray(teamResponse.team) ? teamResponse.team : [];
         setQuote(quoteResponse.data);
         setSettings(settingsResponse.data || {});
@@ -523,11 +527,27 @@ export default function AdminQuoteOffer() {
             <div className="adCardHead"><h2>Ticari Koşullar</h2><span className="adHint">Boş bırakılanlar belgede görünmez</span></div>
             {offer.language !== 'tr' && (offer.notes || offer.terms) && (
               <div className="adOfferTranslate">
-                <p className="adHint">Notları ve genel koşulları Türkçe yazdıysanız belge diline çevirebilirsiniz; çeviri kontrolünüz için alanlara yazılır, kaydetmeden önce okuyun.</p>
-                <button type="button" className="cmsButton" onClick={translateTexts} disabled={Boolean(busy)}>
-                  <Languages aria-hidden="true" />
-                  {busy === 'translate' ? 'Çevriliyor…' : `${offer.language === 'en' ? 'İngilizceye' : 'Arapçaya'} çevir`}
-                </button>
+                {autoTranslate ? (
+                  <>
+                    <p className="adHint">Notları ve genel koşulları Türkçe yazdıysanız belge diline çevirebilirsiniz; çeviri kontrolünüz için alanlara yazılır, kaydetmeden önce okuyun.</p>
+                    <button type="button" className="cmsButton" onClick={translateTexts} disabled={Boolean(busy)}>
+                      <Languages aria-hidden="true" />
+                      {busy === 'translate' ? 'Çevriliyor…' : `${offer.language === 'en' ? 'İngilizceye' : 'Arapçaya'} çevir`}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="adHint">Türkçe yazdığınız metni Google Çeviri’de {offer.language === 'en' ? 'İngilizceye' : 'Arapçaya'} çevrilmiş olarak açın, çeviriyi kopyalayıp aşağıdaki alana yapıştırın.</p>
+                    <span className="adOfferTranslateLinks">
+                      {[['notes', 'Notları çevir'], ['terms', 'Genel koşulları çevir']].filter(([key]) => String(offer[key] || '').trim()).map(([key, label]) => (
+                        <a key={key} className="cmsButton" href={googleTranslateUrl(offer[key], offer.language)} target="_blank" rel="noopener noreferrer">
+                          <Languages aria-hidden="true" />
+                          {label}
+                        </a>
+                      ))}
+                    </span>
+                  </>
+                )}
               </div>
             )}
             <div className="adOfferRow">

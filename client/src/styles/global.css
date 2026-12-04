@@ -26534,6 +26534,21 @@ html[lang="ar"] .ecoBandEyebrow {
   background: var(--ink-050);
 }
 
+.adOfferTranslateLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adOfferTranslateLinks .cmsButton {
+  text-decoration: none;
+}
+
+.adOfferTranslateLinks .cmsButton.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 .adOfferTranslate p {
   flex: 1 1 260px;
   margin: 0;

@@ -1210,6 +1210,11 @@ export async function translateOfferTexts(req, res) {
   }
 }
 
+/* Whether the panel can translate by itself; without a key it opens Google Translate instead */
+export function offerTranslateStatus(req, res) {
+  return res.json({ success: true, data: { enabled: isTranslationEnabled() } });
+}
+
 /* Save the offer; editing an offer that was already sent starts a new revision */
 export async function saveQuoteOffer(req, res) {
   try {
