@@ -365,6 +365,11 @@ const quoteRequestSchema = new mongoose.Schema(
           terms: { type: String, trim: true, default: '', maxlength: 3000 },
           preparedBy: { type: String, trim: true, default: '', maxlength: 120 },
           preparedByPhone: { type: String, trim: true, default: '', maxlength: 40 },
+          // The sales representative shown on the proforma and in the e-mail (picked
+          // from the user list; the phone is offered as a WhatsApp number too)
+          preparedByTitle: { type: String, trim: true, default: '', maxlength: 80 },
+          preparedByEmail: { type: String, trim: true, lowercase: true, default: '', maxlength: 254 },
+          preparedByWhatsapp: { type: Boolean, default: true },
           savedAt: { type: Date, default: null },
           sentAt: { type: Date, default: null },
           sentTo: { type: String, trim: true, default: '', maxlength: 254 },

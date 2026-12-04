@@ -31,6 +31,9 @@ const siteSettingsSchema = new mongoose.Schema(
     taxInfo: str(160),
     offerBankInfo: str(800),
     offerTerms: str(3000),
+    // Default general terms of English / Arabic proformas (Arabic falls back to English)
+    offerTermsEn: str(3000),
+    offerTermsAr: str(3000),
 
     // One-time catalogue changes already applied (services/catalogueMigrations.js)
     catalogueMigrations: { type: [String], default: [] },

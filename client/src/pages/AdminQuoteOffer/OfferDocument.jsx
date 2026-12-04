@@ -102,7 +102,7 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
               </td>
               <td className="ofRight" dir="ltr">{line.quantity} {line.unit || copy.unit}</td>
               <td className="ofRight" dir="ltr">{money(line.unitPrice)}</td>
-              {hasDiscount && <td className="ofRight" dir="ltr">{Number(line.discount) ? `%${line.discount}` : '—'}</td>}
+              {hasDiscount && <td className="ofRight" dir="ltr">{Number(line.discount) ? copy.percent(line.discount) : '—'}</td>}
               <td className="ofRight ofAmount" dir="ltr">{money(totals.lines[index])}</td>
             </tr>
           ))}
@@ -124,7 +124,7 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
           {totals.hasVat && (
             <>
               <div><dt>{copy.subtotal}</dt><dd dir="ltr">{money(totals.subtotal)}</dd></div>
-              <div><dt>{copy.vat} %{offer.vatRate}</dt><dd dir="ltr">{money(totals.vat)}</dd></div>
+              <div><dt>{copy.vat} {copy.percent(offer.vatRate)}</dt><dd dir="ltr">{money(totals.vat)}</dd></div>
             </>
           )}
           <div className="ofGrand">
@@ -161,7 +161,11 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
             <>
               <span className="ofLabel">{copy.preparedBy}</span>
               <strong><bdi>{offer.preparedBy}</bdi></strong>
-              {offer.preparedByPhone && <span dir="ltr">{offer.preparedByPhone}</span>}
+              {offer.preparedByTitle && <span dir="auto">{offer.preparedByTitle}</span>}
+              {offer.preparedByEmail && <span>{copy.email}: <bdi dir="ltr">{offer.preparedByEmail}</bdi></span>}
+              {offer.preparedByPhone && (
+                <span>{offer.preparedByWhatsapp === false ? copy.phone : copy.phoneWhatsapp}: <bdi dir="ltr">{offer.preparedByPhone}</bdi></span>
+              )}
             </>
           )}
           <span dir="ltr">{[company.phone, company.email].filter(Boolean).join(' · ')}</span>

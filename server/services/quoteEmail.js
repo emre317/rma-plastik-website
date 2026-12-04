@@ -552,9 +552,48 @@ export async function sendQuoteConfirmation(quote, contact = {}) {
 
 /* ---------- Commercial offer sent to the customer (PDF attached) ---------- */
 
+/*
+  Signature of the proforma and reminder e-mails: the sales representative
+  picked on the proforma (name, title, e-mail, phone with a WhatsApp link),
+  then the company line. `labels` are the document texts (offerCopy).
+*/
+function offerSignature(offer, labels, { phoneDisplay, email, whatsappLink }) {
+  const name = offer.preparedBy || 'RMA Plastik';
+  const phone = offer.preparedByPhone || '';
+  const wa = phone && offer.preparedByWhatsapp !== false ? whatsappLink(phone) : '';
+  const repEmail = offer.preparedByEmail || '';
+  const link = 'color:#e4173a;text-decoration:none;';
+
+  const rows = [
+    ...(repEmail ? [`${escapeHtml(labels.email)}: <a href="mailto:${escapeHtml(repEmail)}" style="${link}" dir="ltr">${escapeHtml(repEmail)}</a>`] : []),
+    ...(phone
+      ? [`${escapeHtml(wa ? labels.phoneWhatsapp : labels.phone)}: <a href="tel:${escapeHtml(phone.replace(/[^\d+]/g, ''))}" style="${link}" dir="ltr">${escapeHtml(phone)}</a>${wa ? ` · <a href="${escapeHtml(wa)}" style="${link}font-weight:700;">${escapeHtml(labels.emailWhatsapp)}</a>` : ''}`]
+      : []),
+  ];
+
+  const html = `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #e4e8ed;font-size:13px;line-height:1.7;color:#5c6673;">
+                ${offer.preparedBy ? `<span style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">${escapeHtml(labels.emailContact)}</span><br>` : ''}<strong style="color:#101317;font-size:14px;">${escapeHtml(name)}</strong>${offer.preparedByTitle ? ` · ${escapeHtml(offer.preparedByTitle)}` : ''}
+                ${rows.map((row) => `<br>${row}`).join('')}
+                <br><span dir="ltr">${escapeHtml(phoneDisplay)}</span> · ${escapeHtml(email)}
+              </p>`;
+
+  const text = [
+    ...(offer.preparedBy ? [`${labels.emailContact}:`] : []),
+    `${name}${offer.preparedByTitle ? ` · ${offer.preparedByTitle}` : ''}`,
+    ...(repEmail ? [`${labels.email}: ${repEmail}`] : []),
+    ...(phone ? [`${wa ? labels.phoneWhatsapp : labels.phone}: ${phone}${wa ? ` (${wa})` : ''}`] : []),
+    `${phoneDisplay} · ${email}`,
+  ];
+
+  return { html, text };
+}
+
+// Free text (notes, general terms) as e-mail paragraphs, line breaks kept
+const paragraphHtml = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>');
+
 export async function buildOfferEmail(quote, offer, contact = {}, hasExtraAttachments = false) {
   // Shared with the admin offer document (kept free of imports)
-  const { offerCopy, offerNumber, offerTotals, formatMoney, formatOfferDate } = await import('../../client/src/data/offerText.js');
+  const { offerCopy, offerNumber, offerTotals, formatMoney, formatOfferDate, whatsappLink } = await import('../../client/src/data/offerText.js');
 
   const lang = offer.language || 'tr';
   const copy = offerCopy(lang);
@@ -581,7 +620,7 @@ export async function buildOfferEmail(quote, offer, contact = {}, hasExtraAttach
     .join('');
 
   const totalRows = [
-    ...(totals.hasVat ? [[copy.subtotal, money(totals.subtotal)], [`${copy.vat} (%${offer.vatRate})`, money(totals.vat)]] : []),
+    ...(totals.hasVat ? [[copy.subtotal, money(totals.subtotal)], [`${copy.vat} (${copy.percent(offer.vatRate)})`, money(totals.vat)]] : []),
     [copy.total, money(totals.total)],
   ];
 
@@ -595,6 +634,10 @@ export async function buildOfferEmail(quote, offer, contact = {}, hasExtraAttach
   ].filter(([, value]) => value);
 
   const subject = copy.emailSubject(number);
+  const signature = offerSignature(offer, copy, { phoneDisplay, email, whatsappLink });
+
+  // Notes and general terms, as on the proforma
+  const blocks = [[copy.notes, offer.notes], [copy.terms, offer.terms]].filter(([, value]) => String(value || '').trim());
 
   const html = `<!doctype html>
 <html lang="${lang}" dir="${dir}">
@@ -653,11 +696,20 @@ export async function buildOfferEmail(quote, offer, contact = {}, hasExtraAttach
               </table>
             </td>
           </tr>
+          ${blocks
+            .map(([label, value]) => `
+          <tr>
+            <td style="padding:18px 32px 0;text-align:${align};">
+              <p style="margin:0 0 6px;font-size:11px;font-weight:700;color:#e4173a;letter-spacing:0.06em;text-transform:uppercase;">${escapeHtml(label)}</p>
+              <p style="margin:0;font-size:13px;line-height:1.65;color:#101317;">${paragraphHtml(value)}</p>
+            </td>
+          </tr>`)
+            .join('')}
           <tr>
             <td style="padding:20px 32px 28px;text-align:${align};font-size:14px;line-height:1.65;">
               <p style="margin:0 0 6px;">📎 ${escapeHtml(copy.emailAttachment(hasExtraAttachments))}</p>
               <p style="margin:0;">${escapeHtml(copy.emailReply)}</p>
-              <p style="margin:16px 0 0;color:#5c6673;font-size:13px;">${escapeHtml(offer.preparedBy || 'RMA Plastik')}${offer.preparedByPhone ? `<br><span dir="ltr">${escapeHtml(offer.preparedByPhone)}</span>` : ''}<br><span dir="ltr">${escapeHtml(phoneDisplay)}</span> · ${escapeHtml(email)}</p>
+              ${signature.html}
             </td>
           </tr>
         </table>
@@ -677,10 +729,11 @@ export async function buildOfferEmail(quote, offer, contact = {}, hasExtraAttach
     '',
     ...facts.map(([label, value]) => `${label}: ${value}`),
     '',
+    ...blocks.flatMap(([label, value]) => [`${label}:`, String(value).trim(), '']),
     copy.emailAttachment(hasExtraAttachments),
     copy.emailReply,
     '',
-    `${offer.preparedBy || 'RMA Plastik'}${offer.preparedByPhone ? ` (${offer.preparedByPhone})` : ''} · ${phoneDisplay} · ${email}`,
+    ...signature.text,
   ].join('\n');
 
   return { subject, html, text: plain, name, number, total: money(totals.total) };
@@ -747,7 +800,7 @@ const REMINDER_TEXT = {
 };
 
 export async function buildReminderEmail(quote, offer, contact = {}, previousCount = 0) {
-  const { offerNumber, offerTotals, formatMoney, formatOfferDate } = await import('../../client/src/data/offerText.js');
+  const { offerCopy, offerNumber, offerTotals, formatMoney, formatOfferDate, whatsappLink } = await import('../../client/src/data/offerText.js');
 
   const lang = REMINDER_TEXT[offer.language] ? offer.language : 'tr';
   const copy = REMINDER_TEXT[lang];
@@ -763,6 +816,7 @@ export async function buildReminderEmail(quote, offer, contact = {}, previousCou
   const firstReminderDate = previousCount > 0 ? formatOfferDate(offer.reminders?.[0]?.sentAt, lang) : '';
 
   const subject = copy.subject(number, previousCount + 1);
+  const signature = offerSignature(offer, offerCopy(lang), { phoneDisplay, email, whatsappLink });
 
   const html = `<!doctype html>
 <html lang="${lang}" dir="${dir}">
@@ -807,7 +861,7 @@ export async function buildReminderEmail(quote, offer, contact = {}, previousCou
             <td style="padding:22px 32px 28px;text-align:${align};font-size:14px;line-height:1.65;">
               <p style="margin:0 0 6px;">📎 ${escapeHtml(copy.attachment)}</p>
               <p style="margin:0;">${escapeHtml(copy.reply(offer.preparedBy))}</p>
-              <p style="margin:16px 0 0;color:#5c6673;font-size:13px;">${escapeHtml(offer.preparedBy || 'RMA Plastik')}${offer.preparedByPhone ? `<br><span dir="ltr">${escapeHtml(offer.preparedByPhone)}</span>` : ''}<br><span dir="ltr">${escapeHtml(phoneDisplay)}</span> · ${escapeHtml(email)}</p>
+              ${signature.html}
             </td>
           </tr>
         </table>
@@ -829,7 +883,7 @@ export async function buildReminderEmail(quote, offer, contact = {}, previousCou
     copy.attachment,
     copy.reply(offer.preparedBy),
     '',
-    `${offer.preparedBy || 'RMA Plastik'}${offer.preparedByPhone ? ` (${offer.preparedByPhone})` : ''} · ${phoneDisplay} · ${email}`,
+    ...signature.text,
   ].join('\n');
 
   return { subject, html, text, name, number };

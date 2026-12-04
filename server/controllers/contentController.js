@@ -19,11 +19,11 @@ const SETTINGS_FIELDS = [
   'phoneDisplay', 'phone', 'email', 'whatsapp',
   'addressStreet', 'addressDistrict', 'addressCountry',
   'linkedin', 'instagram', 'youtube', 'instagramHandle', 'youtubeHandle',
-  'companyLegalName', 'taxInfo', 'offerBankInfo', 'offerTerms',
+  'companyLegalName', 'taxInfo', 'offerBankInfo', 'offerTerms', 'offerTermsEn', 'offerTermsAr',
 ];
 
 // Longer texts; every other field is at most 300 characters
-const SETTINGS_LIMITS = { companyLegalName: 200, taxInfo: 160, offerBankInfo: 800, offerTerms: 3000 };
+const SETTINGS_LIMITS = { companyLegalName: 200, taxInfo: 160, offerBankInfo: 800, offerTerms: 3000, offerTermsEn: 3000, offerTermsAr: 3000 };
 
 function str(value, max = 5000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';

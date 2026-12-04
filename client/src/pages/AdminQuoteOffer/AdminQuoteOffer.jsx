@@ -8,13 +8,15 @@ import {
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
-import { getQuoteById, remindQuoteOffer, saveQuoteOffer, sendQuoteOffer } from '../../services/adminApi';
+import {
+  getQuoteAssignees, getQuoteById, remindQuoteOffer, saveQuoteOffer, sendQuoteOffer,
+} from '../../services/adminApi';
 import { getSettings } from '../../services/adminContentApi';
 import { SITE_URL } from '../../seo/site';
 import { dayValue, formatDate, todayValue } from '../../components/admin/quoteStatus';
 import builtInCompany from '../../data/company';
 import {
-  INCOTERMS, OFFER_CURRENCIES, formatMoney, offerNumber, offerTotals,
+  INCOTERMS, OFFER_CURRENCIES, defaultOfferTerms, formatMoney, offerCopy, offerNumber, offerTotals,
 } from '../../data/offerText';
 import { matchedOfferProducts } from '../../data/offerAttachments';
 import OfferDocument from './OfferDocument';
@@ -41,8 +43,24 @@ function addDays(days) {
   return date.toISOString().slice(0, 10);
 }
 
+/* The sales representative fields of the offer, from a user of the list */
+const repFields = (user) => ({
+  preparedBy: user?.name || '',
+  preparedByTitle: user?.title || '',
+  preparedByEmail: user?.email || '',
+  preparedByPhone: user?.phone || '',
+  preparedByWhatsapp: true,
+});
+
+/* The signed-in user in the sales team list (fresher than the copy kept at login) */
+function currentRep(team) {
+  const me = getAdminUser();
+  if (!me) return null;
+  return team.find((user) => user.id === String(me.id)) || team.find((user) => user.email && user.email === me.email) || me;
+}
+
 /* New offer: the requested products with empty prices (prices are entered by the sales team) */
-function draftFromQuote(quote, settings) {
+function draftFromQuote(quote, settings, team) {
   const items = Array.isArray(quote.items) && quote.items.length
     ? quote.items.map((item) => ({ ...emptyLine(), name: item.name, details: item.details || '', quantity: item.quantity || 1 }))
     : [{ ...emptyLine(), name: quote.product || '', details: quote.productDetails || '', quantity: quote.quantity || 1 }];
@@ -60,9 +78,10 @@ function draftFromQuote(quote, settings) {
     paymentTerms: '',
     validUntil: '',
     notes: '',
-    terms: settings?.offerTerms || '',
-    preparedBy: quote.assignee || getAdminUser()?.name || '',
-    preparedByPhone: getAdminUser()?.phone || '',
+    // General terms in the document's language (Site ayarları → Proforma fatura)
+    terms: defaultOfferTerms(settings, language),
+    // Whoever is preparing the proforma right now is its sales representative
+    ...repFields(currentRep(team)),
     revision: 1,
   };
 }
@@ -72,6 +91,9 @@ function fromSaved(offer) {
     ...offer,
     validUntil: dayValue(offer.validUntil),
     vatRate: offer.vatRate ?? null,
+    preparedByTitle: offer.preparedByTitle || '',
+    preparedByEmail: offer.preparedByEmail || '',
+    preparedByWhatsapp: offer.preparedByWhatsapp !== false,
     lines: (offer.lines || []).map((line) => ({ ...emptyLine(), ...line })),
   };
 }
@@ -90,6 +112,7 @@ export default function AdminQuoteOffer() {
 
   const [quote, setQuote] = useState(null);
   const [settings, setSettings] = useState(null);
+  const [team, setTeam] = useState([]);
   const [offer, setOffer] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState('');
@@ -102,14 +125,17 @@ export default function AdminQuoteOffer() {
 
     (async () => {
       try {
-        const [quoteResponse, settingsResponse] = await Promise.all([
+        const [quoteResponse, settingsResponse, teamResponse] = await Promise.all([
           call(getQuoteById, id),
           call(getSettings).catch(() => ({ data: {} })),
+          call(getQuoteAssignees).catch(() => ({ team: [] })),
         ]);
         if (cancelled) return;
+        const salesTeam = Array.isArray(teamResponse.team) ? teamResponse.team : [];
         setQuote(quoteResponse.data);
         setSettings(settingsResponse.data || {});
-        setOffer(quoteResponse.data.offer ? fromSaved(quoteResponse.data.offer) : draftFromQuote(quoteResponse.data, settingsResponse.data));
+        setTeam(salesTeam);
+        setOffer(quoteResponse.data.offer ? fromSaved(quoteResponse.data.offer) : draftFromQuote(quoteResponse.data, settingsResponse.data, salesTeam));
       } catch (err) {
         if (!cancelled) setMessage({ type: 'error', text: err.message });
       }
@@ -153,6 +179,18 @@ export default function AdminQuoteOffer() {
   const update = (changes) => {
     setOffer((current) => ({ ...current, ...changes }));
     setDirty(true);
+  };
+
+  // A new document language brings its own default general terms, unless they were edited
+  const changeLanguage = (language) => {
+    const terms = String(offer.terms || '').trim();
+    const untouched = !terms || ['tr', 'en', 'ar'].some((code) => terms === defaultOfferTerms(settings, code).trim());
+    update({ language, ...(untouched ? { terms: defaultOfferTerms(settings, language) } : {}) });
+  };
+
+  const pickRep = (userId) => {
+    const user = team.find((item) => item.id === userId);
+    if (user) update(repFields(user));
   };
 
   const updateLine = (index, changes) =>
@@ -296,6 +334,9 @@ export default function AdminQuoteOffer() {
   }
 
   const totals = offerTotals(offer);
+  const copy = offerCopy(offer.language);
+  // The representative in the list whose details are on the offer ('' = typed by hand)
+  const repId = (team.find((user) => user.name === offer.preparedBy && (user.email || '') === (offer.preparedByEmail || '')) || team.find((user) => user.name === offer.preparedBy))?.id || '';
   const money = (value) => formatMoney(value, offer.currency, offer.language);
   const missingPrice = offer.lines.some((line) => !Number(line.unitPrice));
   const number = offerNumber(quote._id, offer.revision);
@@ -331,7 +372,7 @@ export default function AdminQuoteOffer() {
                 <span>Belge Dili</span>
                 <Dropdown
                   value={offer.language}
-                  onChange={(language) => update({ language })}
+                  onChange={changeLanguage}
                   label="Belge Dili"
                   options={LANGS.map((item) => ({ value: item.code, label: item.label }))}
                 />
@@ -355,16 +396,49 @@ export default function AdminQuoteOffer() {
                 <button key={days} type="button" className="adChip" onClick={() => update({ validUntil: addDays(days) })}>{days} gün</button>
               ))}
             </div>
+          </div>
+
+          {/* Sales representative: on the proforma and in the e-mail signature */}
+          <div className="adCard">
+            <div className="adCardHead">
+              <h2>Satış Temsilcisi</h2>
+              <span className="adHint">Proformada ve e-postada görünür</span>
+            </div>
+            <div className="cmsField">
+              <span>Kullanıcı listesinden seçin</span>
+              <Dropdown
+                value={repId}
+                onChange={pickRep}
+                label="Satış temsilcisi"
+                placeholder={offer.preparedBy ? `${offer.preparedBy} (elle girildi)` : 'Seçin…'}
+                options={team.map((user) => ({ value: user.id, label: [user.name, user.title].filter(Boolean).join(' – ') }))}
+              />
+              <small>Ad, unvan, e-posta ve telefon kullanıcı listesinden gelir; yeni proformada o an hazırlayan kişi seçilidir. Bu proforma için aşağıda değiştirebilirsiniz.</small>
+            </div>
             <div className="adOfferRow">
-              <label className="cmsField adOfferWide">
-                <span>Hazırlayan</span>
-                <input value={offer.preparedBy} maxLength={120} onChange={(event) => update({ preparedBy: event.target.value })} placeholder="ör. Ayşe Demir – İhracat" />
-              </label>
               <label className="cmsField">
-                <span>Hazırlayanın Telefonu</span>
-                <input value={offer.preparedByPhone} maxLength={40} dir="ltr" onChange={(event) => update({ preparedByPhone: event.target.value })} placeholder="ör. +90 532 000 00 00" />
+                <span>Ad Soyad</span>
+                <input value={offer.preparedBy} maxLength={120} onChange={(event) => update({ preparedBy: event.target.value })} placeholder="ör. Ayşe Demir" />
+              </label>
+              <label className="cmsField adOfferWide">
+                <span>Unvan</span>
+                <input value={offer.preparedByTitle} maxLength={80} onChange={(event) => update({ preparedByTitle: event.target.value })} placeholder="ör. İhracat Satış Temsilcisi" />
               </label>
             </div>
+            <div className="adOfferRow">
+              <label className="cmsField adOfferWide">
+                <span>E-posta</span>
+                <input type="email" value={offer.preparedByEmail} maxLength={254} dir="ltr" onChange={(event) => update({ preparedByEmail: event.target.value })} placeholder="ad.soyad@rmaplastik.com" />
+              </label>
+              <label className="cmsField">
+                <span>Telefon</span>
+                <input type="tel" value={offer.preparedByPhone} maxLength={40} dir="ltr" onChange={(event) => update({ preparedByPhone: event.target.value })} placeholder="+90 532 000 00 00" />
+              </label>
+            </div>
+            <label className="cmsCheck">
+              <input type="checkbox" checked={offer.preparedByWhatsapp !== false} onChange={(event) => update({ preparedByWhatsapp: event.target.checked })} />
+              <span>Bu numaradan WhatsApp ile ulaşılabilir (belgede “{copy.phoneWhatsapp}”, e-postada WhatsApp bağlantısı)</span>
+            </label>
           </div>
 
           {/* Lines */}
@@ -390,7 +464,7 @@ export default function AdminQuoteOffer() {
                   <input className="adOfferDetails" value={line.details} maxLength={600} placeholder="Açıklama (ölçü, renk, aksesuar…)" aria-label="Açıklama" onChange={(event) => updateLine(index, { details: event.target.value })} />
                   <div className="adOfferNumbers">
                     <label><span>Miktar</span><input type="number" min="0" step="any" value={line.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></label>
-                    <label><span>Birim</span><input value={line.unit} maxLength={20} placeholder="adet" onChange={(event) => updateLine(index, { unit: event.target.value })} /></label>
+                    <label><span>Birim</span><input value={line.unit} maxLength={20} placeholder={copy.unit} onChange={(event) => updateLine(index, { unit: event.target.value })} /></label>
                     <label><span>Birim fiyat ({offer.currency})</span><input type="number" min="0" step="any" value={line.unitPrice} className={!Number(line.unitPrice) ? 'empty' : ''} onChange={(event) => updateLine(index, { unitPrice: event.target.value })} /></label>
                     <label><span>İskonto %</span><input type="number" min="0" max="100" step="any" value={line.discount} onChange={(event) => updateLine(index, { discount: event.target.value })} /></label>
                     <span className="adOfferAmount"><small>Tutar</small><strong dir="ltr">{money(totals.lines[index])}</strong></span>
@@ -446,13 +520,16 @@ export default function AdminQuoteOffer() {
               <input value={offer.paymentTerms} maxLength={300} placeholder="ör. %… peşin, kalanı yüklemeden önce" onChange={(event) => update({ paymentTerms: event.target.value })} />
             </label>
             <label className="cmsField">
-              <span>Notlar (belgede görünür)</span>
+              <span>Notlar (belgede ve e-postada görünür)</span>
               <textarea rows={3} value={offer.notes} maxLength={2000} onChange={(event) => update({ notes: event.target.value })} />
             </label>
             <label className="cmsField">
               <span>Genel Koşullar</span>
               <textarea rows={4} value={offer.terms} maxLength={3000} onChange={(event) => update({ terms: event.target.value })} />
-              <small>Varsayılan metni ve banka bilgilerini <Link to="/admin/settings">Site ayarları → Proforma fatura</Link> bölümünden girin.</small>
+              <small>
+                Belge diline göre varsayılan metin gelir (Türkçe / İngilizce / Arapça); metinleri ve banka bilgilerini <Link to="/admin/settings">Site ayarları → Proforma fatura</Link> bölümünden girin.
+                {offer.language !== 'tr' && !defaultOfferTerms(settings, offer.language) && <strong> Bu dil için varsayılan genel koşul metni girilmemiş.</strong>}
+              </small>
             </label>
           </div>
         </div>
@@ -522,7 +599,8 @@ export default function AdminQuoteOffer() {
             </div>
           )}
 
-          <div className="adOfferPaper" ref={paperRef} style={{ height: `${Math.ceil((docRef.current?.offsetHeight || 1123) * scale)}px` }}>
+          {/* At least one A4 page tall: the preview page keeps the signature at its foot */}
+          <div className="adOfferPaper" ref={paperRef} style={{ height: `${Math.ceil(Math.max(docRef.current?.offsetHeight || 0, 1123) * scale)}px` }}>
             <div className="adOfferScale" style={{ transform: `scale(${scale})` }} aria-hidden="true">
               <OfferDocument quote={quote} offer={offer} company={company} />
             </div>

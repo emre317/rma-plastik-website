@@ -25,7 +25,11 @@ export const OFFER_TEXT = {
     originValue: 'Türkiye',
     signature: 'Kaşe / yetkili imza',
     disclaimer: 'Bu belge proforma faturadır; mali değeri yoktur.',
-    preparedBy: 'Hazırlayan',
+    preparedBy: 'Satış Temsilcisi',
+    phone: 'Tel',
+    phoneWhatsapp: 'Tel / WhatsApp',
+    email: 'E-posta',
+    percent: (value) => `%${value}`,
     item: 'Ürün',
     qty: 'Miktar',
     unitPrice: 'Birim Fiyat',
@@ -48,6 +52,8 @@ export const OFFER_TEXT = {
     emailGreeting: (name) => `Sayın ${name},`,
     emailIntro: (reference) => `${reference} numaralı talebiniz için hazırladığımız proforma faturayı ekte PDF olarak bulabilirsiniz. Özeti aşağıdadır.`,
     emailReply: 'Sorularınız veya değişiklik talepleriniz için bu e-postayı yanıtlayabilirsiniz.',
+    emailContact: 'Satış temsilciniz',
+    emailWhatsapp: 'WhatsApp’tan yazın',
     emailAttachment: (extra) => `Proforma fatura (PDF) ektedir.${extra ? ' İlgili ürün(ler) için teknik çizim ve teknik föy PDF’leri de ekte yer almaktadır.' : ''}`,
   },
   en: {
@@ -63,7 +69,11 @@ export const OFFER_TEXT = {
     originValue: 'Türkiye',
     signature: 'Company stamp / authorised signature',
     disclaimer: 'This is a proforma invoice and has no fiscal value.',
-    preparedBy: 'Prepared By',
+    preparedBy: 'Sales Representative',
+    phone: 'Phone',
+    phoneWhatsapp: 'Phone / WhatsApp',
+    email: 'Email',
+    percent: (value) => `${value}%`,
     item: 'Item',
     qty: 'Qty',
     unitPrice: 'Unit Price',
@@ -86,6 +96,8 @@ export const OFFER_TEXT = {
     emailGreeting: (name) => `Dear ${name},`,
     emailIntro: (reference) => `Please find attached our proforma invoice (PDF) for your request ${reference}. A summary is given below.`,
     emailReply: 'If you have any questions or would like changes, simply reply to this email.',
+    emailContact: 'Your sales contact',
+    emailWhatsapp: 'Message on WhatsApp',
     emailAttachment: (extra) => `The proforma invoice (PDF) is attached.${extra ? ' The technical drawing and datasheet for the relevant product(s) are attached as well.' : ''}`,
   },
   ar: {
@@ -102,7 +114,11 @@ export const OFFER_TEXT = {
     originValue: 'تركيا',
     signature: 'الختم / التوقيع المعتمد',
     disclaimer: 'هذه فاتورة مبدئية وليست لها قيمة ضريبية.',
-    preparedBy: 'أعدّه',
+    preparedBy: 'مندوب المبيعات',
+    phone: 'الهاتف',
+    phoneWhatsapp: 'الهاتف / واتساب',
+    email: 'البريد الإلكتروني',
+    percent: (value) => `${value}%`,
     item: 'المنتج',
     qty: 'الكمية',
     unitPrice: 'سعر الوحدة',
@@ -125,11 +141,30 @@ export const OFFER_TEXT = {
     emailGreeting: (name) => `السيد/السيدة ${name}،`,
     emailIntro: (reference) => `تجدون مرفقاً الفاتورة المبدئية (PDF) الخاصة بطلبكم رقم ${reference}. وفيما يلي ملخصها.`,
     emailReply: 'لأي استفسار أو طلب تعديل، يمكنكم الرد على هذا البريد الإلكتروني.',
+    emailContact: 'مسؤول المبيعات لديكم',
+    emailWhatsapp: 'راسلونا عبر واتساب',
     emailAttachment: (extra) => `الفاتورة المبدئية (PDF) مرفقة.${extra ? ' كما تم إرفاق الرسم الفني وورقة البيانات الفنية للمنتج (المنتجات) المعنية.' : ''}`,
   },
 };
 
 export const offerCopy = (lang) => OFFER_TEXT[lang] || OFFER_TEXT.tr;
+
+/* Default general terms for a new proforma in the document's language (site settings);
+   the English text stands in for Arabic until an Arabic one is entered */
+export function defaultOfferTerms(settings, lang) {
+  const s = settings || {};
+  if (lang === 'en') return s.offerTermsEn || '';
+  if (lang === 'ar') return s.offerTermsAr || s.offerTermsEn || '';
+  return s.offerTerms || '';
+}
+
+/* wa.me click-to-chat link for a phone number ("+90 532 …", "0532 …", "0090 532 …") */
+export function whatsappLink(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (digits.startsWith('0')) digits = `90${digits.slice(1)}`;
+  return digits.length >= 10 ? `https://wa.me/${digits}` : '';
+}
 
 // Proforma invoice number, e.g. PF-AB34CD-R1 (R = revision)
 export const offerNumber = (quoteId, revision = 1) => `PF-${String(quoteId || '').slice(-6).toUpperCase()}-R${revision || 1}`;
@@ -152,7 +187,7 @@ export function offerTotals(offer) {
 
 export function formatMoney(value, currency, lang) {
   try {
-    return new Intl.NumberFormat(OFFER_LOCALES[lang] || 'tr-TR', { style: 'currency', currency: currency || 'TRY' }).format(Number(value) || 0);
+    return new Intl.NumberFormat(OFFER_LOCALES[lang] || 'tr-TR', { style: 'currency', currency: currency || 'TRY', currencyDisplay: 'narrowSymbol' }).format(Number(value) || 0);
   } catch {
     return `${(Number(value) || 0).toFixed(2)} ${currency || ''}`;
   }

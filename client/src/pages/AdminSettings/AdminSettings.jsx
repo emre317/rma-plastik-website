@@ -39,7 +39,9 @@ const GROUPS = [
       { key: 'companyLegalName', label: 'Ticari Unvan', placeholder: 'Proformada satıcı olarak görünen tam unvan' },
       { key: 'taxInfo', label: 'Vergi dairesi / vergi no', placeholder: 'ör. … V.D. – 1234567890' },
       { key: 'offerBankInfo', label: 'Banka Bilgileri', placeholder: 'Banka, şube, IBAN (TL / USD / EUR)…', multiline: 4 },
-      { key: 'offerTerms', label: 'Varsayılan genel koşullar', placeholder: 'Her yeni proformaya otomatik eklenir; proformada değiştirilebilir.', multiline: 6 },
+      { key: 'offerTerms', label: 'Varsayılan genel koşullar (Türkçe)', placeholder: 'Her yeni Türkçe proformaya otomatik eklenir; proformada değiştirilebilir.', multiline: 6 },
+      { key: 'offerTermsEn', label: 'Varsayılan genel koşullar (İngilizce)', placeholder: 'General terms added to every new English proforma…', multiline: 6, dir: 'ltr' },
+      { key: 'offerTermsAr', label: 'Varsayılan genel koşullar (Arapça)', placeholder: 'Boş bırakılırsa Arapça proformada İngilizce metin kullanılır.', multiline: 6, dir: 'rtl' },
     ],
   },
 ];
@@ -127,6 +129,7 @@ export default function AdminSettings() {
                     {field.multiline ? (
                       <textarea
                         rows={field.multiline}
+                        dir={field.dir}
                         value={form[field.key]}
                         placeholder={field.placeholder}
                         onChange={(event) => setForm((current) => ({ ...current, [field.key]: event.target.value }))}

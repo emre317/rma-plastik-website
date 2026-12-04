@@ -786,25 +786,39 @@ export async function getQuoteReport(req, res) {
 }
 
 /* Active sales and admin users: the people a request can be assigned to */
-async function assignableUsers() {
-  const users = await AdminUser.find({ isActive: true, role: { $in: ['admin', 'sales'] } }).select('name').lean();
+async function salesTeam() {
+  const users = await AdminUser.find({ isActive: true, role: { $in: ['admin', 'sales'] } }).select('name email phone title').lean();
+
+  return users
+    .map((user) => ({
+      id: String(user._id),
+      name: cleanString(user.name).slice(0, 80),
+      title: cleanString(user.title).slice(0, 80),
+      email: cleanString(user.email).slice(0, 254),
+      phone: cleanString(user.phone).slice(0, 40),
+    }))
+    .filter((user) => user.name)
+    .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+}
+
+async function assignableUsers(team) {
   const names = new Map();
 
-  for (const user of users) {
-    const name = cleanString(user.name).slice(0, 80);
-    if (name && !names.has(name.toLocaleLowerCase('tr'))) names.set(name.toLocaleLowerCase('tr'), name);
+  for (const { name } of team || (await salesTeam())) {
+    if (!names.has(name.toLocaleLowerCase('tr'))) names.set(name.toLocaleLowerCase('tr'), name);
   }
 
-  return [...names.values()].sort((a, b) => a.localeCompare(b, 'tr'));
+  return [...names.values()];
 }
 
 /* Assignees: `users` for the picker, `data` also keeps names used before (list filter) */
 export async function getQuoteAssignees(req, res) {
   try {
-    const [users, used] = await Promise.all([
-      assignableUsers(),
+    const [team, used] = await Promise.all([
+      salesTeam(),
       QuoteRequest.distinct('assignee', { assignee: { $ne: '' } }),
     ]);
+    const users = await assignableUsers(team);
 
     const all = new Map([...used, ...users].map((name) => [name.toLocaleLowerCase('tr'), name]));
 
@@ -812,6 +826,8 @@ export async function getQuoteAssignees(req, res) {
       success: true,
       data: [...all.values()].sort((a, b) => a.localeCompare(b, 'tr')),
       users,
+      // Contact details for the proforma's sales representative picker
+      team,
     });
   } catch (error) {
     console.error('Quote assignees error:', error);
@@ -1156,6 +1172,9 @@ function offerPayload(body = {}) {
     terms: cleanString(body.terms).slice(0, 3000),
     preparedBy: cleanString(body.preparedBy).slice(0, 120),
     preparedByPhone: cleanString(body.preparedByPhone).slice(0, 40),
+    preparedByTitle: cleanString(body.preparedByTitle).slice(0, 80),
+    preparedByEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanString(body.preparedByEmail)) ? cleanString(body.preparedByEmail).toLowerCase().slice(0, 254) : '',
+    preparedByWhatsapp: body.preparedByWhatsapp !== false,
   };
 }
 
