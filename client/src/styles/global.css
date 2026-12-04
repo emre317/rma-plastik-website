@@ -26493,6 +26493,52 @@ html[lang="ar"] .ecoBandEyebrow {
   }
 }
 
+.cmsBankAccount {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--ink-150);
+  border-radius: 10px;
+}
+
+.cmsBankAccount legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cmsBankAccount .cmsBankWide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .cmsBankAccount {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.adOfferTranslate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ink-050);
+}
+
+.adOfferTranslate p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
 /* The proforma invoice: A4 width, fixed sizes so the PDF matches the preview */
 
 .ofDoc {
@@ -26825,6 +26871,37 @@ html[lang="ar"] .ecoBandEyebrow {
   background: var(--of-tint);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Bank accounts: headings in the document's language, IBAN / SWIFT as entered */
+.ofBankTable {
+  width: 100%;
+  border-collapse: collapse;
+  border-inline-start: 3px solid var(--of-accent);
+  background: var(--of-tint);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ofBankTable th {
+  padding: 7px 10px 4px;
+  color: var(--of-soft);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: start;
+  text-transform: uppercase;
+}
+
+.ofBankTable td {
+  padding: 5px 10px;
+  border-top: 1px solid var(--of-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.ofBankTable td[dir='ltr'] {
+  white-space: nowrap;
 }
 
 /* Prepared by + stamp / signature */

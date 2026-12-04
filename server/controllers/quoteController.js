@@ -39,6 +39,7 @@ import {
 } from '../services/quoteEmail.js';
 import { collectDrawingAttachments } from '../services/catalogAttachments.js';
 import { removeOfferAttachments, saveOfferAttachments } from '../services/offerFiles.js';
+import { isTranslationEnabled, translateItems, translationErrorText } from '../services/translator.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -1176,6 +1177,37 @@ function offerPayload(body = {}) {
     preparedByEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanString(body.preparedByEmail)) ? cleanString(body.preparedByEmail).toLowerCase().slice(0, 254) : '',
     preparedByWhatsapp: body.preparedByWhatsapp !== false,
   };
+}
+
+/*
+  Turkish proforma texts (general terms, notes) -> English and Arabic, for the
+  sales team to check before saving: { texts: { key: 'Türkçe metin' } }
+  -> { data: { key: { en, ar } } }. Nothing is stored here.
+*/
+export async function translateOfferTexts(req, res) {
+  try {
+    if (!isTranslationEnabled()) {
+      return res.status(400).json({ success: false, message: 'Otomatik çeviri ayarlı değil (sunucuda ANTHROPIC_API_KEY tanımlı olmalı). Metni elle girin.' });
+    }
+
+    const texts = req.body?.texts && typeof req.body.texts === 'object' ? req.body.texts : {};
+    const items = Object.entries(texts)
+      .slice(0, 6)
+      .map(([id, text]) => ({ id: String(id).slice(0, 40), text: cleanString(text).slice(0, 3000), maxLength: 3000 }))
+      .filter((item) => item.text);
+
+    if (!items.length) {
+      return res.status(400).json({ success: false, message: 'Çevrilecek Türkçe metin yok.' });
+    }
+
+    const answers = await translateItems(items);
+
+    return res.json({ success: true, data: Object.fromEntries(answers) });
+  } catch (error) {
+    console.error('Translate offer texts error:', error.message);
+
+    return res.status(502).json({ success: false, message: translationErrorText(error) });
+  }
 }
 
 /* Save the offer; editing an offer that was already sent starts a new revision */

@@ -99,6 +99,16 @@ export function getQuoteAssignees(token) {
   });
 }
 
+/* Turkish proforma texts -> { key: { en, ar } } (shown for review, not saved) */
+export function translateOfferTexts(texts, token) {
+  return request('/quote/offer/translate', {
+    method: 'POST',
+    body: { texts },
+    token,
+    fallbackMessage: 'Metin çevrilemedi.',
+  });
+}
+
 export function updateQuoteTracking(id, changes, token) {
   return request(`/quote/${encodeURIComponent(id)}`, {
     method: 'PATCH',

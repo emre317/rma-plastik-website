@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft, Bell, Download, Mail, Plus, Save, Trash2,
+  ArrowLeft, Bell, Download, Languages, Mail, Plus, Save, Trash2,
 } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import {
-  getQuoteAssignees, getQuoteById, remindQuoteOffer, saveQuoteOffer, sendQuoteOffer,
+  getQuoteAssignees, getQuoteById, remindQuoteOffer, saveQuoteOffer, sendQuoteOffer, translateOfferTexts,
 } from '../../services/adminApi';
 import { getSettings } from '../../services/adminContentApi';
 import { SITE_URL } from '../../seo/site';
@@ -160,7 +160,10 @@ export default function AdminQuoteOffer() {
     const s = settings || {};
     return {
       legalName: s.companyLegalName || '',
+      taxOffice: s.taxOffice || '',
+      taxNumber: s.taxNumber || '',
       taxInfo: s.taxInfo || '',
+      bankAccounts: Array.isArray(s.offerBankAccounts) ? s.offerBankAccounts.filter((row) => row.bank || row.iban) : [],
       bankInfo: s.offerBankInfo || '',
       street: s.addressStreet || builtInCompany.address.street,
       district: s.addressDistrict || builtInCompany.address.district,
@@ -187,6 +190,28 @@ export default function AdminQuoteOffer() {
     const untouched = !terms || ['tr', 'en', 'ar'].some((code) => terms === defaultOfferTerms(settings, code).trim());
     update({ language, ...(untouched ? { terms: defaultOfferTerms(settings, language) } : {}) });
   };
+
+  // Turkish notes / general terms -> the document's language (Claude), for review before saving
+  async function translateTexts() {
+    const lang = offer.language;
+    const texts = Object.fromEntries([['notes', offer.notes], ['terms', offer.terms]].filter(([, value]) => String(value || '').trim()));
+    if (!Object.keys(texts).length) return;
+
+    setBusy('translate');
+    setMessage(null);
+
+    try {
+      const { data } = await call(translateOfferTexts, texts);
+      const changes = Object.fromEntries(Object.entries(data || {}).map(([key, value]) => [key, value?.[lang] || '']).filter(([, value]) => value));
+      if (!Object.keys(changes).length) throw new Error('Çeviri alınamadı.');
+      update(changes);
+      setMessage({ type: 'success', text: 'Notlar ve genel koşullar çevrildi. Göndermeden önce metni kontrol edin.' });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setBusy('');
+    }
+  }
 
   const pickRep = (userId) => {
     const user = team.find((item) => item.id === userId);
@@ -496,6 +521,15 @@ export default function AdminQuoteOffer() {
           {/* Terms */}
           <div className="adCard">
             <div className="adCardHead"><h2>Ticari Koşullar</h2><span className="adHint">Boş bırakılanlar belgede görünmez</span></div>
+            {offer.language !== 'tr' && (offer.notes || offer.terms) && (
+              <div className="adOfferTranslate">
+                <p className="adHint">Notları ve genel koşulları Türkçe yazdıysanız belge diline çevirebilirsiniz; çeviri kontrolünüz için alanlara yazılır, kaydetmeden önce okuyun.</p>
+                <button type="button" className="cmsButton" onClick={translateTexts} disabled={Boolean(busy)}>
+                  <Languages aria-hidden="true" />
+                  {busy === 'translate' ? 'Çevriliyor…' : `${offer.language === 'en' ? 'İngilizceye' : 'Arapçaya'} çevir`}
+                </button>
+              </div>
+            )}
             <div className="adOfferRow">
               <div className="cmsField">
                 <span>Teslim şekli (Incoterm)</span>

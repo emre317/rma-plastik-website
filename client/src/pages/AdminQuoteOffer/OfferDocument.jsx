@@ -30,6 +30,22 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
 
   const address = [company.street, company.district, company.country].filter(Boolean).join(', ');
 
+  // Tax office / number with labels in the document's language (older free text as fallback)
+  const tax = company.taxOffice || company.taxNumber
+    ? [company.taxOffice && `${copy.taxOffice}: ${company.taxOffice}`, company.taxNumber && `${copy.taxNumber}: ${company.taxNumber}`].filter(Boolean).join(' · ')
+    : company.taxInfo;
+
+  // Bank account table: only the columns that are filled in some row
+  const bankAccounts = company.bankAccounts || [];
+  const bankColumns = [
+    ['bank', copy.bankName],
+    ['branch', copy.bankBranch],
+    ['accountName', copy.accountName],
+    ['currency', copy.currency],
+    ['iban', 'IBAN', 'ltr'],
+    ['swift', 'SWIFT', 'ltr'],
+  ].filter(([key]) => bankAccounts.some((row) => row[key]));
+
   const meta = [
     [copy.number, offerNumber(quote._id, offer.revision), 'ltr'],
     [copy.date, today],
@@ -64,7 +80,7 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
           {address && <span dir="auto">{address}</span>}
           {company.phone && <span dir="ltr">{company.phone}</span>}
           <span dir="ltr">{[company.email, company.website].filter(Boolean).join(' · ')}</span>
-          {company.taxInfo && <span dir="auto">{company.taxInfo}</span>}
+          {tax && <span dir="auto">{tax}</span>}
         </div>
 
         <div className="ofParty ofBuyer">
@@ -148,7 +164,24 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
         </section>
       )}
 
-      {company.bankInfo && (
+      {bankAccounts.length > 0 ? (
+        <section className="ofBlock" data-break>
+          <h2 className="ofLabel">{copy.bank}</h2>
+          <table className="ofBankTable">
+            <thead>
+              <tr>{bankColumns.map(([key, label]) => <th key={key}>{label}</th>)}</tr>
+            </thead>
+            <tbody>
+              {bankAccounts.map((row, index) => (
+                // eslint-disable-next-line react/no-array-index-key
+                <tr key={index}>
+                  {bankColumns.map(([key, , cellDir]) => <td key={key} dir={cellDir || 'auto'}>{row[key] || '—'}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : company.bankInfo && (
         <section className="ofBlock ofBank" data-break>
           <h2 className="ofLabel">{copy.bank}</h2>
           <p dir="ltr">{company.bankInfo}</p>

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Languages, Plus, Trash2 } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { getSettings, updateSettings } from '../../services/adminContentApi';
+import { translateOfferTexts } from '../../services/adminApi';
 
 const GROUPS = [
   {
@@ -37,16 +39,43 @@ const GROUPS = [
     note: 'Yalnızca panelde hazırlanan proforma fatura PDF’lerinde kullanılır, sitede görünmez.',
     fields: [
       { key: 'companyLegalName', label: 'Ticari Unvan', placeholder: 'Proformada satıcı olarak görünen tam unvan' },
-      { key: 'taxInfo', label: 'Vergi dairesi / vergi no', placeholder: 'ör. … V.D. – 1234567890' },
-      { key: 'offerBankInfo', label: 'Banka Bilgileri', placeholder: 'Banka, şube, IBAN (TL / USD / EUR)…', multiline: 4 },
-      { key: 'offerTerms', label: 'Varsayılan genel koşullar (Türkçe)', placeholder: 'Her yeni Türkçe proformaya otomatik eklenir; proformada değiştirilebilir.', multiline: 6 },
-      { key: 'offerTermsEn', label: 'Varsayılan genel koşullar (İngilizce)', placeholder: 'General terms added to every new English proforma…', multiline: 6, dir: 'ltr' },
-      { key: 'offerTermsAr', label: 'Varsayılan genel koşullar (Arapça)', placeholder: 'Boş bırakılırsa Arapça proformada İngilizce metin kullanılır.', multiline: 6, dir: 'rtl' },
+      { key: 'taxOffice', label: 'Vergi Dairesi', placeholder: 'ör. Mersin Kurumlar', hint: 'Belgede dile göre “Vergi Dairesi / Tax Office / مكتب الضرائب” etiketiyle yazılır.' },
+      { key: 'taxNumber', label: 'Vergi No', placeholder: 'ör. 1234567890' },
     ],
   },
 ];
 
-const KEYS = GROUPS.flatMap((group) => group.fields.map((field) => field.key));
+// Default general terms of a new proforma, one per document language
+const TERMS = [
+  { key: 'offerTerms', lang: 'tr', label: 'Türkçe', placeholder: 'Her yeni Türkçe proformaya otomatik eklenir; proformada değiştirilebilir.' },
+  { key: 'offerTermsEn', lang: 'en', label: 'İngilizce', placeholder: 'General terms added to every new English proforma…', dir: 'ltr' },
+  { key: 'offerTermsAr', lang: 'ar', label: 'Arapça', placeholder: 'Boş bırakılırsa Arapça proformada İngilizce metin kullanılır.', dir: 'rtl' },
+];
+
+const BANK_FIELDS = [
+  { key: 'bank', label: 'Banka', placeholder: 'ör. … Bankası' },
+  { key: 'branch', label: 'Şube', placeholder: 'ör. Mersin Ticari' },
+  { key: 'accountName', label: 'Hesap adı', placeholder: 'ör. RMA Plastik …', wide: true },
+  { key: 'currency', label: 'Döviz', placeholder: 'TRY / USD / EUR', ltr: true },
+  { key: 'iban', label: 'IBAN', placeholder: 'TR00 0000 …', ltr: true, wide: true },
+  { key: 'swift', label: 'SWIFT / BIC', placeholder: 'ör. XXXXTRIS', ltr: true },
+];
+const emptyAccount = () => Object.fromEntries(BANK_FIELDS.map((field) => [field.key, '']));
+
+const KEYS = [...GROUPS.flatMap((group) => group.fields.map((field) => field.key)), ...TERMS.map((item) => item.key), 'taxInfo', 'offerBankInfo'];
+
+/* "Mersin Kurumlar V.D. – 1234567890" (older single field) -> office and number, for the new fields */
+function splitTaxInfo(text) {
+  const value = String(text || '');
+  const number = (value.match(/\d{10,11}/) || [''])[0];
+  const office = value
+    .replace(number, '')
+    .replace(/vergi\s*dairesi(si)?|\bv\.?\s*d\b\.?|vkn|tckn|vergi\s*no(su)?/gi, '')
+    .replace(/[:–—\-·,/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { office, number };
+}
 
 // On / off switches for the product photos (client/src/data/features.js)
 const SWITCHES = [
@@ -54,10 +83,22 @@ const SWITCHES = [
   { key: 'product3d', label: '3D görünüm', hint: 'Fotoğrafın döndürülebilir 3D görünümü.' },
 ];
 const SWITCH_KEYS = SWITCHES.map((item) => item.key);
-const pickForm = (data) => ({
-  ...Object.fromEntries(KEYS.map((key) => [key, data?.[key] || ''])),
-  ...Object.fromEntries(SWITCH_KEYS.map((key) => [key, data?.[key] === true])),
-});
+const pickForm = (data) => {
+  const form = {
+    ...Object.fromEntries(KEYS.map((key) => [key, data?.[key] || ''])),
+    ...Object.fromEntries(SWITCH_KEYS.map((key) => [key, data?.[key] === true])),
+    offerBankAccounts: Array.isArray(data?.offerBankAccounts) ? data.offerBankAccounts.map((row) => ({ ...emptyAccount(), ...row })) : [],
+  };
+
+  // Older single tax field: suggested into the new fields (saved with the next "Kaydet")
+  if (!form.taxOffice && !form.taxNumber && form.taxInfo) {
+    const { office, number } = splitTaxInfo(form.taxInfo);
+    form.taxOffice = office;
+    form.taxNumber = number;
+  }
+
+  return form;
+};
 
 export default function AdminSettings() {
   usePageTitle('Site Ayarları');
@@ -68,6 +109,7 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
+  const [translating, setTranslating] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -81,6 +123,28 @@ export default function AdminSettings() {
       }
     })();
   }, [call]);
+
+  const setAccount = (index, key, value) =>
+    setForm((current) => ({ ...current, offerBankAccounts: current.offerBankAccounts.map((row, position) => (position === index ? { ...row, [key]: value } : row)) }));
+
+  // Turkish general terms -> English and Arabic, into the fields for review (saved with "Kaydet")
+  async function translateTerms() {
+    if (!form.offerTerms.trim()) return;
+
+    try {
+      setTranslating(true);
+      setMessage(null);
+      const { data } = await call(translateOfferTexts, { terms: form.offerTerms });
+      const answer = data?.terms;
+      if (!answer?.en && !answer?.ar) throw new Error('Çeviri alınamadı.');
+      setForm((current) => ({ ...current, offerTermsEn: answer.en || current.offerTermsEn, offerTermsAr: answer.ar || current.offerTermsAr }));
+      setMessage({ type: 'success', text: 'İngilizce ve Arapça metinler Türkçeden çevrildi. Kontrol edip “Kaydet”e basın.' });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setTranslating(false);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -148,6 +212,56 @@ export default function AdminSettings() {
                 ))}
               </div>
             ))}
+
+            <div className="cmsCard">
+              <h2>Proforma – Banka Hesapları</h2>
+              <p className="cmsHint">Proformada tablo olarak çıkar; başlıklar belgenin dilinde (Banka / Bank / البنك…) yazılır, banka adı, IBAN ve SWIFT girildiği gibi kalır.</p>
+              {form.offerBankAccounts.map((row, index) => (
+                // eslint-disable-next-line react/no-array-index-key
+                <fieldset key={index} className="cmsBankAccount">
+                  <legend>
+                    {index + 1}. hesap
+                    <button type="button" className="adIconButton danger" onClick={() => setForm((current) => ({ ...current, offerBankAccounts: current.offerBankAccounts.filter((_, position) => position !== index) }))} aria-label={`${index + 1}. hesabı sil`}>
+                      <Trash2 aria-hidden="true" />
+                    </button>
+                  </legend>
+                  {BANK_FIELDS.map((field) => (
+                    <label key={field.key} className={`cmsField${field.wide ? ' cmsBankWide' : ''}`}>
+                      <span>{field.label}</span>
+                      <input value={row[field.key]} dir={field.ltr ? 'ltr' : undefined} placeholder={field.placeholder} onChange={(event) => setAccount(index, field.key, event.target.value)} />
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+              {form.offerBankAccounts.length < 6 && (
+                <button type="button" className="cmsButton" onClick={() => setForm((current) => ({ ...current, offerBankAccounts: [...current.offerBankAccounts, emptyAccount()] }))}>
+                  <Plus aria-hidden="true" />
+                  Hesap ekle
+                </button>
+              )}
+              {form.offerBankInfo && (
+                <label className="cmsField">
+                  <span>Eski banka bilgisi metni</span>
+                  <textarea rows={4} dir="ltr" value={form.offerBankInfo} onChange={(event) => setForm((current) => ({ ...current, offerBankInfo: event.target.value }))} />
+                  <small>Yukarıdaki tabloya hesap eklenene kadar proformada bu metin (girildiği dille) kullanılır. Hesapları tabloya girdikten sonra bu alanı silebilirsiniz.</small>
+                </label>
+              )}
+            </div>
+
+            <div className="cmsCard">
+              <h2>Proforma – Genel Koşullar</h2>
+              <p className="cmsHint">Yeni proformaya belgenin diline göre eklenir; proformada değiştirilebilir. Türkçe metni yazıp İngilizce ve Arapçaya çevirtebilir, sonra kontrol edip kaydedebilirsiniz.</p>
+              {TERMS.map((item) => (
+                <label key={item.key} className="cmsField">
+                  <span>Varsayılan genel koşullar ({item.label})</span>
+                  <textarea rows={6} dir={item.dir} value={form[item.key]} placeholder={item.placeholder} onChange={(event) => setForm((current) => ({ ...current, [item.key]: event.target.value }))} />
+                </label>
+              ))}
+              <button type="button" className="cmsButton" onClick={translateTerms} disabled={translating || !form.offerTerms.trim()}>
+                <Languages aria-hidden="true" />
+                {translating ? 'Çevriliyor…' : 'Türkçe metni İngilizce ve Arapçaya çevir'}
+              </button>
+            </div>
 
             <div className="cmsCard">
               <h2>Ürün Fotoğrafları</h2>

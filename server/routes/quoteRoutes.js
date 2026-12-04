@@ -18,6 +18,7 @@ import {
   saveQuoteOffer,
   sendQuoteOffer,
   remindQuoteOffer,
+  translateOfferTexts,
   createProjectRequest,
   downloadProjectFile,
 } from '../controllers/quoteController.js';
@@ -104,6 +105,8 @@ router.get(
 );
 router.get('/report', requireAdmin, sales, getQuoteReport);
 router.get('/assignees', requireAdmin, sales, getQuoteAssignees);
+// Turkish proforma terms / notes -> English and Arabic (returned, not saved)
+router.post('/offer/translate', requireAdmin, sales, translateOfferTexts);
 router.get('/customer', requireAdmin, sales, getCustomer);
 router.get('/recent', requireAdmin, sales, getRecentQuotes);
 // Targets: everyone in sales sees them, only admins set them

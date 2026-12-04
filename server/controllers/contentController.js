@@ -19,11 +19,11 @@ const SETTINGS_FIELDS = [
   'phoneDisplay', 'phone', 'email', 'whatsapp',
   'addressStreet', 'addressDistrict', 'addressCountry',
   'linkedin', 'instagram', 'youtube', 'instagramHandle', 'youtubeHandle',
-  'companyLegalName', 'taxInfo', 'offerBankInfo', 'offerTerms', 'offerTermsEn', 'offerTermsAr',
+  'companyLegalName', 'taxOffice', 'taxNumber', 'taxInfo', 'offerBankInfo', 'offerTerms', 'offerTermsEn', 'offerTermsAr',
 ];
 
 // Longer texts; every other field is at most 300 characters
-const SETTINGS_LIMITS = { companyLegalName: 200, taxInfo: 160, offerBankInfo: 800, offerTerms: 3000, offerTermsEn: 3000, offerTermsAr: 3000 };
+const SETTINGS_LIMITS = { companyLegalName: 200, taxOffice: 120, taxNumber: 40, taxInfo: 160, offerBankInfo: 800, offerTerms: 3000, offerTermsEn: 3000, offerTermsAr: 3000 };
 
 function str(value, max = 5000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -184,6 +184,21 @@ export async function updateSettings(req, res) {
     // On / off switches (sent as true / false)
     for (const field of ['productZoom', 'product3d']) {
       if (typeof req.body?.[field] === 'boolean') update[field] = req.body[field];
+    }
+
+    // Bank accounts of the proforma: rows with at least a bank name or an IBAN
+    if (Array.isArray(req.body?.offerBankAccounts)) {
+      update.offerBankAccounts = req.body.offerBankAccounts
+        .slice(0, 6)
+        .map((row) => ({
+          bank: str(row?.bank, 120),
+          branch: str(row?.branch, 120),
+          accountName: str(row?.accountName, 160),
+          currency: str(row?.currency, 10).toUpperCase(),
+          iban: str(row?.iban, 60).toUpperCase(),
+          swift: str(row?.swift, 20).toUpperCase(),
+        }))
+        .filter((row) => row.bank || row.iban);
     }
 
     update.whatsapp = update.whatsapp.replace(/\D/g, '');

@@ -28,8 +28,29 @@ const siteSettingsSchema = new mongoose.Schema(
 
     // Offer document (admin only, never published on the site)
     companyLegalName: str(200),
+    // Tax office and number: the document writes the labels in its own language
+    taxOffice: str(120),
+    taxNumber: str(40),
+    // Older free-text versions, used only while the fields above are empty
     taxInfo: str(160),
     offerBankInfo: str(800),
+    // Bank accounts printed on the proforma as a table (headings in the document's language)
+    offerBankAccounts: {
+      type: [
+        new mongoose.Schema(
+          {
+            bank: str(120),
+            branch: str(120),
+            accountName: str(160),
+            currency: str(10),
+            iban: str(60),
+            swift: str(20),
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
     offerTerms: str(3000),
     // Default general terms of English / Arabic proformas (Arabic falls back to English)
     offerTermsEn: str(3000),
