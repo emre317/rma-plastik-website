@@ -176,6 +176,21 @@ export function defaultOfferTerms(settings, lang) {
   return s.offerTerms || '';
 }
 
+/*
+  Names of the files attached to the proforma e-mail, in the document's language:
+  "RD 1000 - Teknik Föy.pdf" / "RD 1000 - Datasheet.pdf". Arabic documents get the
+  English names: Latin file names survive every mail client and download folder.
+*/
+const ATTACHMENT_NAMES = {
+  tr: { drawing: 'Teknik Çizim', datasheet: 'Teknik Föy' },
+  en: { drawing: 'Technical Drawing', datasheet: 'Datasheet' },
+};
+
+export function offerAttachmentName(code, kind, lang, ext = 'pdf') {
+  const names = ATTACHMENT_NAMES[lang] || ATTACHMENT_NAMES.en;
+  return `${code} - ${names[kind] || names.datasheet}.${ext}`;
+}
+
 /* wa.me click-to-chat link for a phone number ("+90 532 …", "0532 …", "0090 532 …") */
 export function whatsappLink(phone) {
   let digits = String(phone || '').replace(/\D/g, '');

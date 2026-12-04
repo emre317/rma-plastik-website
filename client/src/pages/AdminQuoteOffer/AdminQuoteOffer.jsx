@@ -16,7 +16,7 @@ import { SITE_URL } from '../../seo/site';
 import { dayValue, formatDate, todayValue } from '../../components/admin/quoteStatus';
 import builtInCompany from '../../data/company';
 import {
-  INCOTERMS, OFFER_CURRENCIES, defaultOfferTerms, formatMoney, offerCopy, offerNumber, offerTotals,
+  INCOTERMS, OFFER_CURRENCIES, defaultOfferTerms, formatMoney, offerAttachmentName, offerCopy, offerNumber, offerTotals,
 } from '../../data/offerText';
 import { matchedOfferProducts } from '../../data/offerAttachments';
 import OfferDocument from './OfferDocument';
@@ -265,7 +265,7 @@ export default function AdminQuoteOffer() {
       if (!node) continue;
       // eslint-disable-next-line no-await-in-loop
       const sheetBlob = await makeDatasheetPdf(node);
-      datasheets.push({ blob: sheetBlob, filename: `${row.code} - Teknik Föy.pdf` });
+      datasheets.push({ blob: sheetBlob, filename: offerAttachmentName(row.code, 'datasheet', offer.language) });
     }
 
     return { blob, datasheets };

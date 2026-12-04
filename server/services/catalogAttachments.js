@@ -77,8 +77,11 @@ const DRAWING_MIME = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
 
-/* The model's own technical drawing file, else the family's; null when there is none on disk. */
-export function drawingAttachment(family, row) {
+/*
+  The model's own technical drawing file, else the family's; null when there is none on disk.
+  `nameFor(code, ext)` names the file (in the proforma's language); Turkish by default.
+*/
+export function drawingAttachment(family, row, nameFor = (code, ext) => `${code} - Teknik Çizim.${ext}`) {
   const url = row.drawing || family.drawing || '';
   const ext = /\.(png|jpg|pdf|docx)$/i.exec(url)?.[1]?.toLowerCase();
   if (!ext) return null;
@@ -87,7 +90,7 @@ export function drawingAttachment(family, row) {
   if (!diskPath || !fs.existsSync(diskPath)) return null;
 
   return {
-    filename: `${row.code} - Teknik Çizim.${ext}`,
+    filename: nameFor(row.code, ext),
     content: fs.readFileSync(diskPath),
     contentType: DRAWING_MIME[ext],
   };
@@ -101,6 +104,8 @@ const MAX_MATCHED_PRODUCTS = 8;
   A line with no match contributes nothing.
 */
 export async function collectDrawingAttachments(offer) {
+  const { offerAttachmentName } = await import('../../client/src/data/offerText.js');
+  const nameFor = (code, ext) => offerAttachmentName(code, 'drawing', offer?.language || 'tr', ext);
   const families = await catalog();
   const seen = new Set();
   const attachments = [];
@@ -115,7 +120,7 @@ export async function collectDrawingAttachments(offer) {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const drawing = drawingAttachment(found.family, found.row);
+    const drawing = drawingAttachment(found.family, found.row, nameFor);
     if (drawing) attachments.push(drawing);
   }
 

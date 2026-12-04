@@ -47,6 +47,14 @@ test('an existing drawing file is read from /uploads and attached with its own m
     const attachment = drawingAttachment(family, row);
     assert.equal(attachment.contentType, 'application/pdf');
     assert.ok(attachment.content.toString('latin1').startsWith('%PDF-'));
+    assert.equal(attachment.filename, `${row.code} - Teknik Çizim.pdf`);
+
+    // An English (or Arabic) proforma names its attachments in English
+    const { offerAttachmentName } = await import('../../client/src/data/offerText.js');
+    const english = drawingAttachment(family, row, (code, ext) => offerAttachmentName(code, 'drawing', 'en', ext));
+    assert.equal(english.filename, `${row.code} - Technical Drawing.pdf`);
+    assert.equal(offerAttachmentName(row.code, 'datasheet', 'ar'), `${row.code} - Datasheet.pdf`);
+    assert.equal(offerAttachmentName(row.code, 'datasheet', 'tr'), `${row.code} - Teknik Föy.pdf`);
   } finally {
     fs.rmSync(file, { force: true });
   }
