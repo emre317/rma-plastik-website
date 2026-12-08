@@ -16,7 +16,7 @@ import formatNumber from '../../utils/formatNumber';
 import { modelPath, waterTanks, WATER_USES } from '../../data/productTables';
 import useModelQuote from '../../hooks/useModelQuote';
 import useRowLink from '../../hooks/useRowLink';
-import { ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
+import { ModelCodeLink, ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
 import AddToCartButton from '../../components/quote/AddToCartButton';
 import CompareButton from '../../components/compare/CompareButton';
 import FinderCta from '../../components/ui/FinderCta';
@@ -608,9 +608,7 @@ export default function WaterTanks() {
                         <tr key={tank.code} {...rowLink(modelPath(tank.familyData, tank))}>
                           <th scope="row">
                             <span className="ptCodeCell">
-                              <LocalizedLink to={modelPath(tank.familyData, tank)} className="ptCodeLink" title={t('productTables.rowTitle', { code: tank.code })}>
-                                {tank.code}
-                              </LocalizedLink>
+                              <ModelCodeLink family={tank.familyData} row={tank} />
                               <ModelDocs family={tank.familyData} row={tank} />
                             </span>
                           </th>

@@ -21,7 +21,7 @@ import { EcoBadge } from '../../components/ui/EcoMarks';
 import FinderCta from '../../components/ui/FinderCta';
 import CatalogLink, { CATALOG_PDF } from '../../components/ui/CatalogLink';
 import ToleranceNote from '../../components/ui/ToleranceNote';
-import { ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
+import { ModelCodeLink, ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
 
 // Tables are listed under their product group; tables of no shown group under "Diğer"
 const groupOf = (family) => portfolio.find((group) => group.families.includes(family.id))?.id || 'other';
@@ -295,9 +295,7 @@ export default function ProductTables() {
                                   key === 'code' ? (
                                     <th key={key} scope="row">
                                       <span className="ptCodeCell">
-                                        <LocalizedLink to={modelPath(family, row)} className="ptCodeLink" title={p('rowTitle', { code: row.code })}>
-                                          {row.code}
-                                        </LocalizedLink>
+                                        <ModelCodeLink family={family} row={row} />
                                         <ModelDocs family={family} row={row} />
                                       </span>
                                     </th>

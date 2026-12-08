@@ -40590,3 +40590,114 @@ html[lang="ar"] .pgBody small {
 .wtRowHint {
   margin: 0 0 10px;
 }
+
+/* Card shown over a product code on hover (ModelRowLinks.jsx ModelCodeLink) */
+.ptPreview {
+  position: fixed;
+  z-index: 1000;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(16, 19, 23, 0.16), 0 2px 6px rgba(16, 19, 23, 0.06);
+  color: var(--text);
+  pointer-events: none;
+  animation: ptPreviewIn 140ms ease-out;
+}
+
+.ptPreview.above {
+  transform: translateY(-100%);
+  animation-name: ptPreviewInAbove;
+}
+
+@keyframes ptPreviewIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ptPreviewInAbove {
+  from { opacity: 0; transform: translateY(calc(-100% - 4px)); }
+  to { opacity: 1; transform: translateY(-100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptPreview {
+    animation: none;
+  }
+}
+
+.ptPreviewImage {
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ink-100, #f1f3f5);
+}
+
+.ptPreviewImage img {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  object-fit: contain;
+}
+
+.ptPreviewBody {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ptPreviewBody strong {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ptPreviewBody small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptPreviewBody dl {
+  margin: 8px 0 0;
+  display: grid;
+  gap: 3px;
+  font-size: 12.5px;
+}
+
+.ptPreviewBody dl > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ptPreviewBody dt {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptPreviewBody dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ptPreviewBody em {
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
