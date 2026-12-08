@@ -23,6 +23,7 @@ import {
 import { matchedOfferProducts } from '../../data/offerAttachments';
 import OfferDocument from './OfferDocument';
 import OfferHistory from './OfferHistory';
+import WhatsappPreview from '../../components/admin/WhatsappPreview';
 import { downloadBlob, makeOfferPdf } from './offerPdf';
 import DatasheetDocument from '../ProductDatasheet/DatasheetDocument';
 import { makeDatasheetPdf } from '../ProductDatasheet/datasheetPdf';
@@ -405,7 +406,7 @@ export default function AdminQuoteOffer() {
         company: { phone: company.phone, website: company.website },
       });
 
-      setWaShare({ token: share.token, url, text, link: whatsappLink(share.phone, text), phone: share.phone, files: null });
+      setWaShare({ token: share.token, url, text, rtl: data.offer.language === 'ar', link: whatsappLink(share.phone, text), phone: share.phone, files: null });
       setMessage({ type: 'success', text: 'WhatsApp mesajı hazır. “WhatsApp’ı Aç”a basın, açılan sohbette mesajı kontrol edip gönderin. Talep “Teklif verildi” durumuna alındı.' });
 
       // For the phone's share menu: fetched now, so the tap on "Dosyaları Paylaş" can share at once
@@ -788,6 +789,19 @@ export default function AdminQuoteOffer() {
                 <input type="tel" dir="ltr" value={waPhone} maxLength={40} placeholder="+90 532 000 00 00" onChange={(event) => setWaPhone(event.target.value)} />
                 <small>{whatsappNumber(waPhone) ? `WhatsApp’ta açılacak numara: +${whatsappNumber(waPhone)}` : 'Yurt dışı numaraları ülke koduyla girin (ör. +44 …).'}</small>
               </label>
+              <details>
+                <summary>Mesajın önizlemesi</summary>
+                <WhatsappPreview
+                  rtl={offer.language === 'ar'}
+                  text={whatsappOfferMessage(quote, offer, {
+                    url: `${offerFilesUrl('')}…`,
+                    extra: matchedProducts.length > 0,
+                    reference: quoteReference(quote._id),
+                    company: { phone: company.phone, website: company.website },
+                  })}
+                />
+                <small>İndirme bağlantısı “Hazırla”ya basınca oluşturulur.</small>
+              </details>
               <div>
                 <button type="button" className="cmsButton" onClick={() => setConfirmWhatsapp(false)}>Vazgeç</button>
                 <button type="button" className="cmsButton cmsButtonPrimary" onClick={sendWhatsapp} disabled={!whatsappNumber(waPhone)}>Hazırla</button>
@@ -819,6 +833,7 @@ export default function AdminQuoteOffer() {
                 <a className="cmsButton" href={waShare.url} target="_blank" rel="noopener noreferrer">Bağlantıyı Gör</a>
                 <button type="button" className="cmsButton" onClick={() => setWaShare(null)}>Kapat</button>
               </div>
+              <WhatsappPreview text={waShare.text} rtl={waShare.rtl} />
             </div>
           )}
 

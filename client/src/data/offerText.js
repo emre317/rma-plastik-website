@@ -61,7 +61,8 @@ export const OFFER_TEXT = {
     waIntro: (reference, number) => `${reference} numaralı talebiniz için hazırladığımız proforma faturamız: *${number}*`,
     waFiles: (extra) => (extra ? 'Proforma fatura, teknik çizim ve teknik föy (PDF):' : 'Proforma fatura (PDF):'),
     waReply: 'Sorularınız için bu mesajı yanıtlayabilirsiniz.',
-    waItems: 'Teklif kalemleri:',
+    waItems: 'Teklif kalemleri',
+    waDelivery: 'Teslim',
     waDiscount: (value) => `%${value} iskonto`,
     waMore: (count) => `… ve ${count} kalem daha (tamamı proforma faturada)`,
     vatIncluded: (rate) => `KDV %${rate} dahil`,
@@ -123,7 +124,8 @@ export const OFFER_TEXT = {
     waIntro: (reference, number) => `Please find our proforma invoice for your request ${reference}: *${number}*`,
     waFiles: (extra) => (extra ? 'Proforma invoice, technical drawing and datasheet (PDF):' : 'Proforma invoice (PDF):'),
     waReply: 'If you have any questions, simply reply to this message.',
-    waItems: 'Items:',
+    waItems: 'Items',
+    waDelivery: 'Delivery',
     waDiscount: (value) => `${value}% discount`,
     waMore: (count) => `… and ${count} more items (full list in the proforma invoice)`,
     vatIncluded: (rate) => `incl. ${rate}% VAT`,
@@ -186,7 +188,8 @@ export const OFFER_TEXT = {
     waIntro: (reference, number) => `فاتورتنا المبدئية الخاصة بطلبكم رقم ${reference}: *${number}*`,
     waFiles: (extra) => (extra ? 'الفاتورة المبدئية والرسم الفني وورقة البيانات الفنية (PDF):' : 'الفاتورة المبدئية (PDF):'),
     waReply: 'لأي استفسار، يمكنكم الرد على هذه الرسالة.',
-    waItems: 'بنود العرض:',
+    waItems: 'بنود العرض',
+    waDelivery: 'التسليم',
     waDiscount: (value) => `خصم ${value}%`,
     waMore: (count) => `… و${count} بنود أخرى (القائمة الكاملة في الفاتورة المبدئية)`,
     vatIncluded: (rate) => `شامل ضريبة القيمة المضافة ${rate}%`,
@@ -248,15 +251,22 @@ export function whatsappLink(phone, text = '') {
 }
 
 /*
-  The proforma as a WhatsApp message (WhatsApp *bold*), in the document's language:
-  greeting, number, the offer lines (quantity × unit price, discount, amount; long
-  offers show the first WA_LINES_SHOWN and a count of the rest), total, terms, the
-  download link for the files, notes, general terms and the sales representative's
-  signature.
+  The proforma as a WhatsApp message, in the document's language. WhatsApp turns
+  *bold*, _italic_ and ~strike~ into formatting when the message is shown:
+  greeting, number, the offer lines (name in bold, quantity × unit price, the
+  struck-out list price and discount on discounted lines, the amount in bold; long
+  offers show the first WA_LINES_SHOWN and a count of the rest), the total, terms
+  with an emoji each, the download link, notes, general terms and the signature.
+  Text typed in the panel (names, units, terms) has its * _ ~ ` swapped for
+  look-alikes so it cannot break the formatting; notes and general terms are left
+  as typed, so the sales rep can format them on purpose.
   extra: drawings / datasheets are among the files. company: { phone, email, website }.
 */
 const WA_LINES_ALL = 10;
 const WA_LINES_SHOWN = 8;
+
+const WA_LOOKALIKES = { '*': '∗', _: 'ˍ', '~': '∼', '`': 'ˋ' };
+export const whatsappPlain = (value) => String(value ?? '').replace(/\s+/g, ' ').trim().replace(/[*_~`]/g, (mark) => WA_LOOKALIKES[mark]);
 
 export function whatsappOfferMessage(quote, offer, { url, extra = false, company = {}, reference = '' } = {}) {
   const lang = offer.language || 'tr';
@@ -264,32 +274,42 @@ export function whatsappOfferMessage(quote, offer, { url, extra = false, company
   const totals = offerTotals(offer);
   const money = (value) => formatMoney(value, offer.currency, lang);
   const number = offerNumber(quote._id, offer.revision);
-  const name = String(quote.name || quote.company || '').trim();
+  const name = whatsappPlain(quote.name || quote.company);
 
   const quantity = (value) => new Intl.NumberFormat(OFFER_LOCALES[lang] || 'tr-TR', { maximumFractionDigits: 3 }).format(Number(value) || 0);
   const offerLines = offer.lines || [];
   const shown = offerLines.length > WA_LINES_ALL ? WA_LINES_SHOWN : offerLines.length;
-  const items = offerLines.slice(0, shown).map((line, index) => {
-    const name = String(line.name || '').replace(/\s+/g, ' ').trim() || '—';
-    const discount = Number(line.discount) ? ` (${copy.waDiscount(line.discount)})` : '';
-    return `${index + 1}. ${name} – ${quantity(line.quantity)} ${line.unit || copy.unit} × ${money(line.unitPrice)}${discount} = ${money(totals.lines[index])}`;
+  const items = offerLines.slice(0, shown).flatMap((line, index) => {
+    const discount = Number(line.discount) || 0;
+    const price = discount
+      ? `~${money(line.unitPrice)}~ ${money(round(Number(line.unitPrice) * (1 - discount / 100)))} _(${copy.waDiscount(line.discount)})_`
+      : money(line.unitPrice);
+    return [
+      `${index + 1}. *${whatsappPlain(line.name) || '—'}*`,
+      `    ${quantity(line.quantity)} ${whatsappPlain(line.unit) || copy.unit} × ${price} = *${money(totals.lines[index])}*`,
+    ];
   });
-  if (offerLines.length > shown) items.push(copy.waMore(offerLines.length - shown));
+  if (offerLines.length > shown) items.push(`_${copy.waMore(offerLines.length - shown)}_`);
 
+  const validUntil = offer.validUntil
+    ? formatOfferDate(String(offer.validUntil).length === 10 ? `${offer.validUntil}T12:00:00+03:00` : offer.validUntil, lang)
+    : '';
+  const delivery = [
+    [offer.incoterm, whatsappPlain(offer.deliveryPlace)].filter(Boolean).join(' – '),
+    whatsappPlain(offer.deliveryTime),
+  ].filter(Boolean).join(' · ');
   const facts = [
-    [copy.total, `*${money(totals.total)}*${totals.hasVat ? ` (${copy.vatIncluded(offer.vatRate)})` : ''}`],
-    [copy.validUntil, offer.validUntil ? formatOfferDate(String(offer.validUntil).length === 10 ? `${offer.validUntil}T12:00:00+03:00` : offer.validUntil, lang) : ''],
-    [copy.incoterm, [offer.incoterm, offer.deliveryPlace].filter(Boolean).join(' – ')],
-    [copy.deliveryTime, offer.deliveryTime],
-    [copy.payment, offer.paymentTerms],
-  ].filter(([, value]) => value);
+    ['📅', copy.validUntil, validUntil],
+    ['🚚', copy.waDelivery, delivery],
+    ['💳', copy.payment, whatsappPlain(offer.paymentTerms)],
+  ].filter(([, , value]) => value);
 
   const blocks = [[copy.notes, offer.notes], [copy.terms, offer.terms]]
     .filter(([, value]) => String(value || '').trim())
     .flatMap(([label, value]) => [`*${label}*`, String(value).trim(), '']);
 
   const signature = [
-    [offer.preparedBy, offer.preparedByTitle].filter(Boolean).join(' · '),
+    [offer.preparedBy, offer.preparedByTitle].map(whatsappPlain).filter(Boolean).join(' · '),
     offer.preparedByEmail,
     ['RMA Plastik', company.phone, company.website].filter(Boolean).join(' · '),
   ].filter(Boolean);
@@ -299,8 +319,10 @@ export function whatsappOfferMessage(quote, offer, { url, extra = false, company
     copy.waIntro(reference, number),
     '',
     ...(items.length ? [`*${copy.waItems}*`, ...items, ''] : []),
-    ...facts.map(([label, value]) => `${label}: ${value}`),
+    `💰 *${copy.total}: ${money(totals.total)}*`,
+    ...(totals.hasVat ? [`_${copy.vatIncluded(offer.vatRate)}_`] : []),
     '',
+    ...(facts.length ? [...facts.map(([icon, label, value]) => `${icon} ${label}: ${value}`), ''] : []),
     `📎 ${copy.waFiles(extra)}`,
     url,
     '',

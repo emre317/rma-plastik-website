@@ -40701,3 +40701,76 @@ html[lang="ar"] .pgBody small {
   font-style: normal;
   font-weight: 700;
 }
+
+/* WhatsApp message preview (proforma send): a sent bubble on the chat background */
+.waPreview {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.waPreview figcaption {
+  color: var(--ink-600, #5b6470);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.waPreviewChat {
+  max-height: 460px;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 10px;
+  background: #efeae2;
+}
+
+.waPreviewBubble {
+  position: relative;
+  max-width: 440px;
+  margin-left: auto;
+  padding: 8px 10px;
+  border-radius: 8px 0 8px 8px;
+  background: #d9fdd3;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  color: #111b21;
+  font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.waPreviewBubble strong {
+  font-weight: 700;
+}
+
+.waPreviewBubble a {
+  color: #027eb5;
+}
+
+.waPreviewBubble code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(11, 20, 26, 0.07);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.waPreviewBubble .waMono {
+  padding: 0;
+  background: none;
+}
+
+.waPreviewBubble .waQuote {
+  padding-inline-start: 8px;
+  border-inline-start: 3px solid rgba(11, 20, 26, 0.25);
+  color: #54656f;
+}
+
+.adOfferConfirm details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.adOfferConfirm details[open] summary {
+  margin-bottom: 8px;
+}
