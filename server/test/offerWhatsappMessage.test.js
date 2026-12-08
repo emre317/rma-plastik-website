@@ -35,12 +35,12 @@ test('the WhatsApp message lists each line with the name and amount in bold and 
     '    1 sefer × ₺4.000,00 = *₺4.000,00*',
   ]);
   assert.deepEqual(lines.slice(heading + 8, heading + 14), [
-    '💰 *Genel Toplam: ₺60.372,00*',
+    '*Genel Toplam: ₺60.372,00*',
     '_KDV %20 dahil_',
     '',
-    '📅 Geçerlilik: 31 Aralık 2026',
-    '🚚 Teslim: EXW · 10 iş günü',
-    '💳 Ödeme: Peşin',
+    'Geçerlilik: 31 Aralık 2026',
+    'Teslim: EXW · 10 iş günü',
+    'Ödeme: Peşin',
   ]);
 });
 
@@ -53,7 +53,7 @@ test('long offers show the first eight lines and count the rest; other languages
   assert.ok(text.includes('8. *Tank 8*'));
   assert.ok(!text.includes('9. *Tank 9*'));
   assert.ok(text.includes('_… and 4 more items (full list in the proforma invoice)_'));
-  assert.ok(text.includes('💰 *Total: $1,785.00*'));
+  assert.ok(text.includes('\n*Total: $1,785.00*'));
   assert.ok(!text.includes('VAT'));
 
   const ten = whatsappOfferMessage(quote, { language: 'ar', currency: 'EUR', lines: lines.slice(0, 10) }, { url: 'u', reference: 'T-3' });
@@ -65,8 +65,8 @@ test('long offers show the first eight lines and count the rest; other languages
 test('an offer without lines or terms has neither block', () => {
   const text = whatsappOfferMessage(quote, { language: 'tr', lines: [] }, { url: 'u', reference: 'T-4' });
   assert.ok(!text.includes('Teklif kalemleri'));
-  assert.ok(!text.includes('📅'));
-  assert.ok(!text.includes('🚚'));
+  assert.ok(!text.includes('Geçerlilik'));
+  assert.ok(!text.includes('Teslim:'));
 });
 
 test('formatting marks typed in names cannot break the message formatting', () => {
@@ -114,11 +114,11 @@ test('the WhatsApp reminder follows up on the offer in its language', async () =
     '',
     '1 Aralık 2026 tarihinde ilettiğimiz *PF-ABC123-R2* numaralı teklifimizi değerlendirme fırsatınız oldu mu diye nazikçe hatırlatmak istedik.',
     '',
-    '💰 *Genel Toplam: ₺1.200,00*',
+    '*Genel Toplam: ₺1.200,00*',
     '_KDV %20 dahil_',
-    '📅 Geçerlilik: 31 Aralık 2026',
+    'Geçerlilik: 31 Aralık 2026',
     '',
-    '📎 Proforma faturamız (PDF):',
+    'Proforma faturamız (PDF):',
     'https://example.com/f',
     '',
     'Sorularınız için bu mesajı yanıtlayabilir veya Serpil İnan ile iletişime geçebilirsiniz.',
@@ -140,4 +140,17 @@ test('the WhatsApp reminder follows up on the offer in its language', async () =
 
   const plainTr = whatsappReminderMessage(quote, { ...offer, preparedBy: '' }, { url: 'u' });
   assert.ok(plainTr.includes('Sorularınız için bu mesajı yanıtlayabilirsiniz.'));
+});
+
+test('WhatsApp messages carry no emoji', async () => {
+  const { whatsappReminderMessage } = await import('../../client/src/data/offerText.js');
+  const offer = {
+    language: 'tr', currency: 'TRY', vatRate: 20, validUntil: '2026-12-31', incoterm: 'EXW', deliveryTime: '10 gün', paymentTerms: 'Peşin',
+    sentAt: '2026-12-01T09:00:00Z', preparedBy: 'Serpil', lines: [{ name: 'RD 5000', quantity: 1, unitPrice: 1000 }],
+  };
+  const emoji = /\p{Extended_Pictographic}/u;
+  for (const lang of ['tr', 'en', 'ar']) {
+    assert.ok(!emoji.test(whatsappOfferMessage(quote, { ...offer, language: lang }, { url: 'u', reference: 'T', extra: true })));
+    assert.ok(!emoji.test(whatsappReminderMessage(quote, { ...offer, language: lang }, { url: 'u', extra: true })));
+  }
 });

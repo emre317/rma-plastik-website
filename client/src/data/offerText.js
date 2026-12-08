@@ -268,7 +268,7 @@ export function whatsappLink(phone, text = '') {
   greeting, number, the offer lines (name in bold, quantity × unit price, the
   struck-out list price and discount on discounted lines, the amount in bold; long
   offers show the first WA_LINES_SHOWN and a count of the rest), the total, terms
-  with an emoji each, the download link, notes, general terms and the signature.
+  (validity, delivery, payment; no emoji), the download link, notes, general terms and the signature.
   Text typed in the panel (names, units, terms) has its * _ ~ ` swapped for
   look-alikes so it cannot break the formatting; notes and general terms are left
   as typed, so the sales rep can format them on purpose.
@@ -311,10 +311,10 @@ export function whatsappOfferMessage(quote, offer, { url, extra = false, company
     whatsappPlain(offer.deliveryTime),
   ].filter(Boolean).join(' · ');
   const facts = [
-    ['📅', copy.validUntil, validUntil],
-    ['🚚', copy.waDelivery, delivery],
-    ['💳', copy.payment, whatsappPlain(offer.paymentTerms)],
-  ].filter(([, , value]) => value);
+    [copy.validUntil, validUntil],
+    [copy.waDelivery, delivery],
+    [copy.payment, whatsappPlain(offer.paymentTerms)],
+  ].filter(([, value]) => value);
 
   const blocks = [[copy.notes, offer.notes], [copy.terms, offer.terms]]
     .filter(([, value]) => String(value || '').trim())
@@ -331,11 +331,11 @@ export function whatsappOfferMessage(quote, offer, { url, extra = false, company
     copy.waIntro(reference, number),
     '',
     ...(items.length ? [`*${copy.waItems}*`, ...items, ''] : []),
-    `💰 *${copy.total}: ${money(totals.total)}*`,
+    `*${copy.total}: ${money(totals.total)}*`,
     ...(totals.hasVat ? [`_${copy.vatIncluded(offer.vatRate)}_`] : []),
     '',
-    ...(facts.length ? [...facts.map(([icon, label, value]) => `${icon} ${label}: ${value}`), ''] : []),
-    `📎 ${copy.waFiles(extra)}`,
+    ...(facts.length ? [...facts.map(([label, value]) => `${label}: ${value}`), ''] : []),
+    copy.waFiles(extra),
     url,
     '',
     ...blocks,
@@ -376,11 +376,11 @@ export function whatsappReminderMessage(quote, offer, { url, extra = false, comp
     copy.waRemindBody(number, date(offer.sentAt) || '—'),
     ...(firstReminder ? ['', `_${copy.waRemindPrevious(firstReminder)}_`] : []),
     '',
-    `💰 *${copy.total}: ${formatMoney(totals.total, offer.currency, lang)}*`,
+    `*${copy.total}: ${formatMoney(totals.total, offer.currency, lang)}*`,
     ...(totals.hasVat ? [`_${copy.vatIncluded(offer.vatRate)}_`] : []),
-    ...(validUntil ? [`📅 ${copy.validUntil}: ${validUntil}`] : []),
+    ...(validUntil ? [`${copy.validUntil}: ${validUntil}`] : []),
     '',
-    `📎 ${copy.waRemindFiles(extra)}`,
+    copy.waRemindFiles(extra),
     url,
     '',
     copy.waRemindReply(preparedBy),

@@ -167,7 +167,22 @@ test('a WhatsApp reminder makes a new link, keeps the earlier one working and is
     assert.equal(Buffer.from(await file.arrayBuffer()).toString('latin1'), '%PDF-1.4 proforma again');
   }
 
+  // Saving the offer (a new, unsent revision) keeps both links working
+  const resave = await fetch(`${base}/${quote._id}/offer`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${createToken(sales)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ language: 'en', lines: [{ name: 'Silo RS 15000', quantity: 3, unitPrice: 1000 }] }),
+  });
+  assert.equal(resave.status, 200);
+  for (const token of [first.share.token, body.share.token]) {
+    assert.equal((await fetch(`${base}/offer-files/${token}/0`)).status, 200);
+  }
+  // …but the new revision has not been sent: no reminder until it is
+  assert.equal((await remindByWhatsapp(quote._id, sales, '+90 532 111 22 33')).status, 400);
+  await share(quote._id, sales);
+
   // A second reminder counts the first; sending the offer again retires the old links
+  await remindByWhatsapp(quote._id, sales, '+90 532 111 22 33');
   const second = await (await remindByWhatsapp(quote._id, sales, '+90 532 111 22 33')).json();
   assert.equal(second.share.previousCount, 1);
   const again = await (await share(quote._id, sales)).json();

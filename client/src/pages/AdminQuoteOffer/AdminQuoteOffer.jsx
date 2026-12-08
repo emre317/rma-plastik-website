@@ -481,11 +481,14 @@ export default function AdminQuoteOffer() {
   async function remind() {
     setConfirmRemind(false);
 
-    let saved = quote;
+    // A reminder is about the proforma the customer already has: saving changes would
+    // make a new, unsent revision, which needs sending rather than a reminder
     if (dirty) {
-      saved = await save();
-      if (!saved) return;
+      setMessage({ type: 'error', text: 'Kaydedilmemiş değişiklik var. Hatırlatma, müşteriye gönderilmiş proforma içindir; değişikliklerle yeni proformayı “Müşteriye Gönder” ya da “WhatsApp’tan Gönder” ile iletin.' });
+      return;
     }
+
+    const saved = quote;
 
     if (remindVia === 'whatsapp') {
       await remindWhatsapp(saved);
@@ -533,7 +536,8 @@ export default function AdminQuoteOffer() {
       : `${formatDate(quote.offer.sentAt, true)} tarihinde ${quote.offer.sentTo} adresine gönderildi`
     : '';
   const reminders = quote.offer?.reminders || [];
-  // Only while the offer is still open: a won/lost/closed request has nothing to follow up on
+  // Only once this proforma has gone to the customer (by e-mail or WhatsApp) and while
+  // the offer is still open: a won/lost/closed request has nothing to follow up on
   const canRemind = Boolean(quote.offer?.sentAt) && !quote.outcome;
 
   return (
@@ -780,7 +784,8 @@ export default function AdminQuoteOffer() {
                   setWaPhone(byWhatsapp && quote.offer?.sentTo ? quote.offer.sentTo : quote.phone || '');
                   setConfirmRemind(true);
                 }}
-                disabled={Boolean(busy)}
+                disabled={Boolean(busy) || dirty}
+                title={dirty ? 'Kaydedilmemiş değişiklik var: hatırlatma, gönderilmiş proforma içindir' : undefined}
               >
                 <Bell aria-hidden="true" />
                 {busy === 'remind' ? 'Gönderiliyor…' : `Hatırlatma Gönder${reminders.length ? ` (${reminders.length + 1}.)` : ''}`}
@@ -832,14 +837,14 @@ export default function AdminQuoteOffer() {
               {remindVia === 'email' ? (
                 <p>
                   <strong>{quote.email}</strong> adresine, teklifimizin hâlâ yanıt beklediğini hatırlatan kısa bir
-                  e-posta (proforma PDF’i{matchedProducts.length > 0 ? ', teknik çizim ve teknik föyler' : ''} tekrar ekli) gönderilecek{dirty ? ' (önce kaydedilecek)' : ''}.
+                  e-posta (proforma PDF’i{matchedProducts.length > 0 ? ', teknik çizim ve teknik föyler' : ''} tekrar ekli) gönderilecek.
                   {reminders.length > 0 && ` Bu, bu teklif için ${reminders.length + 1}. hatırlatma olacak.`}
                 </p>
               ) : (
                 <>
                   <p>
                     Teklifimizin hâlâ yanıt beklediğini hatırlatan kısa bir mesaj, proforma{matchedProducts.length > 0 ? ', teknik çizim ve teknik föyler' : ''} için
-                    yeni bir indirme bağlantısıyla (30 gün geçerli; önceki bağlantı da bu süre boyunca çalışır) kendi WhatsApp’ınızda hazır açılır{dirty ? ' (önce kaydedilecek)' : ''}.
+                    yeni bir indirme bağlantısıyla (30 gün geçerli; önceki bağlantı da bu süre boyunca çalışır) kendi WhatsApp’ınızda hazır açılır.
                     {reminders.length > 0 && ` Bu, bu teklif için ${reminders.length + 1}. hatırlatma olacak.`}
                   </p>
                   <label className="cmsField">
@@ -864,7 +869,7 @@ export default function AdminQuoteOffer() {
               )}
               <div>
                 <button type="button" className="cmsButton" onClick={() => setConfirmRemind(false)}>Vazgeç</button>
-                <button type="button" className="cmsButton cmsButtonPrimary" onClick={remind} disabled={remindVia === 'whatsapp' && !whatsappNumber(waPhone)}>
+                <button type="button" className="cmsButton cmsButtonPrimary" onClick={remind} disabled={dirty || (remindVia === 'whatsapp' && !whatsappNumber(waPhone))}>
                   {remindVia === 'whatsapp' ? 'Hazırla' : 'Gönder'}
                 </button>
               </div>

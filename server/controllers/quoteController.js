@@ -1338,6 +1338,7 @@ export async function saveQuoteOffer(req, res) {
       // A WhatsApp link already sent keeps working (it serves the files last sent)
       shareTokenHash: previous?.shareTokenHash || '',
       shareExpiresAt: previous?.shareExpiresAt || null,
+      shareTokenHashes: previous?.shareTokenHashes || [],
     };
 
     quote.expireAt = quoteExpiry();
