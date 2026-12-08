@@ -98,3 +98,46 @@ test('the preview reads WhatsApp formatting the way the app shows it', () => {
   assert.equal(plain(lines[0].parts), 'quoted');
   assert.deepEqual(lines[1].parts, []);
 });
+
+test('the WhatsApp reminder follows up on the offer in its language', async () => {
+  const { whatsappReminderMessage } = await import('../../client/src/data/offerText.js');
+  const offer = {
+    language: 'tr', currency: 'TRY', vatRate: 20, revision: 2, validUntil: '2026-12-31',
+    sentAt: '2026-12-01T09:00:00Z', preparedBy: 'Serpil İnan', preparedByEmail: 'serpil@example.com',
+    lines: [{ name: 'RD 5000', quantity: 1, unitPrice: 1000 }],
+    reminders: [{ sentAt: '2026-12-05T09:00:00Z' }],
+  };
+
+  const first = nbsp(whatsappReminderMessage(quote, offer, { url: 'https://example.com/f', company: { phone: '+90 324 000 00 00' } }));
+  assert.equal(first, [
+    'Sayın Ahmet Yılmaz,',
+    '',
+    '1 Aralık 2026 tarihinde ilettiğimiz *PF-ABC123-R2* numaralı teklifimizi değerlendirme fırsatınız oldu mu diye nazikçe hatırlatmak istedik.',
+    '',
+    '💰 *Genel Toplam: ₺1.200,00*',
+    '_KDV %20 dahil_',
+    '📅 Geçerlilik: 31 Aralık 2026',
+    '',
+    '📎 Proforma faturamız (PDF):',
+    'https://example.com/f',
+    '',
+    'Sorularınız için bu mesajı yanıtlayabilir veya Serpil İnan ile iletişime geçebilirsiniz.',
+    '',
+    'Serpil İnan',
+    'serpil@example.com',
+    'RMA Plastik · +90 324 000 00 00',
+  ].join('\n'));
+
+  const second = whatsappReminderMessage(quote, offer, { url: 'u', previousCount: 1, extra: true });
+  assert.ok(second.includes('_Daha önce 5 Aralık 2026 tarihinde de bu teklifle ilgili bir hatırlatma iletmiştik._'));
+  assert.ok(second.includes('Proforma faturamız, teknik çizim ve teknik föy (PDF):'));
+
+  const en = whatsappReminderMessage(quote, { ...offer, language: 'en', preparedBy: '' }, { url: 'u' });
+  assert.ok(en.includes('have you had a chance to review it?'));
+  assert.ok(en.includes('If you have any questions, simply reply to this message.'));
+  const ar = whatsappReminderMessage(quote, { ...offer, language: 'ar' }, { url: 'u' });
+  assert.ok(ar.includes('هل أتيحت لكم الفرصة لمراجعته؟'));
+
+  const plainTr = whatsappReminderMessage(quote, { ...offer, preparedBy: '' }, { url: 'u' });
+  assert.ok(plainTr.includes('Sorularınız için bu mesajı yanıtlayabilirsiniz.'));
+});

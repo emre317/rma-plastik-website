@@ -18,6 +18,7 @@ import {
   saveQuoteOffer,
   sendQuoteOffer,
   remindQuoteOffer,
+  remindQuoteOfferWhatsapp,
   translateOfferTexts,
   offerTranslateStatus,
   shareQuoteOfferWhatsapp,
@@ -146,5 +147,9 @@ router.post('/:id/offer/send', requireAdmin, sales, offerPdfUpload, quoteAudit('
 router.post('/:id/offer/whatsapp', requireAdmin, sales, offerPdfUpload, quoteAudit('Proformayı WhatsApp ile gönderdi', (req, data) => (data?.offer?.sentTo ? `Alıcı: ${data.offer.sentTo}` : '')), shareQuoteOfferWhatsapp);
 router.get('/:id/offer/revisions/:revision/pdf', requireAdmin, sales, downloadOfferRevisionPdf);
 router.post('/:id/offer/remind', requireAdmin, sales, offerPdfUpload, quoteAudit('Teklif hatırlatması gönderdi', (req, data) => (data?.email ? `Alıcı: ${data.email}` : '')), remindQuoteOffer);
+router.post('/:id/offer/remind-whatsapp', requireAdmin, sales, offerPdfUpload, quoteAudit('Teklif hatırlatmasını WhatsApp ile gönderdi', (req, data) => {
+  const last = data?.offer?.reminders?.at(-1);
+  return last?.to ? `Alıcı: ${last.to}` : '';
+}), remindQuoteOfferWhatsapp);
 
 export default router;

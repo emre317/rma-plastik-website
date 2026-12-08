@@ -10,7 +10,7 @@ import usePageTitle from '../../hooks/usePageTitle';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import {
   downloadOfferRevisionPdf, fetchSharedOfferFiles, getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, offerFilesUrl,
-  remindQuoteOffer, saveQuoteOffer, sendQuoteOffer, shareQuoteOfferWhatsapp, translateOfferTexts,
+  remindQuoteOffer, remindQuoteOfferWhatsapp, saveQuoteOffer, sendQuoteOffer, shareQuoteOfferWhatsapp, translateOfferTexts,
 } from '../../services/adminApi';
 import { getSettings } from '../../services/adminContentApi';
 import { SITE_URL } from '../../seo/site';
@@ -18,7 +18,7 @@ import { dayValue, formatDate, quoteReference, todayValue } from '../../componen
 import builtInCompany from '../../data/company';
 import {
   INCOTERMS, OFFER_CURRENCIES, defaultOfferTerms, formatMoney, offerAttachmentName, offerCopy, offerNumber, offerTotals,
-  whatsappLink, whatsappNumber, whatsappOfferMessage,
+  whatsappLink, whatsappNumber, whatsappOfferMessage, whatsappReminderMessage,
 } from '../../data/offerText';
 import { matchedOfferProducts } from '../../data/offerAttachments';
 import OfferDocument from './OfferDocument';
@@ -125,6 +125,8 @@ export default function AdminQuoteOffer() {
   const [message, setMessage] = useState(null);
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmRemind, setConfirmRemind] = useState(false);
+  // How the reminder goes: by e-mail from the server, or prepared for WhatsApp
+  const [remindVia, setRemindVia] = useState('email');
   // WhatsApp: the confirm box (customer's number), then the prepared message and link
   const [confirmWhatsapp, setConfirmWhatsapp] = useState(false);
   const [waPhone, setWaPhone] = useState('');
@@ -406,15 +408,52 @@ export default function AdminQuoteOffer() {
         company: { phone: company.phone, website: company.website },
       });
 
-      setWaShare({ token: share.token, url, text, rtl: data.offer.language === 'ar', link: whatsappLink(share.phone, text), phone: share.phone, files: null });
+      showWhatsappShare(data, share, url, text, 'offer');
       setMessage({ type: 'success', text: 'WhatsApp mesajı hazır. “WhatsApp’ı Aç”a basın, açılan sohbette mesajı kontrol edip gönderin. Talep “Teklif verildi” durumuna alındı.' });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setBusy('');
+    }
+  }
 
-      // For the phone's share menu: fetched now, so the tap on "Dosyaları Paylaş" can share at once
-      if (typeof navigator !== 'undefined' && navigator.canShare) {
-        fetchSharedOfferFiles(share.token)
-          .then((files) => { if (navigator.canShare({ files })) setWaShare((current) => (current?.token === share.token ? { ...current, files } : current)); })
-          .catch(() => {});
-      }
+  // The prepared WhatsApp message (offer or reminder) with its link, ready to open
+  function showWhatsappShare(data, share, url, text, kind) {
+    setWaShare({ kind, token: share.token, url, text, rtl: data.offer.language === 'ar', link: whatsappLink(share.phone, text), phone: share.phone, files: null });
+
+    // For the phone's share menu: fetched now, so the tap on "Dosyaları Paylaş" can share at once
+    if (typeof navigator !== 'undefined' && navigator.canShare) {
+      fetchSharedOfferFiles(share.token)
+        .then((files) => { if (navigator.canShare({ files })) setWaShare((current) => (current?.token === share.token ? { ...current, files } : current)); })
+        .catch(() => {});
+    }
+  }
+
+  // The reminder by WhatsApp: a new download link, then the follow-up message
+  async function remindWhatsapp(saved) {
+    setBusy('remind');
+    setMessage(null);
+    setWaShare(null);
+
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { blob, datasheets } = await buildAttachments();
+
+      const { data, share } = await call(remindQuoteOfferWhatsapp, id, blob, `${offerNumber(saved._id, saved.offer.revision)}.pdf`, datasheets, waPhone);
+      setQuote(data);
+      setDirty(false);
+      notifyQuotesChanged();
+
+      const url = offerFilesUrl(share.token);
+      const text = whatsappReminderMessage(data, data.offer, {
+        url,
+        extra: share.files > 1,
+        previousCount: share.previousCount || 0,
+        company: { phone: company.phone, website: company.website },
+      });
+
+      showWhatsappShare(data, share, url, text, 'reminder');
+      setMessage({ type: 'success', text: 'WhatsApp hatırlatması hazır. “WhatsApp’ı Aç”a basın, açılan sohbette mesajı kontrol edip gönderin.' });
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -446,6 +485,11 @@ export default function AdminQuoteOffer() {
     if (dirty) {
       saved = await save();
       if (!saved) return;
+    }
+
+    if (remindVia === 'whatsapp') {
+      await remindWhatsapp(saved);
+      return;
     }
 
     setBusy('remind');
@@ -727,7 +771,17 @@ export default function AdminQuoteOffer() {
               {busy === 'whatsapp' ? 'Hazırlanıyor…' : 'WhatsApp’tan Gönder'}
             </button>
             {canRemind && (
-              <button type="button" className="cmsButton" onClick={() => setConfirmRemind(true)} disabled={Boolean(busy)}>
+              <button
+                type="button"
+                className="cmsButton"
+                onClick={() => {
+                  const byWhatsapp = quote.offer?.sentVia === 'whatsapp';
+                  setRemindVia(byWhatsapp ? 'whatsapp' : 'email');
+                  setWaPhone(byWhatsapp && quote.offer?.sentTo ? quote.offer.sentTo : quote.phone || '');
+                  setConfirmRemind(true);
+                }}
+                disabled={Boolean(busy)}
+              >
                 <Bell aria-hidden="true" />
                 {busy === 'remind' ? 'Gönderiliyor…' : `Hatırlatma Gönder${reminders.length ? ` (${reminders.length + 1}.)` : ''}`}
               </button>
@@ -741,7 +795,7 @@ export default function AdminQuoteOffer() {
               Hatırlatma geçmişi: {reminders.map((item, index) => (
                 <span key={index}>
                   {index > 0 && ', '}
-                  {formatDate(item.sentAt, true)}{item.kind === 'manual' ? ` (${item.by || 'elle'})` : ' (otomatik)'}
+                  {formatDate(item.sentAt, true)}{item.kind === 'manual' ? ` (${[item.via === 'whatsapp' ? 'WhatsApp' : '', item.by || 'elle'].filter(Boolean).join(', ')})` : ' (otomatik)'}
                 </span>
               ))}
             </p>
@@ -765,14 +819,54 @@ export default function AdminQuoteOffer() {
 
           {confirmRemind && (
             <div className="adOfferConfirm" role="alertdialog" aria-label="Hatırlatma gönder">
-              <p>
-                <strong>{quote.email}</strong> adresine, teklifimizin hâlâ yanıt beklediğini hatırlatan kısa bir
-                e-posta (proforma PDF’i{matchedProducts.length > 0 ? ', teknik çizim ve teknik föyler' : ''} tekrar ekli) gönderilecek{dirty ? ' (önce kaydedilecek)' : ''}.
-                {reminders.length > 0 && ` Bu, bu teklif için ${reminders.length + 1}. hatırlatma olacak.`}
-              </p>
+              <div className="adRemindVia" role="radiogroup" aria-label="Hatırlatma kanalı">
+                <button type="button" role="radio" aria-checked={remindVia === 'email'} className={`cmsButton${remindVia === 'email' ? ' cmsButtonPrimary' : ''}`} onClick={() => setRemindVia('email')}>
+                  <Mail aria-hidden="true" />
+                  E-posta
+                </button>
+                <button type="button" role="radio" aria-checked={remindVia === 'whatsapp'} className={`cmsButton adWhatsappButton${remindVia === 'whatsapp' ? ' cmsButtonPrimary' : ''}`} onClick={() => setRemindVia('whatsapp')}>
+                  <MessageCircle aria-hidden="true" />
+                  WhatsApp
+                </button>
+              </div>
+              {remindVia === 'email' ? (
+                <p>
+                  <strong>{quote.email}</strong> adresine, teklifimizin hâlâ yanıt beklediğini hatırlatan kısa bir
+                  e-posta (proforma PDF’i{matchedProducts.length > 0 ? ', teknik çizim ve teknik föyler' : ''} tekrar ekli) gönderilecek{dirty ? ' (önce kaydedilecek)' : ''}.
+                  {reminders.length > 0 && ` Bu, bu teklif için ${reminders.length + 1}. hatırlatma olacak.`}
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Teklifimizin hâlâ yanıt beklediğini hatırlatan kısa bir mesaj, proforma{matchedProducts.length > 0 ? ', teknik çizim ve teknik föyler' : ''} için
+                    yeni bir indirme bağlantısıyla (30 gün geçerli; önceki bağlantı da bu süre boyunca çalışır) kendi WhatsApp’ınızda hazır açılır{dirty ? ' (önce kaydedilecek)' : ''}.
+                    {reminders.length > 0 && ` Bu, bu teklif için ${reminders.length + 1}. hatırlatma olacak.`}
+                  </p>
+                  <label className="cmsField">
+                    <span>Müşterinin WhatsApp numarası</span>
+                    <input type="tel" dir="ltr" value={waPhone} maxLength={40} placeholder="+90 532 000 00 00" onChange={(event) => setWaPhone(event.target.value)} />
+                    <small>{whatsappNumber(waPhone) ? `WhatsApp’ta açılacak numara: +${whatsappNumber(waPhone)}` : 'Yurt dışı numaraları ülke koduyla girin (ör. +44 …).'}</small>
+                  </label>
+                  <details>
+                    <summary>Mesajın önizlemesi</summary>
+                    <WhatsappPreview
+                      rtl={offer.language === 'ar'}
+                      text={whatsappReminderMessage(quote, { ...offer, sentAt: quote.offer?.sentAt, reminders }, {
+                        url: `${offerFilesUrl('')}…`,
+                        extra: matchedProducts.length > 0,
+                        previousCount: reminders.length,
+                        company: { phone: company.phone, website: company.website },
+                      })}
+                    />
+                    <small>İndirme bağlantısı “Hazırla”ya basınca oluşturulur.</small>
+                  </details>
+                </>
+              )}
               <div>
                 <button type="button" className="cmsButton" onClick={() => setConfirmRemind(false)}>Vazgeç</button>
-                <button type="button" className="cmsButton cmsButtonPrimary" onClick={remind}>Gönder</button>
+                <button type="button" className="cmsButton cmsButtonPrimary" onClick={remind} disabled={remindVia === 'whatsapp' && !whatsappNumber(waPhone)}>
+                  {remindVia === 'whatsapp' ? 'Hazırla' : 'Gönder'}
+                </button>
               </div>
             </div>
           )}
@@ -812,7 +906,7 @@ export default function AdminQuoteOffer() {
           {waShare && (
             <div className="adOfferConfirm adWhatsappReady" role="status">
               <p>
-                <strong>WhatsApp mesajı hazır.</strong> “WhatsApp’ı Aç”a basınca kendi WhatsApp’ınızda <strong dir="ltr">+{waShare.phone}</strong> ile
+                <strong>{waShare.kind === 'reminder' ? 'WhatsApp hatırlatması hazır.' : 'WhatsApp mesajı hazır.'}</strong> “WhatsApp’ı Aç”a basınca kendi WhatsApp’ınızda <strong dir="ltr">+{waShare.phone}</strong> ile
                 sohbet açılır; mesajı kontrol edip gönderin. Müşteri belgeleri mesajdaki bağlantıdan indirir.
               </p>
               <div>

@@ -1487,6 +1487,7 @@ export async function shareQuoteOfferWhatsapp(req, res) {
 
     quote.offer.shareTokenHash = hash;
     quote.offer.shareExpiresAt = expiresAt;
+    quote.offer.shareTokenHashes = [];
     quote.offer.sentAt = new Date();
     quote.offer.sentTo = `+${digits}`;
     quote.offer.sentVia = 'whatsapp';
@@ -1618,7 +1619,7 @@ export async function remindQuoteOffer(req, res) {
 
     await sendReminderEmail(quote, quote.offer, settings || {}, { pdf, datasheets: datasheetFiles }, previousCount);
 
-    quote.offer.reminders.push({ sentAt: new Date(), kind: 'manual', by: req.admin?.name || req.admin?.email || '' });
+    quote.offer.reminders.push({ sentAt: new Date(), kind: 'manual', by: req.admin?.name || req.admin?.email || '', via: 'email', to: quote.email });
     quote.notes.push({
       text: `Teklif hatırlatması e-postayla gönderildi (${quote.email})${previousCount ? ` (${previousCount + 1}. hatırlatma)` : ''}.`,
       author: req.admin?.name || req.admin?.email || '',
@@ -1637,6 +1638,87 @@ export async function remindQuoteOffer(req, res) {
     console.error('Remind quote offer error:', error);
 
     return res.status(500).json({ success: false, message: 'Hatırlatma e-postası gönderilemedi.' });
+  }
+}
+
+
+/*
+  WhatsApp reminder: like remindQuoteOffer, but nothing is sent from the server.
+  The files (proforma + datasheets made in the browser) are stored again, a new
+  download link is made (the earlier one keeps working until the new end date)
+  and the reminder is recorded; the panel then opens the sales rep's own
+  WhatsApp with the follow-up message (whatsappReminderMessage) and the link.
+  Body (multipart): pdf, datasheets[], phone (customer's WhatsApp number).
+*/
+export async function remindQuoteOfferWhatsapp(req, res) {
+  try {
+    if (!isValidId(req.params.id)) {
+      return notFound(res);
+    }
+
+    const quote = await QuoteRequest.findById(req.params.id);
+
+    if (!quote) {
+      return notFound(res);
+    }
+
+    if (!quote.offer?.sentAt) {
+      return res.status(400).json({ success: false, message: 'Bu teklif için önce proforma gönderilmelidir.' });
+    }
+
+    if (quote.outcome) {
+      return res.status(400).json({ success: false, message: 'Sonuçlandırılmış bir teklif için hatırlatma gönderilemez.' });
+    }
+
+    const pdf = req.files?.pdf?.[0]?.buffer;
+
+    if (!pdf || pdf.subarray(0, 5).toString('latin1') !== '%PDF-') {
+      return res.status(400).json({ success: false, message: 'Proforma PDF’i oluşturulamadı.' });
+    }
+
+    const { whatsappNumber } = await import('../../client/src/data/offerText.js');
+    const digits = whatsappNumber(cleanString(req.body?.phone || quote.phone).slice(0, 40));
+
+    if (!digits) {
+      return res.status(400).json({ success: false, message: 'Müşterinin WhatsApp numarasını ülke koduyla girin (ör. +90 532 000 00 00).' });
+    }
+
+    const datasheetFiles = (req.files?.datasheets || []).map((file) => ({
+      filename: file.originalname || 'datasheet.pdf',
+      content: file.buffer,
+      contentType: 'application/pdf',
+    }));
+
+    saveOfferAttachments(quote._id, pdf, datasheetFiles);
+
+    const { token, hash, expiresAt } = newShareToken();
+    const previousCount = quote.offer.reminders?.length || 0;
+
+    // The link sent before keeps working, until the new end date
+    if (quote.offer.shareTokenHash) {
+      quote.offer.shareTokenHashes = [...(quote.offer.shareTokenHashes || []), quote.offer.shareTokenHash].slice(-20);
+    }
+    quote.offer.shareTokenHash = hash;
+    quote.offer.shareExpiresAt = expiresAt;
+    quote.offer.reminders.push({ sentAt: new Date(), kind: 'manual', by: req.admin?.name || req.admin?.email || '', via: 'whatsapp', to: `+${digits}` });
+    quote.notes.push({
+      text: `Teklif hatırlatması WhatsApp ile gönderildi (+${digits})${previousCount ? ` (${previousCount + 1}. hatırlatma)` : ''}; indirme bağlantısı ${SHARE_DAYS} gün geçerli.`,
+      author: req.admin?.name || req.admin?.email || '',
+    });
+    quote.expireAt = quoteExpiry();
+    await quote.save();
+
+    const files = await sharedOfferFiles(quote);
+
+    return res.json({
+      success: true,
+      data: quote,
+      share: { token, expiresAt, phone: digits, files: files.length, previousCount },
+    });
+  } catch (error) {
+    console.error('WhatsApp reminder error:', error);
+
+    return res.status(500).json({ success: false, message: 'WhatsApp hatırlatması hazırlanamadı.' });
   }
 }
 

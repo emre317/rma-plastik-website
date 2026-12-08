@@ -212,6 +212,10 @@ export const sendQuoteOffer = (id, pdfBlob, filename, datasheets = [], token) =>
 export const remindQuoteOffer = (id, pdfBlob, filename, datasheets = [], token) =>
   postOfferFiles('/offer/remind', id, pdfBlob, filename, datasheets, token, 'Hatırlatma gönderilemedi.');
 
+/* WhatsApp reminder: stores the files again and returns a new link, as shareQuoteOfferWhatsapp */
+export const remindQuoteOfferWhatsapp = (id, pdfBlob, filename, datasheets = [], phone, token) =>
+  postOfferFiles('/offer/remind-whatsapp', id, pdfBlob, filename, datasheets, token, 'WhatsApp hatırlatması hazırlanamadı.', { phone });
+
 /* WhatsApp: stores the files and returns { data: quote, share: { token, expiresAt, phone, files } } */
 export const shareQuoteOfferWhatsapp = (id, pdfBlob, filename, datasheets = [], phone, token) =>
   postOfferFiles('/offer/whatsapp', id, pdfBlob, filename, datasheets, token, 'WhatsApp gönderimi hazırlanamadı.', { phone });

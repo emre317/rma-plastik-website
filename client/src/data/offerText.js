@@ -63,6 +63,10 @@ export const OFFER_TEXT = {
     waReply: 'Sorularınız için bu mesajı yanıtlayabilirsiniz.',
     waItems: 'Teklif kalemleri',
     waDelivery: 'Teslim',
+    waRemindBody: (number, date) => `${date} tarihinde ilettiğimiz *${number}* numaralı teklifimizi değerlendirme fırsatınız oldu mu diye nazikçe hatırlatmak istedik.`,
+    waRemindPrevious: (date) => `Daha önce ${date} tarihinde de bu teklifle ilgili bir hatırlatma iletmiştik.`,
+    waRemindFiles: (extra) => (extra ? 'Proforma faturamız, teknik çizim ve teknik föy (PDF):' : 'Proforma faturamız (PDF):'),
+    waRemindReply: (preparedBy) => `Sorularınız için bu mesajı yanıtlayabilir${preparedBy ? ` veya ${preparedBy} ile iletişime geçebilirsiniz` : 'siniz'}.`,
     waDiscount: (value) => `%${value} iskonto`,
     waMore: (count) => `… ve ${count} kalem daha (tamamı proforma faturada)`,
     vatIncluded: (rate) => `KDV %${rate} dahil`,
@@ -126,6 +130,10 @@ export const OFFER_TEXT = {
     waReply: 'If you have any questions, simply reply to this message.',
     waItems: 'Items',
     waDelivery: 'Delivery',
+    waRemindBody: (number, date) => `We wanted to kindly follow up on our offer *${number}*, sent to you on ${date} — have you had a chance to review it?`,
+    waRemindPrevious: (date) => `We also sent a reminder about this offer on ${date}.`,
+    waRemindFiles: (extra) => (extra ? 'Our proforma invoice, technical drawing and datasheet (PDF):' : 'Our proforma invoice (PDF):'),
+    waRemindReply: (preparedBy) => `If you have any questions, simply reply to this message${preparedBy ? ` or contact ${preparedBy}` : ''}.`,
     waDiscount: (value) => `${value}% discount`,
     waMore: (count) => `… and ${count} more items (full list in the proforma invoice)`,
     vatIncluded: (rate) => `incl. ${rate}% VAT`,
@@ -190,6 +198,10 @@ export const OFFER_TEXT = {
     waReply: 'لأي استفسار، يمكنكم الرد على هذه الرسالة.',
     waItems: 'بنود العرض',
     waDelivery: 'التسليم',
+    waRemindBody: (number, date) => `أردنا تذكيركم بلطف بعرضنا رقم *${number}* الذي أرسلناه لكم بتاريخ ${date} — هل أتيحت لكم الفرصة لمراجعته؟`,
+    waRemindPrevious: (date) => `كما أرسلنا تذكيراً بخصوص هذا العرض بتاريخ ${date}.`,
+    waRemindFiles: (extra) => (extra ? 'فاتورتنا المبدئية والرسم الفني وورقة البيانات الفنية (PDF):' : 'فاتورتنا المبدئية (PDF):'),
+    waRemindReply: (preparedBy) => `لأي استفسار، يمكنكم الرد على هذه الرسالة${preparedBy ? ` أو التواصل مع ${preparedBy}` : ''}.`,
     waDiscount: (value) => `خصم ${value}%`,
     waMore: (count) => `… و${count} بنود أخرى (القائمة الكاملة في الفاتورة المبدئية)`,
     vatIncluded: (rate) => `شامل ضريبة القيمة المضافة ${rate}%`,
@@ -328,6 +340,50 @@ export function whatsappOfferMessage(quote, offer, { url, extra = false, company
     '',
     ...blocks,
     copy.waReply,
+    '',
+    ...signature,
+  ].join('\n');
+}
+
+/*
+  A follow-up on a sent proforma as a WhatsApp message (the WhatsApp twin of the
+  reminder e-mail, services/quoteEmail.js): greeting, "have you had a chance to
+  review our offer of <date>", the earlier reminder if any, the total and
+  validity, the download link, how to reply and the signature.
+  previousCount: reminders already sent for this offer (offer.reminders).
+*/
+export function whatsappReminderMessage(quote, offer, { url, extra = false, company = {}, previousCount = 0 } = {}) {
+  const lang = offer.language || 'tr';
+  const copy = offerCopy(lang);
+  const totals = offerTotals(offer);
+  const number = offerNumber(quote._id, offer.revision);
+  const name = whatsappPlain(quote.name || quote.company);
+  const date = (value) => (value
+    ? formatOfferDate(String(value).length === 10 ? `${value}T12:00:00+03:00` : value, lang)
+    : '');
+  const firstReminder = previousCount > 0 ? date(offer.reminders?.[0]?.sentAt) : '';
+  const validUntil = date(offer.validUntil);
+  const preparedBy = whatsappPlain(offer.preparedBy);
+
+  const signature = [
+    [offer.preparedBy, offer.preparedByTitle].map(whatsappPlain).filter(Boolean).join(' · '),
+    offer.preparedByEmail,
+    ['RMA Plastik', company.phone, company.website].filter(Boolean).join(' · '),
+  ].filter(Boolean);
+
+  return [
+    ...(name ? [copy.emailGreeting(name), ''] : []),
+    copy.waRemindBody(number, date(offer.sentAt) || '—'),
+    ...(firstReminder ? ['', `_${copy.waRemindPrevious(firstReminder)}_`] : []),
+    '',
+    `💰 *${copy.total}: ${formatMoney(totals.total, offer.currency, lang)}*`,
+    ...(totals.hasVat ? [`_${copy.vatIncluded(offer.vatRate)}_`] : []),
+    ...(validUntil ? [`📅 ${copy.validUntil}: ${validUntil}`] : []),
+    '',
+    `📎 ${copy.waRemindFiles(extra)}`,
+    url,
+    '',
+    copy.waRemindReply(preparedBy),
     '',
     ...signature,
   ].join('\n');

@@ -19,6 +19,8 @@ function matches(doc, filter = {}) {
       }
     }
     if (condition === null) return value == null;
+    // An array field matches when one of its elements does (as in MongoDB)
+    if (Array.isArray(value) && !Array.isArray(condition)) return value.includes(condition);
     return value === condition;
   });
 }

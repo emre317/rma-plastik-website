@@ -122,3 +122,68 @@ test('a missing or too short customer number is refused', async () => {
   const response = await share(quote._id, sales, '123');
   assert.equal(response.status, 400);
 });
+
+function remindByWhatsapp(id, user, phone) {
+  const form = new FormData();
+  if (phone !== undefined) form.append('phone', phone);
+  form.append('pdf', new Blob([Buffer.from('%PDF-1.4 proforma again')], { type: 'application/pdf' }), 'offer.pdf');
+  return fetch(`${base}/${id}/offer/remind-whatsapp`, {
+    method: 'POST',
+    headers: user ? { Authorization: `Bearer ${createToken(user)}` } : {},
+    body: form,
+  });
+}
+
+test('a WhatsApp reminder makes a new link, keeps the earlier one working and is recorded', async () => {
+  const quote = await makeQuote();
+
+  // Not before the proforma has gone out
+  assert.equal((await remindByWhatsapp(quote._id, sales)).status, 400);
+  assert.equal((await remindByWhatsapp(quote._id)).status, 401);
+  assert.equal((await remindByWhatsapp(quote._id, content)).status, 403);
+
+  const first = await (await share(quote._id, sales)).json();
+
+  const response = await remindByWhatsapp(quote._id, sales, '+90 532 111 22 33');
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.share.phone, '905321112233');
+  assert.equal(body.share.previousCount, 0);
+  assert.notEqual(body.share.token, first.share.token);
+
+  const [reminder] = body.data.offer.reminders;
+  assert.equal(reminder.via, 'whatsapp');
+  assert.equal(reminder.to, '+905321112233');
+  assert.equal(reminder.kind, 'manual');
+  assert.equal(reminder.by, 'Serpil');
+  assert.ok(body.data.notes.at(-1).text.includes('hatırlatması WhatsApp ile gönderildi'));
+  // How the offer itself was sent does not change
+  assert.equal(body.data.offer.sentVia, 'whatsapp');
+
+  // Both links open the files; the new one has the files sent with the reminder
+  for (const token of [first.share.token, body.share.token]) {
+    const file = await fetch(`${base}/offer-files/${token}/0`);
+    assert.equal(file.status, 200);
+    assert.equal(Buffer.from(await file.arrayBuffer()).toString('latin1'), '%PDF-1.4 proforma again');
+  }
+
+  // A second reminder counts the first; sending the offer again retires the old links
+  const second = await (await remindByWhatsapp(quote._id, sales, '+90 532 111 22 33')).json();
+  assert.equal(second.share.previousCount, 1);
+  const again = await (await share(quote._id, sales)).json();
+  assert.equal(again.data.offer.reminders.length, 0);
+  assert.equal((await fetch(`${base}/offer-files/${first.share.token}/0`)).status, 404);
+  assert.equal((await fetch(`${base}/offer-files/${second.share.token}/0`)).status, 404);
+  assert.equal((await fetch(`${base}/offer-files/${again.share.token}/0`)).status, 200);
+});
+
+test('no WhatsApp reminder for a decided offer or without a number', async () => {
+  const quote = await makeQuote({ phone: '' });
+  await share(quote._id, sales, '+90 532 111 22 33');
+  assert.equal((await remindByWhatsapp(quote._id, sales, '12')).status, 400);
+
+  const saved = await QuoteRequest.findById(quote._id);
+  saved.outcome = 'won';
+  await saved.save();
+  assert.equal((await remindByWhatsapp(quote._id, sales, '+90 532 111 22 33')).status, 400);
+});

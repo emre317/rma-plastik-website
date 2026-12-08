@@ -13,7 +13,9 @@ import { loadOfferAttachments } from './offerFiles.js';
 
   - The token is 32 random bytes (base64url); only its SHA-256 is stored on
     the offer (offer.shareTokenHash), so the database alone cannot open it.
-  - It expires after SHARE_DAYS days (offer.shareExpiresAt).
+  - It expires after SHARE_DAYS days (offer.shareExpiresAt). A WhatsApp reminder
+    makes a new link and moves the earlier one to offer.shareTokenHashes, so
+    both work until the new end date.
   - The files are the ones saved when the offer was last sent (offerFiles.js),
     the drawings are taken from the catalogue, as for the e-mail.
 */
@@ -33,7 +35,8 @@ export const isShareTokenShape = (token) => /^[A-Za-z0-9_-]{43}$/.test(String(to
 /* The quote whose live share link this token is, or null (unknown, expired, or the offer was withdrawn) */
 export async function findSharedQuote(QuoteRequest, token, now = new Date()) {
   if (!isShareTokenShape(token)) return null;
-  const quote = await QuoteRequest.findOne({ 'offer.shareTokenHash': hashShareToken(token) });
+  const hash = hashShareToken(token);
+  const quote = await QuoteRequest.findOne({ $or: [{ 'offer.shareTokenHash': hash }, { 'offer.shareTokenHashes': hash }] });
   if (!quote?.offer?.shareExpiresAt || new Date(quote.offer.shareExpiresAt) <= now) return null;
   return quote;
 }

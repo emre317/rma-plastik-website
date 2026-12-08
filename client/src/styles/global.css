@@ -40774,3 +40774,10 @@ html[lang="ar"] .pgBody small {
 .adOfferConfirm details[open] summary {
   margin-bottom: 8px;
 }
+
+/* Reminder: e-mail or WhatsApp */
+.adOfferConfirm .adRemindVia {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+}

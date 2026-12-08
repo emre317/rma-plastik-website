@@ -413,6 +413,9 @@ const quoteRequestSchema = new mongoose.Schema(
           // WhatsApp download link (services/offerShare.js): SHA-256 of the token and its end
           shareTokenHash: { type: String, default: '' },
           shareExpiresAt: { type: Date, default: null },
+          // Earlier links for the same offer (a WhatsApp reminder makes a new one): they
+          // keep working until shareExpiresAt; cleared when the offer is sent again
+          shareTokenHashes: { type: [String], default: [] },
           // "Değerlendirme fırsatınız oldu mu" follow-ups: one auto 4 days after sending
           // (services/quoteReminders.js) if the outcome is still open, plus as many
           // manual ones as sales sends from the panel
@@ -423,6 +426,9 @@ const quoteRequestSchema = new mongoose.Schema(
                   sentAt: { type: Date, required: true },
                   kind: { type: String, enum: ['auto', 'manual'], default: 'manual' },
                   by: { type: String, trim: true, default: '', maxlength: 120 },
+                  // E-mail (from the server) or WhatsApp (prepared for the sales rep's own WhatsApp)
+                  via: { type: String, enum: ['email', 'whatsapp'], default: 'email' },
+                  to: { type: String, trim: true, default: '', maxlength: 254 },
                 },
                 { _id: false }
               ),
