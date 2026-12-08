@@ -461,6 +461,8 @@ const tr = {
     jumpLabel: 'Ürün ailesine git',
     tocTitle: 'Ürün Aileleri',
     showing: '{{total}} modelden {{count}} tanesi gösteriliyor',
+    rowHint: 'Model detayları ve teknik föy için satıra tıklayın.',
+    rowTitle: '{{code}} detaylarını görüntüle',
     models: 'model',
     familiesLabel: 'ürün ailesi',
     groupsLabel: 'ürün grubu',

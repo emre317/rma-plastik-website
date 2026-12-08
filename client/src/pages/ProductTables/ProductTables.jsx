@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Gauge, ListTree, RotateCcw, Search, X } from 'lucide-react';
+import { ChevronRight, Gauge, ListTree, MousePointerClick, RotateCcw, Search, X } from 'lucide-react';
 
 import Seo from '../../seo/Seo';
 import PageHeader from '../../components/ui/PageHeader';
@@ -13,6 +13,7 @@ import formatNumber from '../../utils/formatNumber';
 import families, { familyText, modelPath } from '../../data/productTables';
 import portfolio from '../../data/productPortfolio';
 import useModelQuote from '../../hooks/useModelQuote';
+import useRowLink from '../../hooks/useRowLink';
 import useTableFit from '../../hooks/useTableFit';
 import AddToCartButton from '../../components/quote/AddToCartButton';
 import CompareButton from '../../components/compare/CompareButton';
@@ -50,6 +51,7 @@ export default function ProductTables() {
   const [volume, setVolume] = useState('all');
 
   const p = (key, options) => t(`productTables.${key}`, options);
+  const rowLink = useRowLink();
   const groupLabel = (id) => (id === 'other' ? p('groups.other') : t(`productExplorer.items.${id}.label`));
   const totalModels = families.reduce((sum, family) => sum + family.rows.length, 0);
 
@@ -178,6 +180,7 @@ export default function ProductTables() {
 
         <div className="container ptBarStatus" aria-live="polite">
           <span>{p('showing', { count: shownModels, total: totalModels })}</span>
+          <span className="ptRowHint"><MousePointerClick aria-hidden="true" />{p('rowHint')}</span>
           {filtered && (
             <button type="button" onClick={() => { setQuery(''); setGroup('all'); setVolume('all'); }}>
               <RotateCcw aria-hidden="true" />
@@ -286,11 +289,14 @@ export default function ProductTables() {
                           </thead>
                           <tbody>
                             {family.rows.map((row, index) => (
-                              <tr key={`${row.code}-${index}`}>
+                              <tr key={`${row.code}-${index}`} {...rowLink(modelPath(family, row))}>
                                 {family.columns.map((key) =>
                                   key === 'code' ? (
                                     <th key={key} scope="row">
-                                      <LocalizedLink to={modelPath(family, row)}>{row.code}</LocalizedLink>
+                                      <LocalizedLink to={modelPath(family, row)} className="ptCodeLink" title={p('rowTitle', { code: row.code })}>
+                                        <span>{row.code}</span>
+                                        <ChevronRight aria-hidden="true" />
+                                      </LocalizedLink>
                                     </th>
                                   ) : (
                                     <td key={key} data-label={p(`columns.${key}`)}>{formatNumber(row[key], lang)}</td>

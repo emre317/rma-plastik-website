@@ -462,6 +462,8 @@ const en = {
     jumpLabel: 'Go to product family',
     tocTitle: 'Product Families',
     showing: 'Showing {{count}} of {{total}} models',
+    rowHint: 'Click a row for model details and the datasheet.',
+    rowTitle: 'View {{code}} details',
     models: 'models',
     familiesLabel: 'product families',
     groupsLabel: 'product groups',

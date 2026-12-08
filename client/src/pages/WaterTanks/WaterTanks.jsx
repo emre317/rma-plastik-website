@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowUpDown, Beaker, Check, Droplets, FlaskConical, LayoutGrid, MoveHorizontal, MoveVertical, RotateCcw,
+  ArrowUpDown, Beaker, Check, ChevronRight, Droplets, FlaskConical, LayoutGrid, MousePointerClick, MoveHorizontal, MoveVertical, RotateCcw,
   Search, SlidersHorizontal, Table2, UtensilsCrossed, Wand2, X,
 } from 'lucide-react';
 
@@ -15,6 +15,7 @@ import useLanguage from '../../hooks/useLanguage';
 import formatNumber from '../../utils/formatNumber';
 import { modelPath, waterTanks, WATER_USES } from '../../data/productTables';
 import useModelQuote from '../../hooks/useModelQuote';
+import useRowLink from '../../hooks/useRowLink';
 import AddToCartButton from '../../components/quote/AddToCartButton';
 import CompareButton from '../../components/compare/CompareButton';
 import FinderCta from '../../components/ui/FinderCta';
@@ -102,6 +103,7 @@ export default function WaterTanks() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const w = (key, options) => t(`waterTanks.${key}`, options);
+  const rowLink = useRowLink();
   const col = (key) => t(`productTables.columns.${key}`);
   const num = (value) => formatNumber(value, lang);
 
@@ -585,6 +587,10 @@ export default function WaterTanks() {
               {results.length > 0 && view === 'cards' && <ul className="wtCards">{cards}</ul>}
 
               {results.length > 0 && view === 'table' && (
+                <p className="ptRowHint wtRowHint"><MousePointerClick aria-hidden="true" />{t('productTables.rowHint')}</p>
+              )}
+
+              {results.length > 0 && view === 'table' && (
                 <div className="ptTableWrap">
                   <table className="ptTable">
                     <thead>
@@ -598,9 +604,12 @@ export default function WaterTanks() {
                     </thead>
                     <tbody>
                       {results.map((tank) => (
-                        <tr key={tank.code}>
+                        <tr key={tank.code} {...rowLink(modelPath(tank.familyData, tank))}>
                           <th scope="row">
-                            <LocalizedLink to={modelPath(tank.familyData, tank)}>{tank.code}</LocalizedLink>
+                            <LocalizedLink to={modelPath(tank.familyData, tank)} className="ptCodeLink" title={t('productTables.rowTitle', { code: tank.code })}>
+                              <span>{tank.code}</span>
+                              <ChevronRight aria-hidden="true" />
+                            </LocalizedLink>
                           </th>
                           <td>{num(tank.volume)}</td>
                           <td>{tank.diameter}</td>

@@ -462,6 +462,8 @@ const ar = {
     jumpLabel: 'انتقل إلى عائلة المنتجات',
     tocTitle: 'عائلات المنتجات',
     showing: 'عرض {{count}} من أصل {{total}} طراز',
+    rowHint: 'انقر على أي صف لعرض تفاصيل الطراز وورقة البيانات الفنية.',
+    rowTitle: 'عرض تفاصيل {{code}}',
     models: 'طراز',
     familiesLabel: 'عائلة منتجات',
     groupsLabel: 'مجموعات المنتجات',

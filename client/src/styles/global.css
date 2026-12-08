@@ -40369,3 +40369,100 @@ html[lang="ar"] .pgBody small {
 .cmsPostImportNotes span + span {
   margin-top: 3px;
 }
+
+/* =====================================================
+   PRODUCT TABLE ROWS OPEN THE MODEL PAGE (hooks/useRowLink.js)
+   The whole row is clickable; the code reads as a link with an arrow,
+   and the row lights up with an accent bar on hover / keyboard focus.
+===================================================== */
+
+.ptTable tbody tr.ptRowLink {
+  cursor: pointer;
+}
+
+.ptTable tbody tr.ptRowLink > * {
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+.ptTable tbody tr.ptRowLink:hover,
+.ptTable tbody tr.ptRowLink:focus-within {
+  background: color-mix(in srgb, var(--accent) 6%, #fff);
+}
+
+.ptTable tbody tr.ptRowLink:hover > th:first-child,
+.ptTable tbody tr.ptRowLink:focus-within > th:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+[dir="rtl"] .ptTable tbody tr.ptRowLink:hover > th:first-child,
+[dir="rtl"] .ptTable tbody tr.ptRowLink:focus-within > th:first-child {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+.ptTable tbody th a.ptCodeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.ptCodeLink svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--ink-400, #9aa0a6);
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+[dir="rtl"] .ptCodeLink svg {
+  transform: scaleX(-1);
+}
+
+.ptTable tbody tr.ptRowLink:hover a.ptCodeLink,
+.ptTable tbody th a.ptCodeLink:focus-visible {
+  color: var(--accent);
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+}
+
+.ptTable tbody tr.ptRowLink:hover .ptCodeLink svg,
+.ptCodeLink:focus-visible svg {
+  color: var(--accent);
+  transform: translateX(3px);
+}
+
+[dir="rtl"] .ptTable tbody tr.ptRowLink:hover .ptCodeLink svg,
+[dir="rtl"] .ptCodeLink:focus-visible svg {
+  transform: scaleX(-1) translateX(3px);
+}
+
+.ptRowHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.ptRowHint svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--accent);
+}
+
+.wtRowHint {
+  margin: 0 0 10px;
+}
+
+@media (hover: none) {
+  /* Phones: no hover, so the arrow stays in the accent colour */
+  .ptCodeLink svg {
+    color: var(--accent);
+  }
+}
