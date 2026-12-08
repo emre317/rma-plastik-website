@@ -40427,12 +40427,12 @@ html[lang="ar"] .pgBody small {
 .ptDocs {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
 }
 
 .ptTable tbody th a.ptDoc {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   display: inline-grid;
   place-items: center;
   border-radius: 6px;
@@ -40452,14 +40452,39 @@ html[lang="ar"] .pgBody small {
 }
 
 .ptDoc svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
+}
+
+/* Tighter cells and row buttons, so the extra button and icons fit
+   without the headers wrapping (they wrap less than before) */
+.ptTable th,
+.ptTable td {
+  padding-inline: 10px;
+}
+
+.ptCodeCell {
+  gap: 6px;
+}
+
+.ptRowActions {
+  gap: 5px;
+}
+
+.ptTable .ptRowQuote {
+  padding-inline: 14px;
+}
+
+.ptTable .compareToggle.iconOnly,
+.ptTable .addToCart.iconOnly {
+  width: 36px;
+  height: 36px;
 }
 
 /* "Details" button at the end of the row */
 .ptRowDetail {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -40517,6 +40542,7 @@ html[lang="ar"] .pgBody small {
 /* Phone cards: the button says what it does, across the card */
 .ptTableWrap.cards .ptRowDetail {
   width: 100%;
+  height: 44px;
   order: 10;
 }
 
@@ -40534,6 +40560,7 @@ html[lang="ar"] .pgBody small {
 
   .ptTable .ptRowDetail {
     width: 100%;
+    height: 44px;
     order: 10;
   }
 
