@@ -40371,9 +40371,11 @@ html[lang="ar"] .pgBody small {
 }
 
 /* =====================================================
-   PRODUCT TABLE ROWS OPEN THE MODEL PAGE (hooks/useRowLink.js)
-   The whole row is clickable; the code reads as a link with an arrow,
-   and the row lights up with an accent bar on hover / keyboard focus.
+   PRODUCT TABLE ROWS OPEN THE MODEL PAGE (hooks/useRowLink.js,
+   components/ui/ModelRowLinks.jsx)
+   The whole row is clickable; the code reads as a link, the document
+   icons say what the model page has, and an arrow button ends the row.
+   On hover / keyboard focus the row is tinted and gets an accent bar.
 ===================================================== */
 
 .ptTable tbody tr.ptRowLink {
@@ -40399,28 +40401,19 @@ html[lang="ar"] .pgBody small {
   box-shadow: inset -3px 0 0 var(--accent);
 }
 
-.ptTable tbody th a.ptCodeLink {
+.ptCodeCell {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
+}
+
+.ptTable tbody th a.ptCodeLink {
   color: var(--text);
   text-decoration: underline;
   text-decoration-style: dotted;
   text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
-}
-
-.ptCodeLink svg {
-  width: 15px;
-  height: 15px;
-  flex: none;
-  color: var(--ink-400, #9aa0a6);
-  transition: transform 160ms ease, color 160ms ease;
-}
-
-[dir="rtl"] .ptCodeLink svg {
-  transform: scaleX(-1);
 }
 
 .ptTable tbody tr.ptRowLink:hover a.ptCodeLink,
@@ -40430,15 +40423,126 @@ html[lang="ar"] .pgBody small {
   text-decoration-color: currentColor;
 }
 
-.ptTable tbody tr.ptRowLink:hover .ptCodeLink svg,
-.ptCodeLink:focus-visible svg {
-  color: var(--accent);
-  transform: translateX(3px);
+/* Drawing / datasheet icons next to the code */
+.ptDocs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
-[dir="rtl"] .ptTable tbody tr.ptRowLink:hover .ptCodeLink svg,
-[dir="rtl"] .ptCodeLink:focus-visible svg {
-  transform: scaleX(-1) translateX(3px);
+.ptTable tbody th a.ptDoc {
+  width: 26px;
+  height: 26px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--ink-400, #9aa0a6);
+  text-decoration: none;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.ptTable tbody tr.ptRowLink:hover a.ptDoc {
+  color: var(--text-secondary);
+}
+
+.ptTable tbody th a.ptDoc:hover,
+.ptTable tbody th a.ptDoc:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, #fff);
+  color: var(--accent);
+}
+
+.ptDoc svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* "Details" button at the end of the row */
+.ptRowDetail {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.ptRowDetail svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 160ms ease;
+}
+
+[dir="rtl"] .ptRowDetail svg {
+  transform: scaleX(-1);
+}
+
+.ptRowDetailText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ptTable tbody tr.ptRowLink:hover .ptRowDetail {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ptTable tbody tr.ptRowLink:hover .ptRowDetail svg {
+  transform: translateX(2px);
+}
+
+[dir="rtl"] .ptTable tbody tr.ptRowLink:hover .ptRowDetail svg {
+  transform: scaleX(-1) translateX(2px);
+}
+
+.ptRowDetail:hover,
+.ptRowDetail:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff !important;
+}
+
+/* Phone cards: the button says what it does, across the card */
+.ptTableWrap.cards .ptRowDetail {
+  width: 100%;
+  order: 10;
+}
+
+.ptTableWrap.cards .ptRowDetailText {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+}
+
+@media (max-width: 600px) {
+  .ptTable .ptRowActions {
+    flex-wrap: wrap;
+  }
+
+  .ptTable .ptRowDetail {
+    width: 100%;
+    order: 10;
+  }
+
+  .ptTable .ptRowDetailText {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+  }
 }
 
 .ptRowHint {
@@ -40458,11 +40562,4 @@ html[lang="ar"] .pgBody small {
 
 .wtRowHint {
   margin: 0 0 10px;
-}
-
-@media (hover: none) {
-  /* Phones: no hover, so the arrow stays in the accent colour */
-  .ptCodeLink svg {
-    color: var(--accent);
-  }
 }

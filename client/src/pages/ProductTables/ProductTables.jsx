@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Gauge, ListTree, MousePointerClick, RotateCcw, Search, X } from 'lucide-react';
+import { Gauge, ListTree, MousePointerClick, RotateCcw, Search, X } from 'lucide-react';
 
 import Seo from '../../seo/Seo';
 import PageHeader from '../../components/ui/PageHeader';
@@ -21,6 +21,7 @@ import { EcoBadge } from '../../components/ui/EcoMarks';
 import FinderCta from '../../components/ui/FinderCta';
 import CatalogLink, { CATALOG_PDF } from '../../components/ui/CatalogLink';
 import ToleranceNote from '../../components/ui/ToleranceNote';
+import { ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
 
 // Tables are listed under their product group; tables of no shown group under "Diğer"
 const groupOf = (family) => portfolio.find((group) => group.families.includes(family.id))?.id || 'other';
@@ -293,10 +294,12 @@ export default function ProductTables() {
                                 {family.columns.map((key) =>
                                   key === 'code' ? (
                                     <th key={key} scope="row">
-                                      <LocalizedLink to={modelPath(family, row)} className="ptCodeLink" title={p('rowTitle', { code: row.code })}>
-                                        <span>{row.code}</span>
-                                        <ChevronRight aria-hidden="true" />
-                                      </LocalizedLink>
+                                      <span className="ptCodeCell">
+                                        <LocalizedLink to={modelPath(family, row)} className="ptCodeLink" title={p('rowTitle', { code: row.code })}>
+                                          {row.code}
+                                        </LocalizedLink>
+                                        <ModelDocs family={family} row={row} />
+                                      </span>
                                     </th>
                                   ) : (
                                     <td key={key} data-label={p(`columns.${key}`)}>{formatNumber(row[key], lang)}</td>
@@ -309,6 +312,7 @@ export default function ProductTables() {
                                     </button>
                                     <AddToCartButton product={quoteFor(family, row)} compact iconOnly />
                                     <CompareButton family={family} row={row} compact iconOnly />
+                                    <ModelDetailLink family={family} row={row} />
                                   </span>
                                 </td>
                               </tr>

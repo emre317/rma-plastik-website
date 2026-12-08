@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowUpDown, Beaker, Check, ChevronRight, Droplets, FlaskConical, LayoutGrid, MousePointerClick, MoveHorizontal, MoveVertical, RotateCcw,
+  ArrowUpDown, Beaker, Check, Droplets, FlaskConical, LayoutGrid, MousePointerClick, MoveHorizontal, MoveVertical, RotateCcw,
   Search, SlidersHorizontal, Table2, UtensilsCrossed, Wand2, X,
 } from 'lucide-react';
 
@@ -16,6 +16,7 @@ import formatNumber from '../../utils/formatNumber';
 import { modelPath, waterTanks, WATER_USES } from '../../data/productTables';
 import useModelQuote from '../../hooks/useModelQuote';
 import useRowLink from '../../hooks/useRowLink';
+import { ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
 import AddToCartButton from '../../components/quote/AddToCartButton';
 import CompareButton from '../../components/compare/CompareButton';
 import FinderCta from '../../components/ui/FinderCta';
@@ -606,10 +607,12 @@ export default function WaterTanks() {
                       {results.map((tank) => (
                         <tr key={tank.code} {...rowLink(modelPath(tank.familyData, tank))}>
                           <th scope="row">
-                            <LocalizedLink to={modelPath(tank.familyData, tank)} className="ptCodeLink" title={t('productTables.rowTitle', { code: tank.code })}>
-                              <span>{tank.code}</span>
-                              <ChevronRight aria-hidden="true" />
-                            </LocalizedLink>
+                            <span className="ptCodeCell">
+                              <LocalizedLink to={modelPath(tank.familyData, tank)} className="ptCodeLink" title={t('productTables.rowTitle', { code: tank.code })}>
+                                {tank.code}
+                              </LocalizedLink>
+                              <ModelDocs family={tank.familyData} row={tank} />
+                            </span>
                           </th>
                           <td>{num(tank.volume)}</td>
                           <td>{tank.diameter}</td>
@@ -625,6 +628,7 @@ export default function WaterTanks() {
                               </button>
                               <AddToCartButton product={quoteFor(tank)} compact />
                               <CompareButton family={tank.familyData} row={tank} compact />
+                              <ModelDetailLink family={tank.familyData} row={tank} />
                             </span>
                           </td>
                         </tr>

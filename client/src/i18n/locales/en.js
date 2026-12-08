@@ -464,6 +464,7 @@ const en = {
     showing: 'Showing {{count}} of {{total}} models',
     rowHint: 'Click a row for model details and the datasheet.',
     rowTitle: 'View {{code}} details',
+    details: 'View details',
     models: 'models',
     familiesLabel: 'product families',
     groupsLabel: 'product groups',

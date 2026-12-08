@@ -463,6 +463,7 @@ const tr = {
     showing: '{{total}} modelden {{count}} tanesi gösteriliyor',
     rowHint: 'Model detayları ve teknik föy için satıra tıklayın.',
     rowTitle: '{{code}} detaylarını görüntüle',
+    details: 'Detayları gör',
     models: 'model',
     familiesLabel: 'ürün ailesi',
     groupsLabel: 'ürün grubu',
