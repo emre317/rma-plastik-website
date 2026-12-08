@@ -6956,7 +6956,8 @@ button.contactChannel {
   gap: 6px;
 }
 
-.cmsField > span {
+.cmsField > span,
+.cmsField > label {
   color: var(--text-secondary);
 
   font-size: 12px;
@@ -40787,4 +40788,342 @@ html[lang="ar"] .pgBody small {
   display: flex;
   justify-content: flex-start;
   gap: 8px;
+}
+
+/* ---------- Yeni Talep (requests entered by hand) ---------- */
+.adQnGrid {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+}
+
+.adQnStep {
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink-900);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.adQnInvalid {
+  border-color: var(--role-danger);
+}
+
+.adQnSources {
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adQnSources .adChip {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+
+.adQnError {
+  margin: 4px 0 0;
+  display: block;
+  color: var(--role-danger);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.adQnNote {
+  margin: -4px 0 12px;
+  display: block;
+  color: var(--ink-500);
+  font-size: 12.5px;
+}
+
+.adQnOptional {
+  color: var(--ink-400);
+  font-weight: 500;
+}
+
+.cmsField label em,
+.cmsField span em {
+  color: var(--role-danger);
+  font-style: normal;
+}
+
+.adQnSuggest {
+  position: relative;
+}
+
+.adQnInput {
+  position: relative;
+}
+
+.adQnInput svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-400);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.adQnInput input {
+  width: 100%;
+  padding-left: 36px;
+}
+
+.adQnMenu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 340px;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--ink-200);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(16, 19, 23, 0.14);
+}
+
+.adQnMenu button {
+  width: 100%;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-900);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adQnMenu button:hover,
+.adQnMenu button:focus-visible {
+  background: var(--ink-050);
+  outline: none;
+}
+
+.adQnMenu strong {
+  font-size: 14px;
+}
+
+.adQnMenu small {
+  color: var(--ink-500);
+  font-size: 12.5px;
+}
+
+.adQnMenu em {
+  color: var(--ink-400);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.adQnMenuEmpty {
+  padding: 10px;
+  color: var(--ink-500);
+  font-size: 13px;
+}
+
+.adQnLanguage {
+  margin-bottom: 0;
+}
+
+.adQnDuplicate {
+  margin-top: 14px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  border-radius: 10px;
+  background: var(--role-warning-bg);
+  color: var(--ink-800);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.adQnDuplicate > svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--role-warning);
+  flex: none;
+}
+
+.adQnDuplicate ul {
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+
+.adQnDuplicate a {
+  color: var(--role-info);
+  font-weight: 700;
+}
+
+.adQnDuplicate .adPill {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.adQnItems {
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.adQnItems li {
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--ink-150);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.adQnItems img,
+.adQnItemIcon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--ink-050);
+  object-fit: contain;
+}
+
+.adQnItemIcon svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-400);
+}
+
+.adQnItems strong {
+  display: block;
+  font-size: 14px;
+}
+
+.adQnItems small {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-500);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adQnQty {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.adQnQty input {
+  width: 64px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--ink-200);
+  border-radius: 8px;
+  font: inherit;
+  text-align: center;
+}
+
+.adQnCustom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.adQnCustom .cmsButton {
+  margin-bottom: 12px;
+}
+
+.adQnSummary dl {
+  margin: 0 0 16px;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px 12px;
+  font-size: 13.5px;
+}
+
+.adQnSummary dt {
+  color: var(--ink-500);
+}
+
+.adQnSummary dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.adQnSummary dd small {
+  display: block;
+  color: var(--ink-500);
+  font-weight: 500;
+}
+
+.adQnMissing {
+  color: var(--ink-400);
+  font-weight: 500;
+}
+
+.adQnActions {
+  display: grid;
+  gap: 8px;
+}
+
+.adQnActions .cmsButton {
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* Source tag on manual requests in the list */
+.adSourceTag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  display: inline-block;
+  border-radius: 999px;
+  background: var(--ink-100);
+  color: var(--ink-600);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+@media (max-width: 1200px) {
+  .adQnGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .adQnItems li {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .adQnQty {
+    grid-column: 2 / 3;
+  }
+
+  .adQnCustom {
+    grid-template-columns: minmax(0, 1fr) 80px;
+  }
+
+  .adQnCustom .cmsButton {
+    grid-column: 1 / -1;
+  }
 }

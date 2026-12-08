@@ -1,5 +1,6 @@
 import QuoteRequest from '../models/QuoteRequest.js';
 import Lead from '../models/Lead.js';
+import { MANUAL_SOURCE_IDS } from '../../client/src/data/quoteSources.js';
 
 /*
   Customer card: every request from the same e-mail address, plus requests
@@ -86,7 +87,7 @@ export async function getCustomer(req, res) {
     const latest = rows.find((row) => row.match === 'email') || rows[0];
     const contact = quotes.find((quote) => String(quote._id) === String(latest?._id));
     const toList = (map) => [...map.entries()].map(([currency, value]) => ({ currency, value }));
-    const people = new Set(rows.map((row) => row.email));
+    const people = new Set(rows.map((row) => row.email).filter(Boolean));
 
     return res.json({
       success: true,
@@ -137,7 +138,8 @@ export async function getRecentQuotes(req, res) {
     // Never look back more than a day (a laptop that slept all night)
     const from = new Date(Math.max(since.getTime(), now.getTime() - 24 * 3600 * 1000));
 
-    const quotes = await QuoteRequest.find({ createdAt: { $gt: from, $lte: now } })
+    // Requests entered by hand in the panel are not news to the sales team
+    const quotes = await QuoteRequest.find({ createdAt: { $gt: from, $lte: now }, source: { $nin: MANUAL_SOURCE_IDS } })
       .sort({ createdAt: -1 })
       .limit(10)
       .select('company name country product items createdAt')

@@ -2,6 +2,8 @@ import express from 'express';
 
 import {
   createQuoteRequest,
+  createManualQuote,
+  lookupQuoteCustomers,
   getQuoteRequests,
   getQuoteRequestById,
   updateQuoteStatus,
@@ -45,6 +47,7 @@ import { projectUpload } from '../middleware/projectFiles.js';
 import QuoteRequest from '../models/QuoteRequest.js';
 import { audit } from '../services/audit.js';
 import { quoteReference } from '../services/quoteEmail.js';
+import { quoteSourceLabel } from '../../client/src/data/quoteSources.js';
 import { getTargetHistory } from '../controllers/auditController.js';
 import { getCustomer, getRecentQuotes } from '../controllers/customerController.js';
 import { deleteTarget, getTargets, saveTarget } from '../controllers/targetController.js';
@@ -119,6 +122,9 @@ router.get('/assignees', requireAdmin, sales, getQuoteAssignees);
 // Turkish proforma terms / notes -> English and Arabic (returned, not saved)
 router.get('/offer/translate', requireAdmin, sales, offerTranslateStatus);
 router.post('/offer/translate', requireAdmin, sales, translateOfferTexts);
+// A request taken by phone, e-mail, WhatsApp, at a fair or a visit: everyone in sales can enter one
+router.post('/manual', requireAdmin, sales, quoteAudit('Talebi elle oluşturdu', (req) => quoteSourceLabel(req.body?.source)), createManualQuote);
+router.get('/lookup', requireAdmin, sales, lookupQuoteCustomers);
 router.get('/customer', requireAdmin, sales, getCustomer);
 router.get('/recent', requireAdmin, sales, getRecentQuotes);
 // Targets: everyone in sales sees them, only admins set them

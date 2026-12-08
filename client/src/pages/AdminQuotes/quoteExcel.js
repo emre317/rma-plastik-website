@@ -2,6 +2,7 @@ import {
   LANGUAGE_LABELS, lossReasonLabel, outcomeLabel, quoteReference, statusLabel, DESIGN_INPUT_LABELS, needsText } from '../../components/admin/quoteStatus';
 import { offerTotals } from '../../data/offerText';
 import { projectRows } from '../../data/projectBrief';
+import { isManualSource, quoteSourceLabel } from '../../data/quoteSources';
 
 /*
   Excel files of the quote requests (list export) and of the sales report.
@@ -60,6 +61,8 @@ const COLUMNS = [
   ['Sonuç notu', 36],
   ['Proforma tutarı (KDV hariç)', 18],
   ['Para birimi', 10],
+  ['Talep kaynağı', 20],
+  ['Giren', 18],
   ['Kanal', 18],
   ['Kampanya', 22],
   ['utm_source / medium', 22],
@@ -110,7 +113,10 @@ function quoteRow(quote) {
     longText(quote.outcomeNote),
     offer ? { value: offerTotals(offer).subtotal, type: Number, format: '#,##0.00' } : null,
     offer ? text(offer.currency) : null,
-    text(source?.channel || 'Doğrudan'),
+    text(quoteSourceLabel(quote.source)),
+    text(quote.createdBy),
+    // Requests entered by hand had no site visit: no marketing channel
+    text(isManualSource(quote.source) ? '' : source?.channel || 'Doğrudan'),
     text(source?.utmCampaign),
     text([source?.utmSource, source?.utmMedium].filter(Boolean).join(' / ')),
     text(source?.landingPage),
@@ -177,6 +183,9 @@ export async function exportReportFile(report, { rangeLabel, monthLabel }) {
     sheet('Kayıp nedenleri', ['Neden', 'Talep', 'Pay'], report.byLossReason.map((row) => [
       lossReasonLabel(row.reason) || 'Belirtilmemiş', number(row.count), percent(row.count, report.lost),
     ]), [28, 10, 10]),
+    ...(report.bySource?.length ? [sheet('Talep kaynakları', ['Kaynak', 'Talep', 'Teklif verilen / kapanan', 'Kazanılan', 'Pay'], report.bySource.map((row) => [
+      row.label, number(row.count), number(row.quoted), number(row.won), percent(row.count, report.total),
+    ]), [24, 10, 24, 12, 10])] : []),
     sheet('Kanallar', ['Kanal', 'Talep', 'Teklif verilen / kapanan', 'Kazanılan', 'Pay'], report.byChannel.map((row) => [
       row.channel, number(row.count), number(row.quoted), number(row.won), percent(row.count, report.total),
     ]), [24, 10, 24, 12, 10]),

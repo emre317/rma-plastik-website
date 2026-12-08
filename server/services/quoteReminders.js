@@ -29,6 +29,7 @@ export const reminderDays = () => {
 /* Is this quote due for its one automatic reminder right now? */
 export function isQuoteReminderDue(quote, now = new Date()) {
   if (!quote.offer?.sentAt || quote.offer.autoReminderAt) return false;
+  if (!quote.email) return false; // entered by hand with only a phone number
   if (quote.outcome || quote.status === 'closed') return false;
   if ((quote.offer.reminders || []).length > 0) return false; // a manual one already went out
 

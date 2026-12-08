@@ -15,7 +15,7 @@ export function getQuoteStats(token) {
   });
 }
 
-function quoteParams({ status, search, assignee, followUp, from, to, outcome, channel } = {}) {
+function quoteParams({ status, search, assignee, followUp, from, to, outcome, channel, source } = {}) {
   const params = new URLSearchParams();
 
   if (status && status !== 'all') {
@@ -30,6 +30,7 @@ function quoteParams({ status, search, assignee, followUp, from, to, outcome, ch
   if (followUp) params.set('followUp', followUp);
   if (outcome) params.set('outcome', outcome);
   if (channel) params.set('channel', channel);
+  if (source) params.set('source', source);
   if (from) params.set('from', from);
   if (to) params.set('to', to);
 
@@ -52,6 +53,26 @@ export function getQuotes(
   return request(`/quote?${params.toString()}`, {
     token,
     fallbackMessage: 'Teklif talepleri yüklenemedi.',
+  });
+}
+
+/* A request taken by phone, e-mail, WhatsApp, at a fair or a visit (Teklif Talepleri → Yeni Talep) */
+export function createManualQuote(body, token) {
+  return request('/quote/manual', {
+    method: 'POST',
+    token,
+    body,
+    fallbackMessage: 'Talep oluşturulamadı.',
+  });
+}
+
+/* { q } -> earlier customers; { email, phone, company } -> that customer's open requests */
+export function lookupQuoteCustomers(query, token) {
+  const params = new URLSearchParams();
+  Object.entries(query).forEach(([key, value]) => { if (value) params.set(key, value); });
+  return request(`/quote/lookup?${params.toString()}`, {
+    token,
+    fallbackMessage: 'Müşteri bilgileri alınamadı.',
   });
 }
 

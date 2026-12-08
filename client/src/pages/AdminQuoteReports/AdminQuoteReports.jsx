@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, Banknote, Clock3, Download, Flag, Flame, FlaskConical, FileCheck2, Globe2, Inbox,
-  LogIn, MapPin, Megaphone, Package, Target, TrendingUp, Trophy, UserRound, XCircle,
+  LogIn, MapPin, Megaphone, Package, Radio, Target, TrendingUp, Trophy, UserRound, XCircle,
 } from 'lucide-react';
 
 import { getQuoteReport } from '../../services/adminApi';
@@ -432,6 +432,21 @@ export default function AdminQuoteReports() {
 
             <div className="adCard">
               <div className="adCardHead">
+                <h2><Radio aria-hidden="true" />Talep Kaynakları</h2>
+                <span className="adHint">Talep · kazanılan</span>
+              </div>
+              <RankList
+                rows={report.bySource || []}
+                label={(row) => row.label}
+                value={(row) => row.count}
+                suffix={(row) => `${nf.format(row.won)} kazanıldı`}
+                link={(row) => `/admin/quotes?source=${encodeURIComponent(row.source)}`}
+              />
+              <p className="adReportNote">Talebin size ulaştığı yol: web sitesi formu, özel üretim formu, toplantı ya da satış ekibinin elle girdiği telefon, e-posta, WhatsApp, fuar, fabrika ziyareti ve bayi talepleri.</p>
+            </div>
+
+            <div className="adCard">
+              <div className="adCardHead">
                 <h2><Megaphone aria-hidden="true" />Kanallar</h2>
                 <span className="adHint">Talep · kazanılan</span>
               </div>
@@ -442,7 +457,7 @@ export default function AdminQuoteReports() {
                 suffix={(row) => `${nf.format(row.won)} kazanıldı`}
                 link={(row) => `/admin/quotes?channel=${encodeURIComponent(row.channel)}`}
               />
-              <p className="adReportNote">Kanal, ziyaretçinin siteye ilk geldiği yerdir (Google araması, reklam, sosyal medya, e-posta…). Kaynak bilgisi bu özellik eklendikten sonraki taleplerde kaydedilir; önceki talepler “Doğrudan” sayılır.</p>
+              <p className="adReportNote">Kanal, ziyaretçinin siteye ilk geldiği yerdir (Google araması, reklam, sosyal medya, e-posta…). Kaynak bilgisi bu özellik eklendikten sonraki taleplerde kaydedilir; önceki talepler “Doğrudan” sayılır. Panelden elle girilen talepler siteye gelmediği için burada sayılmaz.</p>
             </div>
 
             <div className="adCard">

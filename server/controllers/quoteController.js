@@ -29,6 +29,7 @@ import {
   PROJECT_TYPES,
   PROJECT_VOLUMES,
 } from '../../client/src/data/projectBrief.js';
+import { MANUAL_SOURCE_IDS, quoteSourceLabel } from '../../client/src/data/quoteSources.js';
 import { projectFilePath, removeProjectFiles } from '../middleware/projectFiles.js';
 import {
   isCustomerConfirmationEnabled,
@@ -278,6 +279,190 @@ async function saveQuoteRequest(req, res, extra = {}) {
   }
 }
 
+/* ---------- Requests entered by hand in the panel ---------- */
+
+// Last 10 digits of a phone number as a pattern that ignores spaces, dashes and brackets
+function phonePattern(phone) {
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  return digits.length >= 7 ? new RegExp(`${digits.split('').join('\\D*')}\\D*$`) : null;
+}
+
+/*
+  POST /api/quote/manual: a request sales took by phone, e-mail, WhatsApp, at a
+  fair or a factory visit, or from a dealer. Like a site request, but nobody is
+  e-mailed (the team entered it themselves), it starts as read, the e-mail
+  address is optional (a phone number is enough) and the date can be a past
+  day (when the customer actually asked). Body: source, receivedAt
+  ("2026-12-01"), company, name, email, phone, country, language, items
+  [{ name, details, image, quantity }], product, quantity, application,
+  deliveryCity, message, assignee, status, followUpAt.
+*/
+const MANUAL_STATUSES = ['new', 'reviewing', 'contacted'];
+
+export async function createManualQuote(req, res) {
+  try {
+    const body = req.body || {};
+    const who = cleanString(req.admin?.name || req.admin?.email).slice(0, 120);
+    const fail = (message) => res.status(400).json({ success: false, message });
+
+    const source = cleanString(body.source);
+    if (!MANUAL_SOURCE_IDS.includes(source)) return fail('Talebin nereden geldiğini seçin.');
+
+    const company = cleanString(body.company).slice(0, 150);
+    const name = cleanString(body.name).slice(0, 120);
+    if (!company) return fail('Firma adını girin (bireysel müşteride kişinin adını yazabilirsiniz).');
+    if (!name) return fail('Görüşülen kişinin adını girin.');
+
+    const email = cleanString(body.email).toLowerCase().slice(0, 254);
+    const phone = cleanString(body.phone).slice(0, 40);
+    if (email && !EMAIL_PATTERN.test(email)) return fail('Geçerli bir e-posta adresi girin ya da alanı boş bırakın.');
+    if (phone && phone.replace(/\D/g, '').length < 7) return fail('Geçerli bir telefon numarası girin ya da alanı boş bırakın.');
+    if (!email && !phone) return fail('Telefon veya e-posta adresinden en az birini girin.');
+
+    // The day the customer asked: today (now) or an earlier day, not the future
+    let createdAt = new Date();
+    if (body.receivedAt) {
+      const day = parseDay(body.receivedAt);
+      if (!day) return fail('Talep tarihi geçersiz.');
+      if (day > endOfTodayIstanbul()) return fail('Talep tarihi ileri bir gün olamaz.');
+      if (day < new Date(Date.now() - 2 * 365 * 24 * 3600 * 1000)) return fail('Talep tarihi en fazla iki yıl öncesi olabilir.');
+      const todayStart = parseDay(new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10));
+      if (day < todayStart) createdAt = new Date(`${body.receivedAt}T12:00:00+03:00`);
+    }
+
+    const siteImage = (value) => {
+      const image = cleanString(value);
+      return /^\/(images|uploads)\/[\w./-]{1,280}$/.test(image) && !image.includes('..') ? image : '';
+    };
+
+    const items = (Array.isArray(body.items) ? body.items : [])
+      .slice(0, 30)
+      .map((item) => ({
+        name: cleanString(item?.name).slice(0, 150),
+        details: cleanString(item?.details).slice(0, 600),
+        image: siteImage(item?.image),
+        quantity: Math.min(99999, Math.max(1, Number.parseInt(item?.quantity, 10) || 1)),
+      }))
+      .filter((item) => item.name);
+
+    const product = cleanString(body.product).slice(0, 150) || items[0]?.name || '';
+    const quantity = Number.parseInt(body.quantity, 10);
+
+    // The assignee comes from the user list; the person entering it by default
+    const team = await assignableUsers();
+    const wanted = cleanString(body.assignee).slice(0, 80);
+    const assignee = wanted
+      ? team.find((person) => person.toLocaleLowerCase('tr') === wanted.toLocaleLowerCase('tr'))
+      : team.find((person) => person.toLocaleLowerCase('tr') === String(req.admin?.name || '').toLocaleLowerCase('tr')) || '';
+    if (wanted && !assignee) return fail('Sorumlu, kullanıcı listesinden seçilmelidir.');
+
+    let followUpAt = null;
+    if (body.followUpAt) {
+      followUpAt = parseDay(body.followUpAt);
+      if (!followUpAt) return fail('Takip tarihi geçersiz.');
+    }
+
+    const label = quoteSourceLabel(source);
+    const quote = await QuoteRequest.create({
+      company,
+      name,
+      email,
+      phone,
+      country: cleanString(body.country).slice(0, 80),
+      language: QUOTE_LANGUAGES.includes(body.language) ? body.language : 'tr',
+      product,
+      items,
+      quantity: !items.length && Number.isInteger(quantity) && quantity > 0 ? Math.min(quantity, 10000000) : null,
+      capacity: cleanString(body.capacity).slice(0, 80),
+      application: cleanString(body.application).slice(0, 200),
+      deliveryCity: cleanString(body.deliveryCity).slice(0, 200),
+      message: cleanString(body.message).slice(0, 5000),
+      source,
+      createdBy: who,
+      status: MANUAL_STATUSES.includes(body.status) ? body.status : 'reviewing',
+      isRead: true,
+      assignee: assignee || '',
+      followUpAt,
+      createdAt,
+      notes: [{ text: `Panelden oluşturuldu · Kaynak: ${label}${who ? ` · ${who}` : ''}`, author: who }],
+    });
+
+    return res.status(201).json({ success: true, data: quote });
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ success: false, message: Object.values(error.errors)[0]?.message || 'Lütfen alanları kontrol edin.' });
+    }
+    console.error('Manual quote error:', error);
+    return res.status(500).json({ success: false, message: 'Talep oluşturulamadı.' });
+  }
+}
+
+/*
+  GET /api/quote/lookup, for the new-request form:
+  - ?q=arma: customers from earlier requests (company, person, e-mail or phone),
+    newest details first, with how many of their requests are still open;
+  - ?email=&phone=&company=: the open requests of that customer (duplicate warning).
+*/
+export async function lookupQuoteCustomers(req, res) {
+  try {
+    const q = cleanString(req.query.q).slice(0, 80);
+    const select = 'company name email phone country language status outcome product items assignee createdAt';
+    const isOpen = (quote) => !quote.outcome && quote.status !== 'closed';
+
+    if (q) {
+      if (q.length < 2) return res.json({ success: true, data: [] });
+      const pattern = new RegExp(escapeRegex(q), 'i');
+      const phone = phonePattern(q);
+      const quotes = await QuoteRequest.find({
+        $or: [{ company: pattern }, { name: pattern }, { email: pattern }, ...(phone ? [{ phone }] : [])],
+      }).sort({ createdAt: -1 }).limit(300).select(select).lean();
+
+      // One entry per customer: the e-mail address, else the phone, else the company
+      const customers = new Map();
+      for (const quote of quotes) {
+        const key = quote.email || String(quote.phone || '').replace(/\D/g, '').slice(-10) || quote.company.toLocaleLowerCase('tr');
+        const entry = customers.get(key) || {
+          company: quote.company, name: quote.name, email: quote.email || '', phone: quote.phone || '',
+          country: quote.country || '', language: quote.language || '', quotes: 0, open: 0, lastAt: quote.createdAt,
+        };
+        entry.quotes += 1;
+        if (isOpen(quote)) entry.open += 1;
+        customers.set(key, entry);
+      }
+
+      return res.json({ success: true, data: [...customers.values()].slice(0, 8) });
+    }
+
+    const email = cleanString(req.query.email).toLowerCase().slice(0, 254);
+    const phone = phonePattern(req.query.phone);
+    const company = cleanString(req.query.company).slice(0, 150);
+    const or = [
+      ...(email && EMAIL_PATTERN.test(email) ? [{ email }] : []),
+      ...(phone ? [{ phone }] : []),
+      ...(company.length >= 2 ? [{ company: new RegExp(`^\\s*${company.split(/\s+/).map(escapeRegex).join('\\s+')}\\s*$`, 'i') }] : []),
+    ];
+    if (!or.length) return res.json({ success: true, data: [] });
+
+    const quotes = await QuoteRequest.find({ $or: or }).sort({ createdAt: -1 }).limit(50).select(select).lean();
+
+    return res.json({
+      success: true,
+      data: quotes.filter(isOpen).slice(0, 5).map((quote) => ({
+        _id: quote._id,
+        company: quote.company,
+        name: quote.name,
+        product: quote.items?.length ? quote.items.map((item) => item.name).join(', ') : quote.product || '',
+        status: quote.status,
+        assignee: quote.assignee || '',
+        createdAt: quote.createdAt,
+      })),
+    });
+  } catch (error) {
+    console.error('Quote lookup error:', error);
+    return res.status(500).json({ success: false, message: 'Müşteri bilgileri alınamadı.' });
+  }
+}
+
 /* ---------- Custom project brief ---------- */
 
 const pick = (value, list) => (list.includes(value) ? value : '');
@@ -414,7 +599,7 @@ function dueFilter() {
 }
 
 /* Filters shared by the list, the Excel export and the report */
-function buildFilter(query = {}) {
+export function buildFilter(query = {}) {
   const filter = {};
   const { status } = query;
 
@@ -434,6 +619,13 @@ function buildFilter(query = {}) {
   // Requests saved before the source was recorded count as "Doğrudan"
   if (channel === CHANNELS.direct) filter['attribution.channel'] = { $in: [CHANNELS.direct, '', null] };
   else if (channel) filter['attribution.channel'] = channel;
+
+  // Where the request came from: "manual" = every source entered by hand in the panel
+  const source = cleanString(query.source).slice(0, 40);
+
+  if (source === 'manual') filter.source = { $in: MANUAL_SOURCE_IDS };
+  else if (source === 'website') filter.source = { $in: ['website', '', null] };
+  else if (source) filter.source = source;
 
   const assignee = cleanString(query.assignee).slice(0, 80);
 
@@ -680,11 +872,26 @@ export async function getQuoteReport(req, res) {
             { $sort: { count: -1 } },
           ],
 
-          // Requests saved before the source was recorded count as "Doğrudan"
+          // Requests saved before the source was recorded count as "Doğrudan";
+          // requests entered by hand in the panel had no site visit, so they are left out
           byChannel: [
+            { $match: { source: { $nin: MANUAL_SOURCE_IDS } } },
             {
               $group: {
                 _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$attribution.channel', ''] } }, 0] }, '$attribution.channel', CHANNELS.direct] },
+                count: { $sum: 1 },
+                quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+                won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+              },
+            },
+            { $sort: { count: -1, _id: 1 } },
+          ],
+
+          // Site form, project wizard, meeting or a source chosen by sales
+          bySource: [
+            {
+              $group: {
+                _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$source', ''] } }, 0] }, '$source', 'website'] },
                 count: { $sum: 1 },
                 quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
                 won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
@@ -775,6 +982,7 @@ export async function getQuoteReport(req, res) {
         outcomes: { won: outcomeCount('won'), lost: outcomeCount('lost') },
         byLossReason: rename(result.byLossReason, (reason) => ({ reason: reason || 'other' })),
         byChannel: rename(result.byChannel, (channel) => ({ channel })),
+        bySource: rename(result.bySource || [], (source) => ({ source: source || 'website', label: quoteSourceLabel(source || 'website') })),
         byCampaign: rename(result.byCampaign, ({ campaign, source }) => ({ campaign, source })),
         byLanding: rename(result.byLanding, (page) => ({ page })),
         byCurrency,
@@ -1386,6 +1594,11 @@ export async function sendQuoteOffer(req, res) {
       return notFound(res);
     }
 
+    // A request entered by hand may have only a phone number
+    if (!quote.email) {
+      return res.status(400).json({ success: false, message: 'Bu talepte müşterinin e-posta adresi yok; proformayı WhatsApp’tan gönderin ya da talebe e-posta ekleyin.' });
+    }
+
     if (!quote.offer?.lines?.length || !quote.offer.savedAt) {
       return res.status(400).json({ success: false, message: 'Önce proformayı kaydedin.' });
     }
@@ -1601,6 +1814,10 @@ export async function remindQuoteOffer(req, res) {
 
     if (!isMailConfigured()) {
       return res.status(400).json({ success: false, message: 'E-posta (SMTP) ayarlı değil.' });
+    }
+
+    if (!quote.email) {
+      return res.status(400).json({ success: false, message: 'Bu talepte müşterinin e-posta adresi yok; hatırlatmayı WhatsApp’tan gönderin.' });
     }
 
     const pdf = req.files?.pdf?.[0]?.buffer;

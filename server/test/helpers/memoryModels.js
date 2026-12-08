@@ -8,8 +8,10 @@ function matches(doc, filter = {}) {
   return Object.entries(filter).every(([key, condition]) => {
     if (key === '$or') return condition.some((part) => matches(doc, part));
     const value = get(doc, key);
+    if (condition instanceof RegExp) return condition.test(String(value ?? ''));
     if (condition && typeof condition === 'object' && !(condition instanceof Date)) {
       if ('$in' in condition) return condition.$in.includes(value);
+      if ('$nin' in condition) return !condition.$nin.includes(value);
       if ('$ne' in condition) return String(value) !== String(condition.$ne);
       // Range operators may come together ({ $gte, $lte })
       const range = ['$gt', '$gte', '$lt', '$lte'].filter((op) => op in condition);
@@ -32,6 +34,7 @@ function query(list) {
       list = [...list].sort((a, b) => (get(a, key) > get(b, key) ? dir : -dir));
       return result;
     },
+    skip(n) { list = list.slice(n); return result; },
     limit(n) { list = list.slice(0, n); return result; },
     select() { return result; },
     lean() { return Promise.resolve(list.map((doc) => doc.toObject())); },

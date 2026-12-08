@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, ClipboardList, Download, FileText, Lock, CalendarClock, Check, Copy, Contact, FileSignature, Flag, Globe2, History, Mail, Megaphone, MessageCircle, NotebookPen, Package, Phone, Trash2, User,
+  AlertTriangle, ArrowLeft, ArrowRight, Building2, ClipboardList, Download, FileText, Lock, CalendarClock, Check, Copy, Contact, FileSignature, Flag, Globe2, History, Mail, Megaphone, MessageCircle, NotebookPen, Package, Phone, Trash2, User, X,
 } from 'lucide-react';
 
 import {
@@ -18,6 +18,7 @@ import Dropdown from '../../components/ui/Dropdown';
 import { useAdminSession } from '../../components/admin/AdminSession';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { projectRows } from '../../data/projectBrief';
+import { isManualSource, quoteSourceLabel } from '../../data/quoteSources';
 
 const fileSize = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
@@ -244,6 +245,12 @@ export default function AdminQuoteDetail() {
   const { id } = useParams();
   const call = useAdminApi();
   const navigate = useNavigate();
+  const location = useLocation();
+  // "RMA-… numaralı talep oluşturuldu" after Yeni Talep
+  const [notice, setNotice] = useState(location.state?.notice || '');
+  useEffect(() => {
+    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate]);
   const { admin } = useAdminSession();
   // Only the admin role may delete a request (the server checks it as well)
   const canDelete = (admin?.role || 'admin') === 'admin';
@@ -455,6 +462,8 @@ export default function AdminQuoteDetail() {
     ...assignees.map((name) => ({ value: name, label: name })),
   ];
   const source = quote.attribution;
+  // Entered by hand in the panel (phone, e-mail, WhatsApp, fair, factory visit, dealer)
+  const manual = isManualSource(quote.source);
   const campaign = source && [source.utmCampaign, [source.utmSource, source.utmMedium].filter(Boolean).join(' / ')].filter(Boolean);
   const CLICK_LABELS = { gclid: 'Google Ads tıklaması', fbclid: 'Facebook / Instagram bağlantısı', msclkid: 'Microsoft Ads tıklaması' };
 
@@ -471,16 +480,22 @@ export default function AdminQuoteDetail() {
             {followUp && <span className={`adFollowPill ${followUp}`}><CalendarClock aria-hidden="true" />{FOLLOW_UP_LABELS[followUp]} · {formatDate(quote.followUpAt)}</span>}
           </span>
           <h1>{quote.company}</h1>
-          <p>{formatDate(quote.createdAt, true)} tarihinde {LANGUAGE_LABELS[quote.language] || quote.language || 'site'} sayfasından gönderildi</p>
+          {manual ? (
+            <p>{formatDate(quote.createdAt)} tarihli talep · {quoteSourceLabel(quote.source)} · {quote.createdBy ? `${quote.createdBy} tarafından panelden girildi` : 'panelden girildi'}</p>
+          ) : (
+            <p>{formatDate(quote.createdAt, true)} tarihinde {LANGUAGE_LABELS[quote.language] || quote.language || 'site'} sayfasından gönderildi</p>
+          )}
         </div>
 
         <div className="adContactActions">
-          <a className="cmsButton cmsButtonPrimary" href={`mailto:${quote.email}?subject=${subject}`}>
-            <Mail aria-hidden="true" />
-            E-posta Yaz
-          </a>
+          {quote.email && (
+            <a className="cmsButton cmsButtonPrimary" href={`mailto:${quote.email}?subject=${subject}`}>
+              <Mail aria-hidden="true" />
+              E-posta Yaz
+            </a>
+          )}
           {quote.phone && (
-            <a className="cmsButton" href={`tel:${quote.phone.replace(/\s/g, '')}`}>
+            <a className={`cmsButton ${quote.email ? '' : 'cmsButtonPrimary'}`} href={`tel:${quote.phone.replace(/\s/g, '')}`}>
               <Phone aria-hidden="true" />
               Ara
             </a>
@@ -493,6 +508,14 @@ export default function AdminQuoteDetail() {
           )}
         </div>
       </header>
+
+      {notice && (
+        <div className="adNotice success" role="status">
+          <Check aria-hidden="true" />
+          <span>{notice}</span>
+          <button type="button" className="adIconButton" onClick={() => setNotice('')} aria-label="Kapat"><X aria-hidden="true" /></button>
+        </div>
+      )}
 
       {/* Status steps */}
       <ol className="adSteps" aria-label="Talep durumu">
@@ -788,10 +811,12 @@ export default function AdminQuoteDetail() {
               <li><User aria-hidden="true" /><span><small>Yetkili</small><strong>{quote.name}</strong></span></li>
               <li>
                 <Mail aria-hidden="true" />
-                <span><small>E-posta</small><a href={`mailto:${quote.email}`}>{quote.email}</a></span>
-                <button type="button" className="adIconButton" onClick={copyEmail} aria-label="E-postayı kopyala" title="Kopyala">
-                  {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                </button>
+                <span><small>E-posta</small>{quote.email ? <a href={`mailto:${quote.email}`}>{quote.email}</a> : <strong>—</strong>}</span>
+                {quote.email && (
+                  <button type="button" className="adIconButton" onClick={copyEmail} aria-label="E-postayı kopyala" title="Kopyala">
+                    {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                  </button>
+                )}
               </li>
               <li><Phone aria-hidden="true" /><span><small>Telefon</small>{quote.phone ? <a href={`tel:${quote.phone.replace(/\s/g, '')}`} dir="ltr">{quote.phone}</a> : <strong>—</strong>}</span></li>
               <li><Globe2 aria-hidden="true" /><span><small>Ülke</small><strong>{quote.country || '—'}</strong></span></li>
@@ -840,8 +865,9 @@ export default function AdminQuoteDetail() {
             <div className="adCardHead"><h2>Kayıt Bilgileri</h2></div>
             <dl className="adFacts compact">
               <div><dt>Referans</dt><dd>{quoteReference(quote._id)}</dd></div>
-              <div><dt>Site Dili</dt><dd>{LANGUAGE_LABELS[quote.language] || quote.language || '—'}</dd></div>
-              <div><dt>Kaynak</dt><dd>{quote.source === 'meeting' && quote.meetingId ? <Link to={`/admin/meetings/${quote.meetingId}`}>Toplantı · TPL-{String(quote.meetingId).slice(-6).toUpperCase()}</Link> : quote.source === 'website' ? 'Web sitesi' : quote.source === 'project' ? 'Özel üretim sihirbazı' : quote.source || '—'}</dd></div>
+              <div><dt>{manual ? 'Dil' : 'Site Dili'}</dt><dd>{LANGUAGE_LABELS[quote.language] || quote.language || '—'}</dd></div>
+              <div><dt>Kaynak</dt><dd>{quote.source === 'meeting' && quote.meetingId ? <Link to={`/admin/meetings/${quote.meetingId}`}>Toplantı · TPL-{String(quote.meetingId).slice(-6).toUpperCase()}</Link> : quote.source === 'project' ? 'Özel üretim sihirbazı' : quoteSourceLabel(quote.source) || '—'}</dd></div>
+              {manual && <div><dt>Giren</dt><dd>{quote.createdBy || '—'}</dd></div>}
               <div><dt>Oluşturuldu</dt><dd>{formatDate(quote.createdAt, true)}</dd></div>
               <div><dt>Son Güncelleme</dt><dd>{formatDate(quote.updatedAt, true)}</dd></div>
             </dl>

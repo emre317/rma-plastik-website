@@ -113,9 +113,11 @@ const quoteRequestSchema = new mongoose.Schema(
       maxlength: 120,
     },
 
+    // Required for requests from the site; optional for ones sales enter by hand
+    // (a phone call), which need a phone number or an e-mail address
     email: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
       lowercase: true,
       maxlength: 254,
@@ -319,6 +321,14 @@ const quoteRequestSchema = new mongoose.Schema(
       default: 'website',
     },
 
+    // Who entered a request by hand in the panel (sources in client/src/data/quoteSources.js)
+    createdBy: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 120,
+    },
+
     // Made in the panel from a held meeting (source "meeting")
     meetingId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -499,6 +509,13 @@ quoteRequestSchema.index({
 });
 
 quoteRequestSchema.index({ expireAt: 1 }, { expireAfterSeconds: 0 });
+
+// A way to reach the customer: an e-mail address or a phone number
+quoteRequestSchema.pre('validate', function requireContact() {
+  if (!this.email && !this.phone) {
+    this.invalidate('email', 'Telefon veya e-posta adresinden en az birini girin.');
+  }
+});
 
 const QuoteRequest = mongoose.model(
   'QuoteRequest',

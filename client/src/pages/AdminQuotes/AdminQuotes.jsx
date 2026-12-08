@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  BarChart3, CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Download, Flag, Inbox, Megaphone, Package, Paperclip, RotateCcw, Search, UserRound, X,
+  BarChart3, CalendarClock, Check, Plus, Radio, ChevronLeft, ChevronRight, ClipboardList, Download, Flag, Inbox, Megaphone, Package, Paperclip, RotateCcw, Search, UserRound, X,
 } from 'lucide-react';
 
 import { exportQuotes, getQuoteAssignees, getQuoteStats, getQuotes } from '../../services/adminApi';
@@ -12,6 +12,7 @@ import {
   QUOTE_OUTCOMES, QUOTE_STATUSES, followUpState, formatDate, outcomeLabel, statusLabel, statusTone, timeAgo,
 } from '../../components/admin/quoteStatus';
 import Dropdown from '../../components/ui/Dropdown';
+import { MANUAL_QUOTE_SOURCES, isManualSource, quoteSourceLabel } from '../../data/quoteSources';
 
 const PAGE_SIZE = 12;
 const ALLOWED = ['all', 'due', ...QUOTE_STATUSES.map((status) => status.id)];
@@ -38,6 +39,7 @@ export default function AdminQuotes() {
   const assignee = searchParams.get('assignee') || '';
   const outcome = ['open', 'won', 'lost'].includes(searchParams.get('outcome')) ? searchParams.get('outcome') : '';
   const channel = searchParams.get('channel') || '';
+  const source = searchParams.get('source') || '';
 
   // "due" is a follow-up filter, the others are statuses
   const filters = {
@@ -47,6 +49,7 @@ export default function AdminQuotes() {
     assignee,
     outcome,
     channel,
+    source,
   };
 
   const [searchInput, setSearchInput] = useState(search);
@@ -61,7 +64,7 @@ export default function AdminQuotes() {
   const [exportNote, setExportNote] = useState('');
 
   function updateParams(changes) {
-    const next = { status: statusFilter, page, q: search, assignee, outcome, channel, ...changes };
+    const next = { status: statusFilter, page, q: search, assignee, outcome, channel, source, ...changes };
     const params = {};
 
     if (next.status && next.status !== 'all') params.status = next.status;
@@ -70,6 +73,7 @@ export default function AdminQuotes() {
     if (next.assignee) params.assignee = next.assignee;
     if (next.outcome) params.outcome = next.outcome;
     if (next.channel) params.channel = next.channel;
+    if (next.source) params.source = next.source;
 
     setSearchParams(params, { replace: true });
   }
@@ -111,7 +115,7 @@ export default function AdminQuotes() {
     return () => {
       cancelled = true;
     };
-  }, [call, page, statusFilter, search, assignee, outcome, channel, reloadKey]);
+  }, [call, page, statusFilter, search, assignee, outcome, channel, source, reloadKey]);
 
   useEffect(() => {
     call(getQuoteAssignees).then((response) => setAssignees(Array.isArray(response.data) ? response.data : [])).catch(() => {});
@@ -137,7 +141,7 @@ export default function AdminQuotes() {
     if (!loading && page > pagination.pages) updateParams({ page: pagination.pages });
   }, [loading, page, pagination.pages]);
 
-  const hasFilters = statusFilter !== 'all' || Boolean(search) || Boolean(assignee) || Boolean(outcome) || Boolean(channel);
+  const hasFilters = statusFilter !== 'all' || Boolean(search) || Boolean(assignee) || Boolean(outcome) || Boolean(channel) || Boolean(source);
   const clearFilters = () => {
     setSearchInput('');
     setSearchParams({}, { replace: true });
@@ -155,12 +159,16 @@ export default function AdminQuotes() {
         <div>
           <span className="adEyebrow">Satış</span>
           <h1>Teklif Talepleri</h1>
-          <p>Siteden gelen tüm teklif talepleri. Bir talebi açtığınızda okundu olarak işaretlenir; durumunu değiştirerek süreci takip edin.</p>
+          <p>Siteden gelen ve satış ekibinin girdiği tüm teklif talepleri. Bir talebi açtığınızda okundu olarak işaretlenir; durumunu değiştirerek süreci takip edin.</p>
         </div>
         <div className="adHeadActions">
           <Link to="/admin/quote-reports" className="cmsButton">
             <BarChart3 aria-hidden="true" />
             Satış Raporu
+          </Link>
+          <Link to="/admin/quotes/new" className="cmsButton cmsButtonPrimary">
+            <Plus aria-hidden="true" />
+            Yeni Talep
           </Link>
           {stats && (
             <div className="adHeadStat">
@@ -232,6 +240,21 @@ export default function AdminQuotes() {
             ...QUOTE_OUTCOMES.map((item) => ({ value: item.id, label: item.label })),
           ]}
         />
+        <Dropdown
+          className="adDd"
+          icon={Radio}
+          value={source}
+          onChange={(value) => updateParams({ source: value, page: 1 })}
+          label="Kaynağa göre filtrele"
+          options={[
+            { value: '', label: 'Tüm Kaynaklar' },
+            { value: 'website', label: 'Web sitesi' },
+            { value: 'project', label: 'Özel üretim formu' },
+            { value: 'meeting', label: 'Toplantı' },
+            { value: 'manual', label: 'Elle girilenler (tümü)' },
+            ...MANUAL_QUOTE_SOURCES.map((item) => ({ value: item.id, label: `— ${item.label}` })),
+          ]}
+        />
         {channel && (
           <button type="button" className="adFilterChip" onClick={() => updateParams({ channel: '', page: 1 })} title="Kaynak filtresini kaldır">
             <Megaphone aria-hidden="true" />
@@ -268,7 +291,7 @@ export default function AdminQuotes() {
         <div className="adState">
           <span className="adStateIcon" aria-hidden="true"><Inbox /></span>
           <h2>{hasFilters ? 'Bu filtrelere uyan talep yok' : 'Henüz teklif talebi yok'}</h2>
-          <p>{hasFilters ? 'Aramayı veya durum filtresini değiştirin.' : 'Siteden gelen talepler burada listelenir; ayrıca e-posta ile bildirilir.'}</p>
+          <p>{hasFilters ? 'Aramayı veya durum filtresini değiştirin.' : 'Siteden gelen talepler burada listelenir ve e-postayla bildirilir. Telefon, fuar veya ziyaretten gelen talepleri “Yeni Talep” ile ekleyin.'}</p>
           {hasFilters && <button type="button" className="cmsButton" onClick={clearFilters}>Filtreleri Temizle</button>}
         </div>
       )}
@@ -292,7 +315,10 @@ export default function AdminQuotes() {
                       {!quote.isRead && <i className="adUnreadDot" aria-label="Okunmamış" />}
                       {quote.company}
                     </strong>
-                    <small>{[quote.name, quote.country].filter(Boolean).join(' · ')}</small>
+                    <small>
+                      {[quote.name, quote.country].filter(Boolean).join(' · ')}
+                      {isManualSource(quote.source) && <span className="adSourceTag" title={quote.createdBy ? `${quote.createdBy} tarafından panelden girildi` : 'Panelden girildi'}>{quoteSourceLabel(quote.source)}</span>}
+                    </small>
                     {(quote.assignee || followUpState(quote)) && (
                       <span className="adRowTrack">
                         {quote.assignee && <span><UserRound aria-hidden="true" />{quote.assignee}</span>}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, Bell, Copy, Download, ExternalLink, Languages, Mail, MessageCircle, Plus, Save, Share2, Trash2,
@@ -122,7 +122,13 @@ export default function AdminQuoteOffer() {
   const [offer, setOffer] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState('');
-  const [message, setMessage] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // "RMA-… numaralı talep oluşturuldu" when coming from Yeni Talep
+  const [message, setMessage] = useState(location.state?.notice ? { type: 'success', text: location.state.notice } : null);
+  useEffect(() => {
+    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate]);
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmRemind, setConfirmRemind] = useState(false);
   // How the reminder goes: by e-mail from the server, or prepared for WhatsApp
@@ -539,6 +545,8 @@ export default function AdminQuoteOffer() {
   // Only once this proforma has gone to the customer (by e-mail or WhatsApp) and while
   // the offer is still open: a won/lost/closed request has nothing to follow up on
   const canRemind = Boolean(quote.offer?.sentAt) && !quote.outcome;
+  // Requests entered by hand may have only a phone number: WhatsApp only
+  const hasEmail = Boolean(quote.email);
 
   return (
     <section className="adminContent adOffer">
@@ -766,7 +774,13 @@ export default function AdminQuoteOffer() {
               <Download aria-hidden="true" />
               {busy === 'pdf' ? 'Hazırlanıyor…' : 'PDF İndir'}
             </button>
-            <button type="button" className="cmsButton cmsButtonPrimary" onClick={() => setConfirmSend(true)} disabled={Boolean(busy)}>
+            <button
+              type="button"
+              className="cmsButton cmsButtonPrimary"
+              onClick={() => setConfirmSend(true)}
+              disabled={Boolean(busy) || !hasEmail}
+              title={hasEmail ? undefined : 'Bu talepte müşterinin e-posta adresi yok; WhatsApp’tan gönderin.'}
+            >
               <Mail aria-hidden="true" />
               {busy === 'send' ? 'Gönderiliyor…' : 'Müşteriye Gönder'}
             </button>
@@ -779,7 +793,7 @@ export default function AdminQuoteOffer() {
                 type="button"
                 className="cmsButton"
                 onClick={() => {
-                  const byWhatsapp = quote.offer?.sentVia === 'whatsapp';
+                  const byWhatsapp = quote.offer?.sentVia === 'whatsapp' || !hasEmail;
                   setRemindVia(byWhatsapp ? 'whatsapp' : 'email');
                   setWaPhone(byWhatsapp && quote.offer?.sentTo ? quote.offer.sentTo : quote.phone || '');
                   setConfirmRemind(true);
@@ -794,6 +808,7 @@ export default function AdminQuoteOffer() {
           </div>
 
           {missingPrice && <p className="adOfferWarn">Fiyatı girilmemiş satır var (0 olarak görünür).</p>}
+          {!hasEmail && <p className="adHint">Bu talepte müşterinin e-posta adresi yok: proformayı ve hatırlatmayı WhatsApp’tan gönderebilir ya da PDF’i indirebilirsiniz.</p>}
 
           {reminders.length > 0 && (
             <p className="adHint">
@@ -825,7 +840,7 @@ export default function AdminQuoteOffer() {
           {confirmRemind && (
             <div className="adOfferConfirm" role="alertdialog" aria-label="Hatırlatma gönder">
               <div className="adRemindVia" role="radiogroup" aria-label="Hatırlatma kanalı">
-                <button type="button" role="radio" aria-checked={remindVia === 'email'} className={`cmsButton${remindVia === 'email' ? ' cmsButtonPrimary' : ''}`} onClick={() => setRemindVia('email')}>
+                <button type="button" role="radio" aria-checked={remindVia === 'email'} className={`cmsButton${remindVia === 'email' ? ' cmsButtonPrimary' : ''}`} onClick={() => setRemindVia('email')} disabled={!hasEmail} title={hasEmail ? undefined : 'Müşterinin e-posta adresi yok'}>
                   <Mail aria-hidden="true" />
                   E-posta
                 </button>
