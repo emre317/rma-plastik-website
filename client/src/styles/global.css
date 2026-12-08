@@ -24357,7 +24357,7 @@ html[lang="ar"] .ecoBandEyebrow {
   transition: border-color 160ms ease, background 160ms ease;
 }
 
-.adChip:hover:not(:disabled) {
+.adChip:hover:not(:disabled):not(.active) {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 4%, #fff);
 }
@@ -26336,6 +26336,13 @@ html[lang="ar"] .ecoBandEyebrow {
 .adChip.active {
   border-color: var(--dark);
   background: var(--dark);
+  color: #ffffff;
+}
+
+/* The selected chip keeps its look on hover (white text stays readable) */
+.adChip.active:hover:not(:disabled) {
+  border-color: var(--dark);
+  background: color-mix(in srgb, var(--dark) 88%, #fff);
   color: #ffffff;
 }
 
