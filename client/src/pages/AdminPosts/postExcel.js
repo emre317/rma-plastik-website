@@ -31,6 +31,8 @@ export const TEXT_FIELDS = [
 const COMMON = [
   { key: 'id', label: 'Kimlik (değiştirmeyin)', width: 26 },
   { key: 'slug', label: 'Sayfa Adresi', width: 30 },
+  // English and Arabic page address (/en/blog/<slugEn>); `slug` is the Turkish one
+  { key: 'slugEn', label: 'İngilizce Adres (EN/AR)', width: 30 },
   { key: 'status', label: 'Durum', width: 12 },
   { key: 'publishedAt', label: 'Yayın Tarihi', width: 18 },
   { key: 'youtube', label: 'YouTube', width: 28 },
@@ -56,6 +58,8 @@ const HEADERS = new Map([
   ['sayfa adresi (slug)', 'slug'],
   ['adres', 'slug'],
   ['slug', 'slug'],
+  ['ingilizce adres', 'slugEn'],
+  ['slugen', 'slugEn'],
   ['yayın tarihi (gg.aa.yyyy)', 'publishedAt'],
   ['kapak görseli (adres)', 'coverImage'],
 ]);
@@ -153,6 +157,7 @@ const emptyTexts = () => Object.fromEntries(TEXT_FIELDS.map((field) => [field.ke
 function editable(post) {
   return {
     slug: post.slug || '',
+    slugEn: post.slugEn || '',
     status: post.status === 'published' ? 'published' : 'draft',
     publishedAt: post.publishedAt ? new Date(post.publishedAt).toISOString() : null,
     coverImage: post.coverImage || '',
@@ -164,6 +169,7 @@ function editable(post) {
 
 const FIELD_NAMES = {
   slug: 'adres',
+  slugEn: 'İngilizce adres',
   status: 'durum',
   publishedAt: 'yayın tarihi',
   coverImage: 'kapak görseli',
@@ -202,7 +208,9 @@ export function planPostImport(rows, posts, now = new Date()) {
 
   const byId = new Map(posts.map((post) => [String(post._id), post]));
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
+  const bySlugEn = new Map(posts.filter((post) => post.slugEn).map((post) => [post.slugEn, post]));
   const usedSlugs = new Map();
+  const usedSlugsEn = new Map();
   const items = [];
 
   dataRows.forEach((cells, index) => {
@@ -274,6 +282,25 @@ export function planPostImport(rows, posts, now = new Date()) {
     }
     usedSlugs.set(next.slug, line);
 
+    // English address: an empty cell keeps the stored one (a post without one gets it from the English title)
+    const slugEnCell = record.slugEn ? String(record.slugEn) : '';
+    if (slugEnCell) {
+      const slugEn = slugify(slugEnCell);
+      if (slugEn !== slugEnCell.trim()) warnings.push(`İngilizce adres “${slugEn}” olarak düzeltildi.`);
+
+      const ownerEn = bySlugEn.get(slugEn);
+      if (ownerEn && (!post || String(ownerEn._id) !== String(post._id))) {
+        skip(`“${slugEn}” İngilizce adresi başka bir yazıda kullanılıyor.`);
+        return;
+      }
+      if (usedSlugsEn.has(slugEn)) {
+        skip(`“${slugEn}” İngilizce adresi dosyada ${usedSlugsEn.get(slugEn)}. satırda da var.`);
+        return;
+      }
+      usedSlugsEn.set(slugEn, line);
+      next.slugEn = slugEn;
+    }
+
     const status = parseStatus(record.status);
     if (status === null) warnings.push(`Durum “${record.status}” anlaşılamadı; ${post ? 'mevcut durum korunacak' : 'taslak olarak eklenecek'}.`);
     else if (status) next.status = status;
@@ -332,6 +359,7 @@ export function postRows(posts) {
     switch (column.key) {
       case 'id': return String(post._id || '');
       case 'slug': return post.slug || '';
+      case 'slugEn': return post.slugEn || '';
       case 'status': return statusLabel(post);
       case 'publishedAt': return formatDate(post.publishedAt);
       case 'youtube': return post.youtubeId ? `https://youtu.be/${post.youtubeId}` : '';
@@ -356,7 +384,7 @@ const HELP = [
   '',
   '1. "Yazılar" sayfasında her satır bir yazıdır. Türkçe başlık zorunludur; diğer sütunlar isteğe bağlıdır.',
   '2. Bir yazı yalnızca başlığı ve metni dolu olan dillerde yayınlanır (TR, EN, AR).',
-  '3. Sayfa Adresi boşsa Türkçe başlıktan oluşturulur (ör. su-deposu-secimi). Aynı adreste yazı varsa o yazı güncellenir.',
+  '3. Sayfa Adresi Türkçe sayfanın adresidir; boşsa Türkçe başlıktan oluşturulur (ör. su-deposu-secimi). Aynı adreste yazı varsa o yazı güncellenir. İngilizce Adres (EN/AR) İngilizce ve Arapça sayfanın adresidir; boşsa İngilizce başlıktan oluşturulur (ör. choosing-a-water-tank).',
   '4. Kimlik sütunu panelden aktarılan dosyalarda doludur; yazıyı adres değişse de bulmak içindir. Yeni yazıda boş bırakın, değiştirmeyin.',
   '5. Mevcut bir yazıda boş hücre o alanı değiştirmez. Bir metni silmek için panelden düzenleyin.',
   '6. Durum: "Taslak" veya "Yayında". Boş bırakılan yeni yazı taslak olarak eklenir.',

@@ -93,5 +93,12 @@ export function memoryModel(Model) {
     return doc;
   };
 
+  Model.findByIdAndUpdate = async (id, update) => {
+    const doc = store.find((item) => String(item._id) === String(id));
+    if (!doc) return null;
+    doc.set(update.$set || update);
+    return doc;
+  };
+
   return { store, reset: () => store.splice(0, store.length) };
 }

@@ -20,6 +20,9 @@ const source = Array.isArray(content.sectors) && content.sectors.length ? conten
 
 const industries = source.map((sector) => ({
   slug: sector.id,
+  // Turkish address (/tr/sektorler/<slugTr>): saved in the panel, else from the title (i18n/publicPaths.js)
+  slugTr: sector.slugTr || '',
+  trTitle: sector.i18n?.tr?.title || '',
   icon: sectorIcon(sector.icon),
   hue: Number.isFinite(sector.hue) ? sector.hue : 210,
   stored: sector.stored || '',

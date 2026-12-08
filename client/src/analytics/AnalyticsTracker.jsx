@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
+import { toPublicPath } from '../i18n/publicPaths';
 import { track } from './track';
 
 function contactMethod(href) {
@@ -25,7 +26,8 @@ export default function AnalyticsTracker() {
 
     track('virtual_page_view', {
       page_location: window.location.href,
-      page_path: pathname + search,
+      // The address as the visitor sees it (/tr/iletisim), not the app's own (/tr/contact)
+      page_path: toPublicPath(pathname + search),
       page_title: document.title,
       site_language: document.documentElement.lang,
     });

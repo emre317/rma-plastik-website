@@ -373,7 +373,8 @@ export function buildCustomerConfirmation(quote, contact = {}) {
   const origin = siteOrigin();
   const site = origin.replace(/^https?:\/\//, '');
   // KVKK technical note E: the notice is linked from every confirmation e-mail
-  const privacyUrl = `${origin || 'https://www.rmaplastik.com'}/${lang}/kvkk#teklif-formu`;
+  // The page is /tr/kvkk in Turkish, /en|ar/privacy-policy otherwise (client/src/i18n/routeSlugs.js)
+  const privacyUrl = `${origin || 'https://www.rmaplastik.com'}/${lang}/${lang === 'tr' ? 'kvkk' : 'privacy-policy'}#teklif-formu`;
   const phoneDisplay = contact.phoneDisplay || DEFAULT_CONTACT.phoneDisplay;
   const phone = (contact.phone || DEFAULT_CONTACT.phone).replace(/[^\d+]/g, '');
   const email = contact.email || DEFAULT_CONTACT.email;

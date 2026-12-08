@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import SiteText from '../models/SiteText.js';
 import TranslationJob from '../models/TranslationJob.js';
 import { markContentChanged } from '../models/SiteSettings.js';
+import { freeAddress } from './addressSlug.js';
 import { TARGET_LANGUAGES, isTranslationEnabled, translateItems, translationErrorText } from './translator.js';
 import trLocale from '../../client/src/i18n/locales/tr.js';
 import enLocale from '../../client/src/i18n/locales/en.js';
@@ -118,6 +119,18 @@ async function finishJob(jobId, update) {
 }
 
 /* Background part for a document model (posts, products, sectors…) */
+/*
+  A blog post saved with no English title gets its English address
+  (/en/blog/<slugEn>) once the translation brings one (services/addressSlug.js)
+*/
+async function fillEnglishAddress(Model, id) {
+  if (!Model.schema.path('slugEn')) return;
+  const doc = await Model.findById(id).lean();
+  if (!doc || doc.slugEn || !norm(doc.i18n?.en?.title)) return;
+  const slugEn = await freeAddress(Model, ['slugEn'], doc.i18n.en.title, id);
+  if (slugEn) await Model.updateOne({ _id: id }, { $set: { slugEn } });
+}
+
 export async function runDocumentTranslation(Model, id, plan, jobId, translate = translateItems) {
   try {
     const doc = await Model.findById(id).lean();
@@ -155,7 +168,10 @@ export async function runDocumentTranslation(Model, id, plan, jobId, translate =
       }
     }
 
-    if (written) await markContentChanged();
+    if (written) {
+      await fillEnglishAddress(Model, id);
+      await markContentChanged();
+    }
     return finishJob(jobId, { status: 'done', translated: written });
   } catch (error) {
     console.error('[translate]', error.message);

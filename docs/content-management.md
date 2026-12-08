@@ -76,8 +76,10 @@ Panel adresi: `https://ALAN-ADI/admin` (giriş: `npm run create-admin` ile oluş
   Dosyayı düzenleyip “Excel’den içe aktar” ile yükleyin; önce hangi ailede kaç modelin eklendiği/silindiği/değiştiği
   gösterilir, “Uygula” deyince kaydedilir. Dosyada olmayan aileler değişmez, model görselleri (kapak ve galeri) ürün koduna göre korunur.
   Dosyada panelde olmayan bir aile kimliği ve “Aile adı (TR)” varsa yeni aile **gizli** olarak eklenir.
-- **Model sayfaları:** her model için otomatik bir sayfa oluşur (ör. `/tr/product-tables/vertical-tanks/rd-5000`).
-  Adres ürün kodundan üretilir; yayındaki bir modelin kodunu değiştirmek adresini de değiştirir.
+- **Model sayfaları:** her model için otomatik bir sayfa oluşur (ör. `/tr/urun-tablolari/dikey-tanklar/rd-5000`,
+  `/en/product-tables/vertical-tanks/rd-5000`). Son kısım ürün kodundan üretilir; yayındaki bir modelin kodunu
+  değiştirmek adresini de değiştirir. Tablonun Türkçe adresi “Türkçe adres”, İngilizce/Arapça adresi “İngilizce ve
+  Arapça adres (kimlik)” alanındadır (bkz. “Sayfa adresleri”).
 - **Teklif sepeti:** ziyaretçiler birden fazla modeli sepete ekleyip adetleriyle tek talep gönderebilir; talep
   detayında ve bildirim e-postasında “Teklif sepeti” listesi görünür.
 
@@ -125,6 +127,35 @@ siteye konmamalıdır.
 - Boş alan = sitedeki varsayılan metin (gri yazı olarak görünür). "Varsayılana dön" özelleştirmeyi kaldırır.
 - `{{name}}` gibi süslü parantezli ifadeler otomatik doldurulur; silmeyin.
 - Arama kutusu tüm bölümlerde arar.
+
+## Sayfa adresleri (Türkçe / İngilizce)
+
+Türkçe sayfaların adresleri Türkçe, İngilizce ve Arapça sayfalarınki İngilizcedir:
+
+| Sayfa | Türkçe | İngilizce ve Arapça |
+|---|---|---|
+| Ürünler | `/tr/urunler` | `/en/products` |
+| Su depoları | `/tr/su-depolari` | `/en/water-tanks` |
+| Ürün tabloları | `/tr/urun-tablolari` | `/en/product-tables` |
+| Model / teknik föy | `/tr/urun-tablolari/dikey-tanklar/rd-200/teknik-foy` | `/en/product-tables/vertical-tanks/rd-200/datasheet` |
+| Depo seçici, karşılaştır | `/tr/depo-secici`, `/tr/karsilastir` | `/en/tank-finder`, `/en/compare` |
+| Özel üretim / proje formu | `/tr/ozel-uretim`, `/tr/ozel-uretim/proje` | `/en/custom-molding`, `/en/custom-molding/project` |
+| Sektörler | `/tr/sektorler/su-depolama` | `/en/industries/water` |
+| Kurumsal, iletişim | `/tr/kurumsal`, `/tr/iletisim` | `/en/company`, `/en/contact` |
+| Blog | `/tr/blog/<türkçe adres>` | `/en/blog/<ingilizce adres>` |
+| Videolar, sertifikalar | `/tr/videolar`, `/tr/sertifikalar` | `/en/videos`, `/en/certificates` |
+| KVKK, çerez politikası | `/tr/kvkk`, `/tr/cerez-politikasi` | `/en/privacy-policy`, `/en/cookie-policy` |
+
+- Sabit sayfa adları `client/src/i18n/routeSlugs.js` dosyasındadır.
+- Ürün tablosu, sektör ve ürün grubunun Türkçe adresi panelde “Türkçe adres / Türkçe bağlantı” alanındadır; blog
+  yazısının İngilizce ve Arapça adresi “İngilizce ve Arapça sayfa adresi” alanındadır. Boş bırakılırsa ilk kayıtta
+  başlıktan bir kez oluşturulur ve başlık sonradan değişse de aynı kalır. Aynı adres iki kayda verilemez.
+- Yayındaki bir sayfanın adresini panelden değiştirmek, o adresle paylaşılmış linkleri çalışmaz hale getirir (panel uyarır).
+- Önceki sitenin İngilizce kelimeli adresleri (`/tr/contact`, `/tr/product-tables/...`, `/en/kvkk`, eski blog adresleri)
+  yeni adreslerine kalıcı (301) yönlenir. Kurallar her derlemede `client/src/routing/redirectRules.js` ile
+  `.htaccess` dosyasına yazılır.
+- Kodda sayfalar İngilizce adlarıyla kalır (`/products`, `/contact`); dile göre çeviri yalnızca tarayıcıda görünen
+  adreste, linklerde, site haritasında ve Google etiketlerinde yapılır (`client/src/routing/PublicRouter.jsx`).
 
 ## Otomatik İngilizce ve Arapça çeviri
 

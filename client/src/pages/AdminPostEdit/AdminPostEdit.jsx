@@ -6,6 +6,7 @@ import tr from '../../i18n/locales/tr';
 import portfolio, { LEGACY_PRODUCT_GROUPS } from '../../data/productPortfolio';
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
+import slugify, { typingSlug } from '../../utils/slugify';
 import { renderMarkdown } from '../../components/content/markdown';
 import {
   createPost,
@@ -25,6 +26,7 @@ const emptyText = () => ({ title: '', category: '', excerpt: '', body: '', seoTi
 
 const emptyPost = {
   slug: '',
+  slugEn: '',
   status: 'draft',
   publishedAt: '',
   coverImage: '',
@@ -42,16 +44,6 @@ const TOOLBAR = [
   { label: '❝', title: 'Alıntı / not', before: '\n> ', after: '\n', placeholder: 'not' },
   { label: 'Link', title: 'Bağlantı', before: '[', after: '](https://)', placeholder: 'bağlantı metni' },
 ];
-
-function slugify(value) {
-  return value
-    .toLocaleLowerCase('tr')
-    .replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 120);
-}
 
 // <input type="datetime-local"> wants local "YYYY-MM-DDTHH:mm"
 function toLocalInput(value) {
@@ -78,6 +70,7 @@ export default function AdminPostEdit() {
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState(null);
   const [originalSlug, setOriginalSlug] = useState('');
+  const [originalSlugEn, setOriginalSlugEn] = useState('');
   const [categorySuggestions, setCategorySuggestions] = useState({ tr: [], en: [], ar: [] });
 
   useEffect(() => {
@@ -104,8 +97,11 @@ export default function AdminPostEdit() {
           // Older posts stored generic product slugs: map them to product groups
           relatedProducts: [...new Set((data.relatedProducts || []).map((item) => LEGACY_PRODUCT_GROUPS[item] || item))],
           i18n: Object.fromEntries(LANGUAGES.map(({ code }) => [code, { ...emptyText(), ...data.i18n?.[code] }])),
+          // The address the site already shows (from the English title) until one is saved
+          slugEn: data.slugEn || slugify(data.i18n?.en?.title || ''),
         });
         setOriginalSlug(data.slug);
+        setOriginalSlugEn(data.slugEn || slugify(data.i18n?.en?.title || ''));
       } catch (err) {
         setMessage({ type: 'error', text: err.message });
       } finally {
@@ -174,7 +170,9 @@ export default function AdminPostEdit() {
     const payload = {
       ...form,
       status: status || form.status,
-      slug: form.slug || slugify(form.i18n.tr.title),
+      slug: slugify(form.slug) || slugify(form.i18n.tr.title),
+      // Empty: the server makes it from the English title once
+      slugEn: slugify(form.slugEn),
       publishedAt: form.publishedAt ? new Date(form.publishedAt).toISOString() : null,
     };
 
@@ -186,8 +184,9 @@ export default function AdminPostEdit() {
         navigate(`/admin/posts/${data._id}`, { replace: true });
       } else {
         const { data } = await call(updatePost, id, payload);
-        setForm((current) => ({ ...current, slug: data.slug, status: data.status, publishedAt: toLocalInput(data.publishedAt) }));
+        setForm((current) => ({ ...current, slug: data.slug, slugEn: data.slugEn || '', status: data.status, publishedAt: toLocalInput(data.publishedAt) }));
         setOriginalSlug(data.slug);
+        setOriginalSlugEn(data.slugEn || '');
       }
 
       setMessage({
@@ -208,6 +207,9 @@ export default function AdminPostEdit() {
     return <section className="adminContent"><div className="adminLoading">Yükleniyor…</div></section>;
   }
 
+  // Addresses on the site: /tr/blog/<slug>, /en|ar/blog/<slugEn> (client/src/i18n/routeSlugs.js)
+  const trAddress = form.slug || slugify(form.i18n.tr.title);
+  const enAddress = form.slugEn || slugify(form.i18n.en.title) || trAddress;
   const seoTitle = text.seoTitle || text.title;
   const seoDescription = text.seoDescription || text.excerpt;
 
@@ -316,7 +318,7 @@ export default function AdminPostEdit() {
               <summary>Google görünümü (SEO)</summary>
 
               <div className="cmsSerp">
-                <span className="cmsSerpUrl">rmaplastik.com › {lang} › blog › {form.slug || slugify(form.i18n.tr.title) || '…'}</span>
+                <span className="cmsSerpUrl">rmaplastik.com › {lang} › blog › {(lang === 'tr' ? trAddress : enAddress) || '…'}</span>
                 <span className="cmsSerpTitle">{(seoTitle || 'Başlık').slice(0, 60)} | RMA Plastik</span>
                 <span className="cmsSerpText">{(seoDescription || 'Açıklama…').slice(0, 160)}</span>
               </div>
@@ -348,10 +350,19 @@ export default function AdminPostEdit() {
               </label>
 
               <label className="cmsField">
-                <span>Sayfa adresi (slug)</span>
-                <input value={form.slug} placeholder="başlıktan otomatik" onChange={(event) => set('slug', slugify(event.target.value))} />
-                <small>/{lang}/blog/{form.slug || slugify(form.i18n.tr.title) || '…'}</small>
+                <span>Türkçe sayfa adresi</span>
+                <input value={form.slug} placeholder="Türkçe başlıktan otomatik" onChange={(event) => set('slug', typingSlug(event.target.value))} onBlur={() => set('slug', slugify(form.slug))} />
+                <small>/tr/blog/{trAddress || '…'}</small>
                 {originalSlug && form.slug !== originalSlug && (
+                  <small className="cmsWarn">Yayındaki yazının adresi değişirse eski bağlantılar çalışmaz.</small>
+                )}
+              </label>
+
+              <label className="cmsField">
+                <span>İngilizce ve Arapça sayfa adresi</span>
+                <input value={form.slugEn} placeholder="İngilizce başlıktan otomatik" onChange={(event) => set('slugEn', typingSlug(event.target.value))} onBlur={() => set('slugEn', slugify(form.slugEn))} />
+                <small>/en/blog/{enAddress || '…'} · /ar/blog/{enAddress || '…'}</small>
+                {originalSlugEn && form.slugEn !== originalSlugEn && (
                   <small className="cmsWarn">Yayındaki yazının adresi değişirse eski bağlantılar çalışmaz.</small>
                 )}
               </label>

@@ -1,6 +1,5 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
 
 // Self-hosted fonts: no third-party requests, unicode-range subsets load on demand
 // Corporate design system: Manrope (headings, capacities, dimensions,
@@ -14,6 +13,7 @@ import '@fontsource/ibm-plex-sans-arabic/700.css';
 
 import i18n, { initialLanguage, loadLanguage } from './i18n';
 import App from './App';
+import { PublicBrowserRouter } from './routing/PublicRouter';
 import './styles/global.css';
 import './styles/meetings.css';
 import './styles/certificates.css';
@@ -22,9 +22,9 @@ const root = document.getElementById('root');
 
 const app = (
   <React.StrictMode>
-    <BrowserRouter>
+    <PublicBrowserRouter>
       <App />
-    </BrowserRouter>
+    </PublicBrowserRouter>
   </React.StrictMode>
 );
 

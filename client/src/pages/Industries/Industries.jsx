@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MessageSquare } from 'lucide-react';
 
@@ -27,10 +27,11 @@ export default function Industries() {
 
   // Earlier links pointed at a section of this page (/industries#water): open that sector's page
   const navigate = useNavigate();
+  const location = useLocation();
   const { code: lang } = useLanguage();
 
   useEffect(() => {
-    const slug = window.location.hash.slice(1);
+    const slug = location.hash.slice(1);
     if (slug && sectors.some(({ look }) => look.slug === slug)) navigate(`/${lang}/industries/${slug}`, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

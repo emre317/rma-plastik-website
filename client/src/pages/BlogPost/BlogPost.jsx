@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
+import { toPublicPath } from '../../i18n/publicPaths';
 
 import Seo from '../../seo/Seo';
 import { SITE_URL, absoluteUrl, OG_IMAGE } from '../../seo/site';
@@ -31,7 +32,7 @@ export default function BlogPost() {
   const related = relatedIds.map((id) => portfolio.find((group) => group.id === id)).filter(Boolean);
   const relatedPosts = relatedPostsByCategory(post, lang, 3);
   const image = post.coverImage ? absoluteUrl(post.coverImage) : OG_IMAGE;
-  const url = absoluteUrl(`/${lang}/blog/${post.slug}`);
+  const url = absoluteUrl(toPublicPath(`/${lang}/blog/${post.slug}`));
 
   return (
     <main className="internalPage blogPostPage">

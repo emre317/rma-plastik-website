@@ -70,8 +70,9 @@ test('a row at an existing address updates only the filled cells', () => {
 test('the exported rows import back without changes, also by id after an address change', () => {
   const { rows } = postRows([existing]);
   assert.equal(rows[0][1], 'rotasyonel-kaliplama-nedir');
-  assert.equal(rows[0][2], 'Yayında');
-  assert.equal(rows[0][3], '2026-06-12 09:00');
+  assert.equal(rows[0][2], '');
+  assert.equal(rows[0][3], 'Yayında');
+  assert.equal(rows[0][4], '2026-06-12 09:00');
 
   assert.equal(planPostImport([header, ...rows], [existing], now).items[0].action, 'unchanged');
 
@@ -135,4 +136,30 @@ test('dates and addresses are read the Turkish way', () => {
   assert.equal(parseDate('yarın'), null);
   assert.equal(parseDate(''), '');
   assert.equal(slugify('Çelik mi, Polietilen mi? Şeffaf Karşılaştırma'), 'celik-mi-polietilen-mi-seffaf-karsilastirma');
+});
+
+test('English address: kept when empty, set from the cell, never given twice', () => {
+  const other = { ...existing, _id: '6650000000000000000000b2', slug: 'baska-yazi', slugEn: 'another-post', i18n: { ...existing.i18n, tr: { ...existing.i18n.tr, title: 'Başka yazı' } } };
+  const withEn = { ...existing, slugEn: 'what-is-rotational-moulding' };
+  const col = COLUMNS.findIndex((column) => column.key === 'slugEn');
+  assert.equal(COLUMNS[col].header, 'İngilizce Adres (EN/AR)');
+
+  const { rows } = postRows([withEn]);
+  assert.equal(rows[0][col], 'what-is-rotational-moulding');
+  assert.equal(planPostImport([header, ...rows], [withEn, other], now).items[0].action, 'unchanged');
+
+  rows[0][col] = '';
+  const [kept] = planPostImport([header, ...rows], [withEn, other], now).items;
+  assert.equal(kept.payload.slugEn, 'what-is-rotational-moulding');
+
+  rows[0][col] = 'Rotational Moulding Explained';
+  const [changed] = planPostImport([header, ...rows], [withEn, other], now).items;
+  assert.equal(changed.action, 'update');
+  assert.equal(changed.payload.slugEn, 'rotational-moulding-explained');
+  assert.ok(changed.changes.includes('İngilizce adres'));
+
+  rows[0][col] = 'another-post';
+  const [taken] = planPostImport([header, ...rows], [withEn, other], now).items;
+  assert.equal(taken.action, 'skip');
+  assert.match(taken.reason, /başka bir yazıda/);
 });

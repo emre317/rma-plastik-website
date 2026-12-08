@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 import { CONTENT_LANGUAGES } from '../config/languages.js';
+import { addressField } from '../services/addressSlug.js';
 
 /*
   Product group (Ürün Grubu, e.g. "Dikey Tanklar") managed in the admin panel:
@@ -36,6 +37,8 @@ const productGroupSchema = new mongoose.Schema(
       trim: true,
       match: [/^[A-Za-z0-9-]{2,60}$/, 'Kimlik yalnızca harf, rakam ve tire içerebilir.'],
     },
+    // Turkish anchor on the site (/tr/urunler#<slugTr>); empty: from the Turkish title
+    slugTr: addressField,
     order: { type: Number, default: 0 },
     published: { type: Boolean, default: true },
     image: { type: String, trim: true, default: '', maxlength: 300 },

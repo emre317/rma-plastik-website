@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 import { CONTENT_LANGUAGES } from '../config/languages.js';
+import { addressField } from '../services/addressSlug.js';
 
 /*
   Product table family (e.g. "Dikey Tanklar") managed in the admin panel:
@@ -87,6 +88,8 @@ const productFamilySchema = new mongoose.Schema(
       lowercase: true,
       match: [/^[a-z0-9-]{2,80}$/, 'Kimlik yalnızca küçük harf, rakam ve tire içerebilir.'],
     },
+    // Turkish address on the site (/tr/urun-tablolari/<slugTr>); empty: from the Turkish title
+    slugTr: addressField,
     // Product group the table belongs to (ProductGroup.groupId)
     group: { type: String, trim: true, default: '', maxlength: 60 },
     order: { type: Number, default: 0 },

@@ -5,6 +5,8 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import tr from '../../i18n/locales/tr';
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
+import slugifyAddress, { typingSlug } from '../../utils/slugify';
+import { BUILT_IN_TR_SLUGS } from '../../i18n/routeSlugs';
 import useProductGroupOptions, { tableGroup } from '../../hooks/useProductGroupOptions';
 import builtInFamilies from '../../data/productTables.builtin';
 import SECTOR_ICONS from '../../data/sectorIcons';
@@ -37,6 +39,7 @@ const emptyProduct = () => ({ key: Math.random().toString(36).slice(2), group: '
 
 const emptySector = {
   sectorId: '',
+  slugTr: '',
   order: 100,
   published: true,
   icon: 'layers',
@@ -86,6 +89,7 @@ export default function AdminSectorEdit() {
   usePageTitle(isNew ? 'Yeni sektör' : 'Sektörü düzenle');
 
   const [form, setForm] = useState(emptySector);
+  const [originalSlugTr, setOriginalSlugTr] = useState('');
   const [families, setFamilies] = useState([]);
   const [lang, setLang] = useState('tr');
   const [loading, setLoading] = useState(!isNew);
@@ -102,9 +106,13 @@ export default function AdminSectorEdit() {
     (async () => {
       try {
         const { data } = await call(getSector, id);
+        // The Turkish address the site already shows, until one is saved
+        const slugTr = data.slugTr || BUILT_IN_TR_SLUGS.sectors[data.sectorId] || slugifyAddress(data.i18n?.tr?.title || '');
+        setOriginalSlugTr(slugTr);
         setForm({
           ...emptySector,
           ...data,
+          slugTr,
           i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { title: '', description: '', ...data.i18n?.[code] }])),
           products: (data.products || []).map((product) => ({
             ...emptyProduct(),
@@ -207,6 +215,8 @@ export default function AdminSectorEdit() {
     const body = {
       ...form,
       sectorId: form.sectorId || slugify(form.i18n.en.title || form.i18n.tr.title),
+      // Empty: the server makes it from the Turkish title once
+      slugTr: slugifyAddress(form.slugTr),
       products: form.products.map(({ group, families: list, image, i18n }) => ({ group, families: list, image, i18n })),
     };
 
@@ -216,7 +226,9 @@ export default function AdminSectorEdit() {
         const { data } = await call(createSector, body);
         navigate(`/admin/sectors/${data._id}`, { replace: true });
       } else {
-        await call(updateSector, id, body);
+        const { data } = await call(updateSector, id, body);
+        set('slugTr', data.slugTr || '');
+        setOriginalSlugTr(data.slugTr || '');
       }
       setMessage({ type: 'success', text: 'Sektör kaydedildi. Sitede görünmesi için “Yayınla”ya basın.' });
     } catch (err) {
@@ -311,9 +323,18 @@ export default function AdminSectorEdit() {
               </div>
 
               <label className="cmsField">
-                <span>Adres</span>
+                <span>Türkçe adres</span>
+                <input value={form.slugTr} placeholder="Türkçe addan otomatik" onChange={(event) => set('slugTr', typingSlug(event.target.value))} onBlur={() => set('slugTr', slugifyAddress(form.slugTr))} />
+                <small>/tr/sektorler/{form.slugTr || slugifyAddress(form.i18n.tr.title) || '…'}</small>
+                {originalSlugTr && form.slugTr !== originalSlugTr && (
+                  <small className="cmsWarn">Yayındaki sektörün adresi değişirse eski bağlantılar çalışmaz.</small>
+                )}
+              </label>
+
+              <label className="cmsField">
+                <span>İngilizce ve Arapça adres</span>
                 <input value={form.sectorId} placeholder="otomatik oluşturulur" disabled={!isNew} onChange={(event) => set('sectorId', slugify(event.target.value))} />
-                <small>/tr/industries/{form.sectorId || '…'}{isNew ? '' : ' · Kayıtlı sektörün adresi değiştirilemez.'}</small>
+                <small>/en/industries/{form.sectorId || '…'} · /ar/industries/{form.sectorId || '…'}{isNew ? '' : ' · Kayıtlı sektörün bu adresi değiştirilemez.'}</small>
               </label>
             </div>
           </div>

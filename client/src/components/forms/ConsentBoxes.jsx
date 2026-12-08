@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { publicPath } from '../../i18n/publicPaths';
+
 /*
   KVKK text and optional consent boxes above a form's send button
   (KVKK set, section 2). All boxes start unticked and sending never depends
@@ -22,7 +24,7 @@ function TextLink({ href, children }) {
 export default function ConsentBoxes({ form, value, onChange }) {
   const { t, i18n } = useTranslation();
   const k = (key) => t(`consentBoxes.${key}`);
-  const base = `/${i18n.resolvedLanguage || 'tr'}/kvkk`;
+  const base = publicPath('/kvkk', i18n.resolvedLanguage || 'tr');
   const set = (key) => (event) => onChange({ ...value, [key]: event.target.checked });
 
   const box = (key, label) => (

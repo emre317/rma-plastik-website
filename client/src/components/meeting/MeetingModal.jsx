@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 
 import Arrow from '../i18n/Arrow';
+import { publicPath } from '../../i18n/publicPaths';
 import { useMeeting } from './MeetingContext';
 import { getMeetingAvailability, submitMeeting } from '../../services/api';
 import { visitAttribution } from '../../analytics/attribution';
@@ -513,7 +514,7 @@ export default function MeetingModal() {
                       <ShieldCheck aria-hidden="true" />
                       <span>
                         {m('privacy.before')}
-                        <a href={`/${lang}/kvkk`} target="_blank" rel="noopener noreferrer">{m('privacy.link')}</a>
+                        <a href={publicPath('/kvkk', lang)} target="_blank" rel="noopener noreferrer">{m('privacy.link')}</a>
                         {m('privacy.after')}
                       </span>
                     </p>

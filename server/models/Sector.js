@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 import { CONTENT_LANGUAGES } from '../config/languages.js';
+import { addressField } from '../services/addressSlug.js';
 
 /*
   Sector (Sektör, e.g. "Tekstil") managed in the admin panel: introduction in
@@ -52,6 +53,8 @@ const sectorSchema = new mongoose.Schema(
       lowercase: true,
       match: [/^[a-z0-9-]{2,60}$/, 'Adres yalnızca küçük harf, rakam ve tire içerebilir.'],
     },
+    // Turkish address on the site (/tr/sektorler/<slugTr>); empty: from the Turkish title
+    slugTr: addressField,
     order: { type: Number, default: 0 },
     published: { type: Boolean, default: true },
     icon: { type: String, enum: SECTOR_ICONS, default: 'layers' },

@@ -4,10 +4,10 @@
   without running JavaScript. Used by scripts/prerender.mjs at build time.
 */
 import { prerenderToNodeStream } from 'react-dom/static';
-import { StaticRouter } from 'react-router-dom';
 
 import i18n, { loadLanguage } from './i18n';
 import App from './App';
+import { PublicStaticRouter } from './routing/PublicRouter';
 import { modelPaths } from './data/productTables';
 import { postsForLanguage } from './data/posts';
 import INDUSTRIES from './data/industries';
@@ -16,6 +16,8 @@ import { SeoCollectorContext, renderHeadTags } from './seo/Seo';
 import { SITE_URL } from './seo/site';
 
 export { SITE_URL };
+export { toPublicPath } from './i18n/publicPaths';
+export { redirectRulesHtaccess } from './routing/redirectRules';
 
 /* Every indexable public path for a language, without the language prefix */
 export function getPublicPaths(lang) {
@@ -66,9 +68,9 @@ export async function render(url, lang) {
   // the browser then hydrates this markup instead of drawing it again
   const { prelude } = await prerenderToNodeStream(
     <SeoCollectorContext.Provider value={collector}>
-      <StaticRouter location={url}>
+      <PublicStaticRouter location={url}>
         <App />
-      </StaticRouter>
+      </PublicStaticRouter>
     </SeoCollectorContext.Provider>
   );
 

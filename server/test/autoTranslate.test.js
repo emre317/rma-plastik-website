@@ -69,6 +69,8 @@ test('the background run writes the translations, cut to the field limit', async
   assert.equal(post.i18n.en.title, '[en] Kimyasal tank');
   assert.equal(post.i18n.ar.title, '[ar] Kimyasal tank');
   assert.equal(post.i18n.en.seoTitle.length, 70);
+  // The English title gives the post its English address
+  assert.equal(post.slugEn, 'en-kimyasal-tank');
   const done = jobs.store.find((item) => String(item._id) === String(job._id));
   assert.equal(done.status, 'done');
   assert.equal(done.translated, 4);

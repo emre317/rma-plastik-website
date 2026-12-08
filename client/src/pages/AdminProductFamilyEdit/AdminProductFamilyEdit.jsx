@@ -8,6 +8,8 @@ import en from '../../i18n/locales/en';
 import ar from '../../i18n/locales/ar';
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
+import slugifyAddress, { typingSlug } from '../../utils/slugify';
+import { BUILT_IN_TR_SLUGS } from '../../i18n/routeSlugs';
 import { COLUMN_KEYS, WATER_USES } from '../../data/productTables.builtin';
 import useProductGroupOptions, { tableGroup } from '../../hooks/useProductGroupOptions';
 import {
@@ -57,6 +59,7 @@ const defaultFeaturesTitle = (family, code) =>
 
 const emptyFamily = {
   familyId: '',
+  slugTr: '',
   group: 'vertical',
   order: 100,
   published: true,
@@ -110,6 +113,7 @@ export default function AdminProductFamilyEdit() {
   usePageTitle(isNew ? 'Yeni ürün ailesi' : 'Ürün ailesini düzenle');
 
   const [form, setForm] = useState(emptyFamily);
+  const [originalSlugTr, setOriginalSlugTr] = useState('');
   const [lang, setLang] = useState('tr');
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
@@ -137,9 +141,13 @@ export default function AdminProductFamilyEdit() {
       try {
         const { data } = await call(getFamily, id);
         setNeedsPrefill(!LANGUAGES.some(({ code }) => data.i18n?.[code]?.features));
+        // The Turkish address the site already shows, until one is saved
+        const slugTr = data.slugTr || BUILT_IN_TR_SLUGS.families[data.familyId] || slugifyAddress(data.i18n?.tr?.title || '');
+        setOriginalSlugTr(slugTr);
         setForm({
           ...emptyFamily,
           ...data,
+          slugTr,
           images: Array.isArray(data.images) ? data.images : [],
           drawing: data.drawing || '',
           group: tableGroup(data),
@@ -293,6 +301,8 @@ export default function AdminProductFamilyEdit() {
     const payload = {
       ...form,
       familyId: form.familyId || slugify(form.i18n.en.title || form.i18n.tr.title),
+      // Empty: the server makes it from the Turkish title once
+      slugTr: slugifyAddress(form.slugTr),
     };
 
     const emptyCodes = form.rows.filter((row) => !row.code.trim()).length;
@@ -306,6 +316,8 @@ export default function AdminProductFamilyEdit() {
       } else {
         const { data } = await call(updateFamily, id, payload);
         set('familyId', data.familyId);
+        set('slugTr', data.slugTr || '');
+        setOriginalSlugTr(data.slugTr || '');
         setFeaturesPrefilled(false);
       }
 
@@ -462,9 +474,18 @@ export default function AdminProductFamilyEdit() {
               </label>
 
               <label className="cmsField">
-                <span>Kimlik (sayfadaki bağlantı)</span>
+                <span>Türkçe adres</span>
+                <input value={form.slugTr} placeholder="Türkçe başlıktan otomatik" onChange={(event) => set('slugTr', typingSlug(event.target.value))} onBlur={() => set('slugTr', slugifyAddress(form.slugTr))} />
+                <small>/tr/urun-tablolari/{form.slugTr || slugifyAddress(form.i18n.tr.title) || '…'}/model-kodu</small>
+                {originalSlugTr && form.slugTr !== originalSlugTr && (
+                  <small className="cmsWarn">Yayındaki tablonun adresi değişirse model sayfalarının eski bağlantıları çalışmaz.</small>
+                )}
+              </label>
+
+              <label className="cmsField">
+                <span>İngilizce ve Arapça adres (kimlik)</span>
                 <input value={form.familyId} placeholder="otomatik oluşturulur" onChange={(event) => set('familyId', slugify(event.target.value))} />
-                <small>/tr/product-tables#{form.familyId || '…'}</small>
+                <small>/en/product-tables/{form.familyId || '…'}/model-code · aynı adres /ar için de kullanılır</small>
               </label>
             </div>
 

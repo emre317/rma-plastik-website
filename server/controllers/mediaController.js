@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Post from '../models/Post.js';
 import Video from '../models/Video.js';
 import { markContentChanged } from '../models/SiteSettings.js';
+import { addressConflict, cleanAddress, freeAddress } from '../services/addressSlug.js';
 
 const LANGS = ['tr', 'en', 'ar'];
 const POST_FIELDS = { title: 160, category: 60, excerpt: 400, body: 60000, seoTitle: 70, seoDescription: 170 };
@@ -51,6 +52,7 @@ export async function publicPosts() {
 
   return posts.map((post) => ({
     slug: post.slug,
+    ...(post.slugEn ? { slugEn: post.slugEn } : {}),
     publishedAt: post.publishedAt,
     updatedAt: post.updatedAt,
     coverImage: post.coverImage || '',
@@ -85,6 +87,10 @@ function postPayload(body = {}) {
       : [],
     i18n: texts(body.i18n, POST_FIELDS),
   };
+
+  // English/Arabic address: kept when not sent (older screens)
+  const slugEn = cleanAddress(body.slugEn);
+  if (slugEn !== undefined) payload.slugEn = slugEn;
 
   if (payload.publishedAt && Number.isNaN(payload.publishedAt.getTime())) payload.publishedAt = null;
   if (payload.status === 'published' && !payload.publishedAt) payload.publishedAt = new Date();
@@ -142,6 +148,10 @@ export async function createPost(req, res) {
     if (!payload.i18n.tr.title) return fail(res, 400, 'Türkçe başlık zorunludur.');
     if (!payload.slug) return fail(res, 400, 'Sayfa adresi (slug) zorunludur.');
 
+    const conflict = await addressConflict(Post, ['slugEn'], payload.slugEn);
+    if (conflict) return fail(res, 409, conflict);
+    if (!payload.slugEn && payload.i18n.en.title) payload.slugEn = await freeAddress(Post, ['slugEn'], payload.i18n.en.title);
+
     const post = await Post.create(payload);
     await markContentChanged();
     return res.status(201).json({ success: true, data: post });
@@ -156,6 +166,12 @@ export async function updatePost(req, res) {
     const payload = postPayload(req.body);
     if (!payload.i18n.tr.title) return fail(res, 400, 'Türkçe başlık zorunludur.');
     if (!payload.slug) return fail(res, 400, 'Sayfa adresi (slug) zorunludur.');
+
+    const conflict = await addressConflict(Post, ['slugEn'], payload.slugEn, req.params.id);
+    if (conflict) return fail(res, 409, conflict);
+    if (payload.slugEn === '' && payload.i18n.en.title) {
+      payload.slugEn = await freeAddress(Post, ['slugEn'], payload.i18n.en.title, req.params.id);
+    }
 
     const post = await Post.findByIdAndUpdate(req.params.id, payload, { returnDocument: 'after', runValidators: true });
     if (!post) return fail(res, 404, 'Yazı bulunamadı.');

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import families, { familyText } from '../data/productTables';
 import useModelQuote from './useModelQuote';
-import { localizePath } from '../i18n/languages';
+import { publicPath } from '../i18n/publicPaths';
 
 /*
   Quote list as a link: "?list=<code>" holds the chosen models and quantities
@@ -58,7 +58,7 @@ export default function useQuoteShare() {
 
       if (!entries.length) return '';
 
-      const path = localizePath('/', i18n.resolvedLanguage);
+      const path = publicPath('/', i18n.resolvedLanguage);
       return `${window.location.origin}${path}?${SHARE_PARAM}=${toBase64Url(JSON.stringify(entries))}`;
     },
     [i18n.resolvedLanguage, refByName]

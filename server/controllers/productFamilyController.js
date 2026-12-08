@@ -11,6 +11,8 @@ import ProductFamily, {
 } from '../models/ProductFamily.js';
 import { CONTENT_LANGUAGES } from '../config/languages.js';
 import { markContentChanged } from '../models/SiteSettings.js';
+import { addressConflict, cleanAddress, freeAddress } from '../services/addressSlug.js';
+import { BUILT_IN_TR_SLUGS } from '../../client/src/i18n/routeSlugs.js';
 
 /*
   Product tables (Ürün tabloları) in the admin panel and in the public snapshot.
@@ -97,9 +99,12 @@ function familyPayload(body = {}) {
     .filter((row) => row.code);
 
   const water = body.waterTank || {};
+  const slugTr = cleanAddress(body.slugTr);
 
   return {
     familyId: str(body.familyId, 80).toLowerCase(),
+    // Not sent (older screens, imports): the saved address stays
+    ...(slugTr !== undefined ? { slugTr } : {}),
     group: /^[A-Za-z0-9-]{2,60}$/.test(str(body.group, 60)) ? str(body.group, 60) : '',
     order: Number.isFinite(Number(body.order)) ? Number(body.order) : 0,
     published: body.published === undefined ? true : Boolean(body.published),
@@ -146,6 +151,7 @@ function rowTexts(row) {
 export function toPublicFamily(doc) {
   return {
     id: doc.familyId,
+    ...(doc.slugTr ? { slugTr: doc.slugTr } : {}),
     group: doc.group,
     image: doc.image || null,
     ...(doc.images?.length ? { images: [...doc.images] } : {}),
@@ -209,6 +215,12 @@ export async function createFamily(req, res) {
     const payload = familyPayload(req.body);
     if (!payload.i18n.tr.title) return fail(res, 400, 'Türkçe başlık zorunludur.');
 
+    const conflict = await addressConflict(ProductFamily, ['slugTr', 'familyId'], payload.slugTr);
+    if (conflict) return fail(res, 409, conflict);
+    if (!payload.slugTr) {
+      payload.slugTr = await freeAddress(ProductFamily, ['slugTr', 'familyId'], BUILT_IN_TR_SLUGS.families[payload.familyId] || payload.i18n.tr.title);
+    }
+
     const family = await ProductFamily.create(payload);
     await markContentChanged();
     return res.status(201).json({ success: true, data: family });
@@ -223,6 +235,18 @@ export async function updateFamily(req, res) {
 
     const payload = familyPayload(req.body);
     if (!payload.i18n.tr.title) return fail(res, 400, 'Türkçe başlık zorunludur.');
+
+    const conflict = await addressConflict(ProductFamily, ['slugTr', 'familyId'], payload.slugTr, req.params.id);
+    if (conflict) return fail(res, 409, conflict);
+    if (payload.slugTr === '') {
+      const current = await ProductFamily.findById(req.params.id);
+      payload.slugTr = await freeAddress(
+        ProductFamily,
+        ['slugTr', 'familyId'],
+        BUILT_IN_TR_SLUGS.families[current?.familyId] || payload.i18n.tr.title,
+        req.params.id
+      );
+    }
 
     const family = await ProductFamily.findByIdAndUpdate(req.params.id, payload, {
       returnDocument: 'after',
@@ -254,16 +278,18 @@ export async function deleteFamily(req, res) {
   Loaded from the site project only when needed, so the API starts without it.
 */
 export async function builtInFamilyDocs() {
-  const [{ default: builtInFamilies }, { default: tr }, { default: en }, { default: ar }] = await Promise.all([
+  const [{ default: builtInFamilies }, { default: tr }, { default: en }, { default: ar }, { BUILT_IN_TR_SLUGS }] = await Promise.all([
     import('../../client/src/data/productTables.builtin.js'),
     import('../../client/src/i18n/locales/tr.js'),
     import('../../client/src/i18n/locales/en.js'),
     import('../../client/src/i18n/locales/ar.js'),
+    import('../../client/src/i18n/routeSlugs.js'),
   ]);
   const locales = { tr, en, ar };
 
   return builtInFamilies.map((family, index) => ({
     familyId: family.id,
+    slugTr: BUILT_IN_TR_SLUGS.families[family.id] || '',
     group: family.group,
     order: (index + 1) * 10,
     published: true,

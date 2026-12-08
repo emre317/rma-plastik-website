@@ -33,6 +33,8 @@ const portfolio = source.map((group) => {
 
   return {
     id: group.id,
+    // Turkish anchor of the group on /tr/urunler (i18n/publicPaths.js)
+    slugTr: group.slugTr || '',
     image: group.image || '',
     hue: Number.isFinite(group.hue) ? group.hue : 210,
     quoteOnly: Boolean(group.quoteOnly) && !custom,

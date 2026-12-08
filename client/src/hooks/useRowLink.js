@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import useLanguage from './useLanguage';
-import { localizePath } from '../i18n/languages';
+import { publicPath } from '../i18n/publicPaths';
 
 /*
   Makes a whole table row open a page, while the row keeps a real link (the
@@ -16,7 +16,7 @@ export default function useRowLink() {
   const { code } = useLanguage();
 
   return useCallback((path) => {
-    const url = localizePath(path, code);
+    const url = publicPath(path, code);
     const ownTarget = (event) => event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label, [role="button"]');
 
     return {

@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from '../i18n/languages';
+import { toPublicPath } from '../i18n/publicPaths';
 import {
   OG_IMAGE,
   OG_LOCALES,
@@ -45,7 +46,8 @@ export function buildHead({
 }) {
   const rest = pathWithoutLanguage(pathname).replace(/\/+$/, '');
   const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} | ${tagline}`;
-  const canonical = absoluteUrl(`/${lang}${rest}`);
+  // Each language's own address (/tr/iletisim, /en/contact): i18n/routeSlugs.js
+  const canonical = absoluteUrl(toPublicPath(`/${lang}${rest}`));
 
   // `languages`: only the languages this page exists in (e.g. a post written in Turkish only)
   const codes = (languages || SUPPORTED_LANGUAGES.map(({ code }) => code)).filter(Boolean);
@@ -54,9 +56,9 @@ export function buildHead({
   const alternates = [
     ...codes.map((code) => ({
       hreflang: code,
-      href: absoluteUrl(`/${code}${rest}`),
+      href: absoluteUrl(toPublicPath(`/${code}${rest}`)),
     })),
-    { hreflang: 'x-default', href: absoluteUrl(`/${defaultCode}${rest}`) },
+    { hreflang: 'x-default', href: absoluteUrl(toPublicPath(`/${defaultCode}${rest}`)) },
   ];
 
   const meta = [
@@ -80,7 +82,7 @@ export function buildHead({
   const breadcrumbLd = breadcrumbs?.length
     ? [breadcrumbSchema([
         { name: homeLabel || SITE_NAME, path: `/${lang}` },
-        ...breadcrumbs.map((item) => ({ ...item, path: `/${lang}${item.path}` })),
+        ...breadcrumbs.map((item) => ({ ...item, path: toPublicPath(`/${lang}${item.path}`) })),
       ])]
     : [];
 

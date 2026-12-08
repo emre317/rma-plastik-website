@@ -33,6 +33,11 @@ DirectorySlash Off
   # --- The home page lives at /tr (docs/analytics-seo-setup.md) ---
   RewriteRule ^$ https://%{HTTP_HOST}/tr [L,R=301]
 
+  # --- Earlier addresses -> current ones (/tr/contact -> /tr/iletisim,
+  #     /en/kvkk -> /en/privacy-policy …): written by the build from
+  #     client/src/routing/redirectRules.js. Keep the marker line below. ---
+  # @address-redirects
+
   # --- Not handled here: the API (Node.js app), uploads, SSL validation ---
   RewriteRule ^(api|uploads|\.well-known)(/|$) - [L]
 
@@ -54,7 +59,7 @@ DirectorySlash Off
   RewriteRule ^ https://%{HTTP_HOST}/tr [L,R=301]
 
   # --- Pages the app draws itself (not prerendered) and the admin panel: the app shell ---
-  RewriteCond %{REQUEST_URI} ^/(admin(/.*)?|(tr|en|ar)/(compare|products/[^/]+|product-tables/[^/]+/[^/]+/datasheet))/?$
+  RewriteCond %{REQUEST_URI} ^/(admin(/.*)?|(en|ar)/(compare|products/[^/]+|product-tables/[^/]+/[^/]+/datasheet)|tr/(karsilastir|urunler/[^/]+|urun-tablolari/[^/]+/[^/]+/teknik-foy))/?$
   RewriteRule ^ /index.html [L]
 
   # --- Any other address without a file extension that does not exist (old or

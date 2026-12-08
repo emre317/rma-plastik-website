@@ -3,6 +3,7 @@ import { Check, Package } from 'lucide-react';
 
 import BrandLogo from '../../components/BrandLogo';
 import { SITE_URL } from '../../seo/site';
+import { toPublicPath } from '../../i18n/publicPaths';
 import company from '../../data/company';
 import formatNumber from '../../utils/formatNumber';
 import { familyText, modelPath } from '../../data/productTables';
@@ -62,7 +63,7 @@ const DatasheetDocument = forwardRef(function DatasheetDocument({ family, row, l
   );
   const sideFeatures = wideFeatures ? null : features;
   const capacity = typeof row.volume === 'number' ? `${num(row.volume)} L` : '';
-  const pagePath = `/${lang}${modelPath(family, row)}`;
+  const pagePath = toPublicPath(`/${lang}${modelPath(family, row)}`);
   const pageUrl = `${SITE_URL}${pagePath}`;
   const issued = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : lang, { dateStyle: 'long' }).format(new Date());
   const address = [company.address.street, company.address.district, company.address.country].join(', ');

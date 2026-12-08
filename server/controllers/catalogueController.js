@@ -6,6 +6,8 @@ import ProductFamily from '../models/ProductFamily.js';
 import { featureLines } from './productFamilyController.js';
 import { CONTENT_LANGUAGES } from '../config/languages.js';
 import { markContentChanged } from '../models/SiteSettings.js';
+import { addressConflict, cleanAddress, freeAddress } from '../services/addressSlug.js';
+import { BUILT_IN_TR_SLUGS } from '../../client/src/i18n/routeSlugs.js';
 
 /*
   Product groups (Ürün Grupları) and sectors (Sektörler) in the admin panel
@@ -51,9 +53,16 @@ function handleError(res, error, label) {
 
 /* ---------- Payloads ---------- */
 
+// Turkish address: kept when not sent (older screens)
+const addressPart = (body) => {
+  const slugTr = cleanAddress(body.slugTr);
+  return slugTr !== undefined ? { slugTr } : {};
+};
+
 function groupPayload(body = {}) {
   return {
     groupId: str(body.groupId, 60),
+    ...addressPart(body),
     order: num(body.order, 0),
     published: body.published === undefined ? true : Boolean(body.published),
     image: cleanImage(body.image),
@@ -109,6 +118,7 @@ function sectorPayload(body = {}) {
 
   return {
     sectorId: str(body.sectorId, 60).toLowerCase(),
+    ...addressPart(body),
     order: num(body.order, 0),
     published: body.published === undefined ? true : Boolean(body.published),
     icon: SECTOR_ICONS.includes(body.icon) ? body.icon : 'layers',
@@ -131,6 +141,7 @@ export async function publicProductGroups() {
 
   return groups.map((group) => ({
     id: group.groupId,
+    ...(group.slugTr ? { slugTr: group.slugTr } : {}),
     image: group.image || '',
     hue: group.hue,
     quoteOnly: group.quoteOnly,
@@ -146,6 +157,7 @@ export async function publicSectors() {
 
   return sectors.map((sector) => ({
     id: sector.sectorId,
+    ...(sector.slugTr ? { slugTr: sector.slugTr } : {}),
     icon: sector.icon,
     hue: sector.hue,
     stored: sector.stored,
@@ -169,23 +181,25 @@ async function builtIn() {
     import('../../client/src/i18n/locales/en.js'),
     import('../../client/src/i18n/locales/ar.js'),
   ]);
+  const { BUILT_IN_TR_SLUGS } = await import('../../client/src/i18n/routeSlugs.js');
 
-  return { groups, sectors, locales: { tr, en, ar } };
+  return { groups, sectors, locales: { tr, en, ar }, trSlugs: BUILT_IN_TR_SLUGS };
 }
 
 export async function builtInGroupDocs() {
-  const { groups, locales } = await builtIn();
+  const { groups, locales, trSlugs } = await builtIn();
 
   return groups.map((group, index) => groupPayload({
     ...group,
     groupId: group.id,
+    slugTr: trSlugs.groups[group.id] || '',
     order: (index + 1) * 10,
     i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, locales[lang].productExplorer?.items?.[group.id] || {}])),
   }));
 }
 
 export async function builtInSectorDocs() {
-  const { sectors, locales } = await builtIn();
+  const { sectors, locales, trSlugs } = await builtIn();
 
   return sectors.map((sector, index) => {
     const item = (lang) => locales[lang].industries?.items?.[index] || {};
@@ -193,6 +207,7 @@ export async function builtInSectorDocs() {
     return sectorPayload({
       ...sector,
       sectorId: sector.id,
+      slugTr: trSlugs.sectors[sector.id] || '',
       order: (index + 1) * 10,
       i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { title: item(lang).title, description: item(lang).description }])),
       products: sector.products.map((product, i) => ({
@@ -219,6 +234,10 @@ export async function createGroup(req, res) {
     const data = groupPayload(req.body);
     if (!data.i18n.tr.label) return fail(res, 400, 'Türkçe grup adı zorunludur.');
 
+    const conflict = await addressConflict(ProductGroup, ['slugTr'], data.slugTr);
+    if (conflict) return fail(res, 409, conflict);
+    if (!data.slugTr) data.slugTr = await freeAddress(ProductGroup, ['slugTr'], BUILT_IN_TR_SLUGS.groups[data.groupId] || data.i18n.tr.label);
+
     const group = await ProductGroup.create(data);
     await markContentChanged();
     return res.status(201).json({ success: true, data: group });
@@ -235,6 +254,12 @@ export async function updateGroup(req, res) {
 
     const current = await ProductGroup.findById(req.params.id);
     if (!current) return fail(res, 404, 'Ürün grubu bulunamadı.');
+
+    const conflict = await addressConflict(ProductGroup, ['slugTr'], data.slugTr, current._id);
+    if (conflict) return fail(res, 409, conflict);
+    if (data.slugTr === '') {
+      data.slugTr = await freeAddress(ProductGroup, ['slugTr'], BUILT_IN_TR_SLUGS.groups[current.groupId] || data.i18n.tr.label, current._id);
+    }
 
     // The id is referenced by tables and sectors: it stays as created
     data.groupId = current.groupId;
@@ -321,6 +346,12 @@ export async function createSector(req, res) {
     const data = sectorPayload(req.body);
     if (!data.i18n.tr.title) return fail(res, 400, 'Türkçe sektör adı zorunludur.');
 
+    const conflict = await addressConflict(Sector, ['slugTr', 'sectorId'], data.slugTr);
+    if (conflict) return fail(res, 409, conflict);
+    if (!data.slugTr) {
+      data.slugTr = await freeAddress(Sector, ['slugTr', 'sectorId'], BUILT_IN_TR_SLUGS.sectors[data.sectorId] || data.i18n.tr.title);
+    }
+
     const sector = await Sector.create(data);
     await markContentChanged();
     return res.status(201).json({ success: true, data: sector });
@@ -334,6 +365,18 @@ export async function updateSector(req, res) {
     if (!validId(req.params.id)) return fail(res, 404, 'Sektör bulunamadı.');
     const data = sectorPayload(req.body);
     if (!data.i18n.tr.title) return fail(res, 400, 'Türkçe sektör adı zorunludur.');
+
+    const conflict = await addressConflict(Sector, ['slugTr', 'sectorId'], data.slugTr, req.params.id);
+    if (conflict) return fail(res, 409, conflict);
+    if (data.slugTr === '') {
+      const current = await Sector.findById(req.params.id);
+      data.slugTr = await freeAddress(
+        Sector,
+        ['slugTr', 'sectorId'],
+        BUILT_IN_TR_SLUGS.sectors[current?.sectorId] || data.i18n.tr.title,
+        req.params.id
+      );
+    }
 
     const sector = await Sector.findByIdAndUpdate(req.params.id, data, { returnDocument: 'after', runValidators: true });
     if (!sector) return fail(res, 404, 'Sektör bulunamadı.');

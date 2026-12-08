@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+import { addressField } from '../services/addressSlug.js';
+
 const textSchema = new mongoose.Schema(
   {
     title: { type: String, trim: true, default: '', maxlength: 160 },
@@ -24,6 +26,8 @@ const postSchema = new mongoose.Schema(
       match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
       maxlength: 120,
     },
+    // English and Arabic address (/en/blog/<slugEn>); `slug` is the Turkish one. Empty: from the English title
+    slugEn: addressField,
     status: { type: String, enum: ['draft', 'published'], default: 'draft' },
     publishedAt: { type: Date, default: null },
     coverImage: { type: String, trim: true, default: '', maxlength: 300 },

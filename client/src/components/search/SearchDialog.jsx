@@ -10,6 +10,7 @@ import Arrow from '../i18n/Arrow';
 import useLanguage from '../../hooks/useLanguage';
 import useModelQuote from '../../hooks/useModelQuote';
 import { localizePath } from '../../i18n/languages';
+import { publicPath } from '../../i18n/publicPaths';
 import { findModel } from '../../data/productTables';
 import { useQuote } from '../quote/QuoteContext';
 import { track } from '../../analytics/track';
@@ -355,21 +356,21 @@ export default function SearchDialog({ open, initialQuery = '', onClose }) {
                 <header className="srBlockHead"><h3>{s('quickAccess')}</h3></header>
                 <ul className="srTiles">
                   <li>
-                    <a href={localizePath('/tank-finder', lang)} onClick={(event) => goTo('/tank-finder', event)}>
+                    <a href={publicPath('/tank-finder', lang)} onClick={(event) => goTo('/tank-finder', event)}>
                       <span className="srTileIcon"><Wand2 aria-hidden="true" /></span>
                       <strong>{t('meta.titles.tankFinder')}</strong>
                       <small>{s('tiles.finder')}</small>
                     </a>
                   </li>
                   <li>
-                    <a href={localizePath('/product-tables', lang)} onClick={(event) => goTo('/product-tables', event)}>
+                    <a href={publicPath('/product-tables', lang)} onClick={(event) => goTo('/product-tables', event)}>
                       <span className="srTileIcon"><Table2 aria-hidden="true" /></span>
                       <strong>{t('meta.titles.productTables')}</strong>
                       <small>{s('tiles.tables')}</small>
                     </a>
                   </li>
                   <li>
-                    <a href={localizePath('/custom-molding/project', lang)} onClick={(event) => goTo('/custom-molding/project', event)}>
+                    <a href={publicPath('/custom-molding/project', lang)} onClick={(event) => goTo('/custom-molding/project', event)}>
                       <span className="srTileIcon"><ClipboardList aria-hidden="true" /></span>
                       <strong>{t('project.meta.title')}</strong>
                       <small>{s('tiles.project')}</small>
@@ -420,7 +421,7 @@ export default function SearchDialog({ open, initialQuery = '', onClose }) {
                           onMouseMove={() => { if (!isActive) setActive(index); }}
                         >
                           <a
-                            href={entry.href || localizePath(entry.url, lang)}
+                            href={entry.href || publicPath(entry.url, lang)}
                             className="srItemLink"
                             tabIndex={-1}
                             onClick={(event) => { event.preventDefault(); select(entry, index); }}
@@ -471,7 +472,7 @@ export default function SearchDialog({ open, initialQuery = '', onClose }) {
               <p>{s('noResultsText')}</p>
               <div className="srEmptyActions">
                 <a
-                  href={localizePath('/custom-molding/project', lang)}
+                  href={publicPath('/custom-molding/project', lang)}
                   className="button primary"
                   onClick={(event) => { remember(query); goTo('/custom-molding/project', event); }}
                 >

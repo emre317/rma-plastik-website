@@ -2,6 +2,9 @@
   Build step 3/3 (see package.json "build"):
   - writes dist/<lang>/<path>/index.html for every public page
   - writes dist/sitemap.xml (with hreflang alternates) and dist/robots.txt
+  - adds the redirects of the earlier addresses to dist/.htaccess
+  Pages are listed with the app's own (English) words and written under
+  their public address: /tr/contact -> dist/tr/iletisim (src/i18n/routeSlugs.js).
   dist/index.html stays the app shell (used for "/", admin and unknown URLs).
 */
 import fs from 'node:fs';
@@ -13,7 +16,7 @@ const dist = path.join(root, process.env.BUILD_OUT_DIR || 'dist');
 const ssrDir = path.join(root, 'dist-ssr');
 
 // file:// URL so the import also works with Windows paths (C:\...)
-const { render, getPublicPaths, languages, SITE_URL } = await import(
+const { render, getPublicPaths, languages, SITE_URL, toPublicPath, redirectRulesHtaccess } = await import(
   pathToFileURL(path.join(ssrDir, 'entry-server.js')).href
 );
 
@@ -36,7 +39,7 @@ for (const { code, dir } of languages) {
   for (const rest of pathsByLang[code]) {
     const url = `/${code}${rest}`;
     const result = await render(url, code);
-    const outDir = path.join(dist, url);
+    const outDir = path.join(dist, toPublicPath(url));
 
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, 'index.html'), pageHtml(result, code, dir));
@@ -67,9 +70,9 @@ const urls = allPaths
 
     const alternates =
       available
-        .map((alt) => `<xhtml:link rel="alternate" hreflang="${alt.code}" href="${SITE_URL}/${alt.code}${rest}"/>`)
+        .map((alt) => `<xhtml:link rel="alternate" hreflang="${alt.code}" href="${SITE_URL}${toPublicPath(`/${alt.code}${rest}`)}"/>`)
         .join('') +
-      `<xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}/${fallback}${rest}"/>`;
+      `<xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}${toPublicPath(`/${fallback}${rest}`)}"/>`;
 
     const depth = rest.split('/').length;
     const priority = rest === '' ? '1.0' : depth > 2 ? '0.7' : '0.8';
@@ -77,7 +80,7 @@ const urls = allPaths
 
     return available.map(
       ({ code }) =>
-        `<url><loc>${SITE_URL}/${code}${rest}</loc><lastmod>${today}</lastmod>${alternates}` +
+        `<url><loc>${SITE_URL}${toPublicPath(`/${code}${rest}`)}</loc><lastmod>${today}</lastmod>${alternates}` +
         `<changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`
     );
   })
@@ -92,6 +95,18 @@ fs.writeFileSync(
   path.join(dist, 'robots.txt'),
   `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`
 );
+
+/* .htaccess: permanent redirects of the earlier addresses (src/routing/redirectRules.js) */
+{
+  const file = path.join(dist, '.htaccess');
+  const marker = '  # @address-redirects';
+
+  if (fs.existsSync(file)) {
+    const htaccess = fs.readFileSync(file, 'utf8');
+    if (!htaccess.includes(marker)) throw new Error(`.htaccess has no "${marker.trim()}" line for the address redirects`);
+    fs.writeFileSync(file, htaccess.replace(marker, redirectRulesHtaccess()));
+  }
+}
 
 /* build.json: which release this is (the deployment checks the live copy against it) */
 fs.writeFileSync(

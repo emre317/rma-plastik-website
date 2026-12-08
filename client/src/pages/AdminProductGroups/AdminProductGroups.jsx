@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
+import slugifyAddress, { typingSlug } from '../../utils/slugify';
+import { BUILT_IN_TR_SLUGS } from '../../i18n/routeSlugs';
 import { tableGroup } from '../../hooks/useProductGroupOptions';
 import builtInGroups from '../../data/productGroups.builtin';
 import builtInFamilies from '../../data/productTables.builtin';
@@ -49,6 +51,7 @@ const emptyTexts = () => Object.fromEntries(LANGS.map(({ code }) => [code, { lab
 const empty = (order = 0) => ({
   _id: null,
   groupId: '',
+  slugTr: '',
   order,
   published: true,
   image: '',
@@ -112,6 +115,8 @@ export default function AdminProductGroups() {
         ? {
             _id: group._id,
             groupId: group.groupId,
+            // The Turkish anchor the site already shows, until one is saved
+            slugTr: group.slugTr || BUILT_IN_TR_SLUGS.groups[group.groupId] || slugifyAddress(group.i18n?.tr?.label || ''),
             order: group.order,
             published: group.published,
             image: group.image || '',
@@ -151,6 +156,8 @@ export default function AdminProductGroups() {
     const body = {
       ...form,
       groupId: form.groupId || slugify(form.i18n.tr.label),
+      // Empty: the server makes it from the Turkish name once
+      slugTr: slugifyAddress(form.slugTr),
       quoteOnly: form.kind === 'quote',
       page: form.kind === 'quote' ? 'tables' : form.kind,
     };
@@ -336,7 +343,18 @@ export default function AdminProductGroups() {
                   disabled={Boolean(form._id)}
                   onChange={(event) => setForm({ ...form, groupId: slugify(event.target.value) })}
                 />
-                <small>{form._id ? 'Tablolar ve sektörler bu kimliğe bağlı olduğu için değiştirilemez.' : 'Boş bırakırsanız grup adından oluşturulur.'}</small>
+                <small>{form._id ? 'Tablolar ve sektörler bu kimliğe bağlı olduğu için değiştirilemez.' : 'Boş bırakırsanız grup adından oluşturulur.'} İngilizce ve Arapça sayfada bağlantı: /en/products#{form.groupId || '…'}</small>
+              </label>
+
+              <label className="cmsField">
+                <span>Türkçe bağlantı</span>
+                <input
+                  value={form.slugTr}
+                  placeholder="Türkçe addan otomatik"
+                  onChange={(event) => setForm({ ...form, slugTr: typingSlug(event.target.value) })}
+                  onBlur={() => setForm({ ...form, slugTr: slugifyAddress(form.slugTr) })}
+                />
+                <small>Ürünler sayfasında gruba giden bağlantı: /tr/urunler#{form.slugTr || slugifyAddress(form.i18n.tr.label) || '…'}</small>
               </label>
 
               <div className="cmsImage adProjectImage adGroupImage">
