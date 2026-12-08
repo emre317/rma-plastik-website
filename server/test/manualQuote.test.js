@@ -90,6 +90,33 @@ test('a past day, a chosen assignee, status and follow-up are kept', async () =>
   assert.match(data.notes[0].text, /Fabrika ziyareti/);
 });
 
+test('the site form questions are kept: tank contents, custom part, needs, address', async () => {
+  const response = await post({
+    ...phoneCall,
+    items: [{ name: 'Dikey Tanklar – RD 1000 HK', details: 'Dikey Tanklar · RD 1000 HK · Hacim (lt): 1.000', image: '/images/products/rd-1000.webp', quantity: 2 }],
+    storedProduct: 'Asit – Sülfürik asit %98',
+    density: '1,84 g/cm³',
+    temperature: 'Bilinmiyor',
+    customSpec: 'Ø600 kapak',
+    designInput: 'drawing',
+    needs: ['fittings', 'shipping', 'made-up', 'fittings'],
+    deliveryCity: 'Mersin',
+    deliveryAddress: 'Tarsus OSB',
+  });
+  assert.equal(response.status, 201);
+  const { data } = await response.json();
+  assert.equal(data.storedProduct, 'Asit – Sülfürik asit %98');
+  assert.equal(data.density, '1,84 g/cm³');
+  assert.equal(data.temperature, 'Bilinmiyor');
+  assert.equal(data.customSpec, 'Ø600 kapak');
+  assert.equal(data.designInput, 'drawing');
+  assert.deepEqual([...data.needs], ['fittings', 'shipping']);
+  assert.equal(data.deliveryAddress, 'Tarsus OSB');
+  // One model: its details and picture as on a site request
+  assert.equal(data.productDetails, 'Dikey Tanklar · RD 1000 HK · Hacim (lt): 1.000');
+  assert.equal(data.productImage, '/images/products/rd-1000.webp');
+});
+
 test('bad input is refused with a clear message', async () => {
   const cases = [
     [{ ...phoneCall, source: 'website' }, /nereden geldiğini/],

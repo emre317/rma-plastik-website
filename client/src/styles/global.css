@@ -41041,16 +41041,206 @@ html[lang="ar"] .pgBody small {
   text-align: center;
 }
 
-.adQnCustom {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px auto;
-  align-items: end;
+.adQnHeadActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 10px;
-  margin-bottom: 4px;
 }
 
-.adQnCustom .cmsButton {
-  margin-bottom: 12px;
+.adQnHeadActions .cmsButton.active,
+.adminPage .adQnHeadActions .cmsButton.active:hover:not(:disabled) {
+  border-color: var(--ink-900);
+  background: var(--ink-900);
+  color: #ffffff;
+}
+
+.adLinkButton {
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--brand-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adLinkButton:hover {
+  text-decoration: underline;
+}
+
+.adLinkButton svg {
+  width: 14px;
+  height: 14px;
+}
+
+.adQnAddress {
+  min-height: 40px;
+}
+
+.adQnLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adQnLabelRow .adLinkButton {
+  font-size: 11.5px;
+}
+
+.adQuoteNew .adQuickDates .adChip svg {
+  width: 13px;
+  height: 13px;
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+}
+
+/* Catalogue picker (Katalogdan Seç) */
+.adQnPicker {
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--ink-150);
+  border-radius: 12px;
+  background: var(--ink-050);
+}
+
+.adQnPickerHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.adQnPickerHead .adQnInput input {
+  background: #ffffff;
+}
+
+.adQnPickerGroups {
+  margin: 12px 0;
+}
+
+.adQnResults {
+  max-height: 420px;
+  margin: 0;
+  padding: 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.adQnResult {
+  width: 100%;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--ink-150);
+  border-radius: 10px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.adQnResult:hover {
+  border-color: var(--ink-300);
+}
+
+.adQnResult.added {
+  border-color: var(--brand-primary);
+  box-shadow: inset 0 0 0 1px var(--brand-primary);
+}
+
+.adQnThumb {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ink-050);
+}
+
+.adQnThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.adQnThumb svg {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-400);
+}
+
+.adQnResultText {
+  min-width: 0;
+}
+
+.adQnResultText strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.adQnResultText small {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-500);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adQnAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-500);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adQnAdd svg {
+  width: 14px;
+  height: 14px;
+}
+
+.adQnResult.added .adQnAdd {
+  color: var(--brand-primary);
+}
+
+.adQnMore {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.adQnPickerEmpty {
+  margin: 8px 0;
+  color: var(--ink-500);
+  font-size: 13px;
+}
+
+.adQnPickerFoot {
+  margin-top: 12px;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--ink-150);
+  color: var(--ink-600);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .adQnSummary dl {
@@ -41119,11 +41309,16 @@ html[lang="ar"] .pgBody small {
     grid-column: 2 / 3;
   }
 
-  .adQnCustom {
-    grid-template-columns: minmax(0, 1fr) 80px;
+  .adQnPickerHead {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .adQnCustom .cmsButton {
-    grid-column: 1 / -1;
+  .adQnPickerHead .adHint {
+    display: none;
+  }
+
+  .adQnResults {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 360px;
   }
 }

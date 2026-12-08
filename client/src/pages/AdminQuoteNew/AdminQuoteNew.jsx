@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  AlertTriangle, ArrowLeft, Building2, Check, FileText, Minus, PackagePlus, Plus, Search, Trash2,
+  AlertTriangle, ArrowLeft, Building2, Check, FileText, LayoutGrid, Minus, Package, Plus, Search, Trash2, X,
 } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
@@ -10,7 +10,12 @@ import usePageTitle from '../../hooks/usePageTitle';
 import useModelQuote from '../../hooks/useModelQuote';
 import { createManualQuote, getQuoteAssignees, lookupQuoteCustomers } from '../../services/adminApi';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
-import families, { familyText } from '../../data/productTables';
+import portfolio from '../../data/productPortfolio';
+import { familyText } from '../../data/productTables';
+import { COUNTRY_CODES, countryNameTr, countryOptions } from '../../data/countries';
+import {
+  DESIGN_INPUTS, QUOTE_NEEDS, STORED_PRODUCTS, TANK_GROUPS, TR_PROVINCES, storedProduct,
+} from '../../data/quoteForm';
 import { MANUAL_QUOTE_SOURCES } from '../../data/quoteSources';
 import {
   LANGUAGE_LABELS, formatDate, quoteReference, statusLabel, statusTone, todayValue,
@@ -21,9 +26,11 @@ import Dropdown from '../../components/ui/Dropdown';
   Teklif Talepleri → Yeni Talep: a request sales took by phone, e-mail,
   WhatsApp, at a fair, a factory visit or from a dealer. Saved like a site
   request (server: createManualQuote), without e-mailing anyone; the e-mail
-  address is optional when there is a phone number. Catalogue models are
-  added the way the site's quote cart adds them, so the proforma recognises
-  them and attaches their drawings and datasheets.
+  address is optional when there is a phone number. The products are chosen
+  the way the site's quote form chooses them (group → model, the catalogue
+  picker, what is stored in the tank, custom part, needs), so the request
+  reads the same as one from the site and the proforma recognises the
+  models (drawings and datasheets are attached).
 */
 
 const STATUSES = ['new', 'reviewing', 'contacted'];
@@ -40,6 +47,19 @@ const normalize = (value) => String(value || '')
   .trim();
 
 const digits = (value) => String(value || '').replace(/\D/g, '');
+
+// Family id -> product group id (picked models carry "family|code" in `ref`)
+const FAMILY_GROUP = Object.fromEntries(portfolio.flatMap((group) => group.families.map((family) => [family, group.id])));
+const CUSTOM = 'Custom Requirement';
+const PAGE = 24;
+
+// Turkish country name (saved on earlier requests) -> code
+let countryCodes = null;
+function countryCode(name) {
+  if (!name) return '';
+  countryCodes ||= Object.fromEntries(COUNTRY_CODES.map((code) => [countryNameTr(code).toLocaleLowerCase('tr'), code]));
+  return countryCodes[String(name).trim().toLocaleLowerCase('tr')] || '';
+}
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function useDebounced(value, delay = 300) {
@@ -55,7 +75,8 @@ export default function AdminQuoteNew() {
   usePageTitle('Yeni Teklif Talebi');
   const call = useAdminApi();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+  const tr = i18n.getFixedT('tr');
   const quoteFor = useModelQuote();
   const me = getAdminUser()?.name || '';
 
@@ -66,17 +87,29 @@ export default function AdminQuoteNew() {
     name: '',
     phone: '',
     email: '',
-    country: 'Türkiye',
+    country: 'TR',
     language: 'tr',
-    application: '',
+    // Products, as on the site's quote form
+    group: '',
+    capacity: '',
+    quantity: '',
+    storedKey: '',
+    storedDetail: '',
+    density: '',
+    temperature: '',
+    customSpec: '',
+    designInput: '',
+    needs: [],
     deliveryCity: '',
+    deliveryAddress: '',
     message: '',
     assignee: me,
     status: 'reviewing',
     followUpAt: addDays(3),
   });
   const [items, setItems] = useState([]);
-  const [custom, setCustom] = useState({ name: '', quantity: 1 });
+  const [capacityOther, setCapacityOther] = useState(false);
+  const [addressOpen, setAddressOpen] = useState(false);
   const [assignees, setAssignees] = useState([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -89,10 +122,12 @@ export default function AdminQuoteNew() {
   const [openQuotes, setOpenQuotes] = useState([]);
   const suggestRef = useRef(null);
 
-  // Catalogue search
-  const [modelQuery, setModelQuery] = useState('');
-  const [modelOpen, setModelOpen] = useState(false);
-  const modelRef = useRef(null);
+  // Catalogue picker ("Katalogdan Seç"), as on the site
+  const [picker, setPicker] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [pickerGroup, setPickerGroup] = useState('all');
+  const [pickerLimit, setPickerLimit] = useState(PAGE);
+  const pickerRef = useRef(null);
 
   const update = (changes) => setForm((current) => ({ ...current, ...changes }));
 
@@ -135,7 +170,6 @@ export default function AdminQuoteNew() {
   useEffect(() => {
     const close = (event) => {
       if (suggestRef.current && !suggestRef.current.contains(event.target)) setSuggestOpen(false);
-      if (modelRef.current && !modelRef.current.contains(event.target)) setModelOpen(false);
     };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
@@ -149,52 +183,99 @@ export default function AdminQuoteNew() {
       name: customer.name || form.name,
       phone: customer.phone || form.phone,
       email: customer.email || form.email,
-      country: customer.country || form.country,
+      country: countryCode(customer.country) || form.country,
       language: customer.language || form.language,
     });
   }
 
-  // Every catalogue model, searchable by family title, code and volume
-  const models = useMemo(() => families.flatMap((family) => {
-    const title = familyText(family, 'title', 'tr', t);
-    return (family.rows || []).map((row) => ({
-      family,
-      row,
-      title,
-      text: normalize(`${title} ${row.code} ${typeof row.volume === 'number' ? row.volume : ''}`),
-    }));
-  }), [t]);
+  const groupTitle = (id) => tr(`productExplorer.items.${id}.title`);
+  const familyTitle = (family) => familyText(family, 'title', 'tr', tr);
+  const countries = useMemo(() => countryOptions('tr'), []);
 
-  const modelResults = useMemo(() => {
-    const words = normalize(modelQuery).split(' ').filter(Boolean);
-    if (!words.length) return [];
-    return models.filter((model) => words.every((word) => model.text.includes(word))).slice(0, 12);
-  }, [modelQuery, models]);
+  // Every catalogue model, by product group (as in the site's picker)
+  const catalogue = useMemo(() => portfolio.flatMap((group) => group.members.flatMap((family) => family.rows.map((row) => ({
+    group: group.id,
+    search: normalize(`${row.code} ${typeof row.volume === 'number' ? row.volume : ''}`).replace(/\s/g, ''),
+    family,
+    row,
+  })))), []);
+  const pickerGroups = portfolio.filter((group) => !group.custom && group.models > 0);
 
-  function addModel({ family, row }) {
+  const pickerResults = useMemo(() => {
+    const needle = normalize(pickerQuery.replace(/\s*l(itre)?$/i, '')).replace(/\s/g, '');
+    return catalogue.filter((entry) => (pickerGroup === 'all' || entry.group === pickerGroup) && (!needle || entry.search.includes(needle)));
+  }, [catalogue, pickerGroup, pickerQuery]);
+
+  useEffect(() => {
+    if (picker) pickerRef.current?.focus();
+  }, [picker]);
+
+  const toItem = (family, row, quantity = 1) => {
     const product = quoteFor(family, row);
-    setItems((current) => {
-      const existing = current.find((item) => item.name === product.name);
-      if (existing) return current.map((item) => (item === existing ? { ...item, quantity: item.quantity + 1 } : item));
-      return [...current, {
-        name: product.name,
-        details: product.summary.join(' · ').slice(0, 600),
-        image: product.image,
-        capacity: product.capacity,
-        quantity: 1,
-        catalogue: true,
-      }];
-    });
-    setModelQuery('');
-    setModelOpen(false);
+    return {
+      name: product.name,
+      ref: product.ref,
+      code: product.code,
+      details: product.summary.join(' · ').slice(0, 600),
+      image: product.image,
+      capacity: product.capacity,
+      quantity,
+    };
+  };
+  const inList = (name) => items.some((item) => item.name === name);
+
+  function toggleModel(family, row) {
+    const item = toItem(family, row);
+    setItems((current) => (current.some((entry) => entry.name === item.name)
+      ? current.filter((entry) => entry.name !== item.name)
+      : [...current, item]));
   }
 
-  function addCustom() {
-    const name = custom.name.trim();
-    if (!name) return;
-    setItems((current) => [...current, { name: name.slice(0, 150), details: '', image: '', quantity: Math.max(1, Number(custom.quantity) || 1), catalogue: false }]);
-    setCustom({ name: '', quantity: 1 });
+  // Group of the form (or the list): which questions apply
+  const chosenGroup = form.group === CUSTOM ? 'custom' : form.group;
+  const groups = items.length
+    ? [...new Set(items.map((item) => FAMILY_GROUP[String(item.ref || '').split('|')[0]]).filter(Boolean))]
+    : chosenGroup ? [chosenGroup] : [];
+  const showTank = !groups.length || groups.some((id) => TANK_GROUPS.includes(id));
+  const showCustom = groups.includes('custom');
+  const stored = storedProduct(form.storedKey);
+  const showProperties = showTank && stored && stored.properties !== 'hidden';
+
+  // Models of the chosen group: picking one puts it on the list
+  const groupModels = !items.length && chosenGroup && chosenGroup !== 'custom'
+    ? catalogue.filter((entry) => entry.group === chosenGroup)
+    : [];
+  const modelPicker = groupModels.length > 0 && !capacityOther;
+
+  function chooseModel(value) {
+    if (value === '__other') {
+      setCapacityOther(true);
+      return;
+    }
+    const entry = groupModels.find(({ family, row }) => `${family.id}|${row.code}` === value);
+    if (!entry) return;
+    setItems([toItem(entry.family, entry.row, Math.max(1, Number(form.quantity) || 1))]);
+    update({ capacity: '', quantity: '' });
   }
+
+  function chooseGroup(value) {
+    setCapacityOther(false);
+    update({ group: value, capacity: '', quantity: '' });
+  }
+
+  function chooseCountry(code) {
+    setForm((current) => ({
+      ...current,
+      country: code,
+      // A province picked for Türkiye does not fit another country
+      deliveryCity: current.country === 'TR' && code !== 'TR' && TR_PROVINCES.includes(current.deliveryCity) ? '' : current.deliveryCity,
+    }));
+  }
+
+  const toggleNeed = (key) => setForm((current) => ({
+    ...current,
+    needs: current.needs.includes(key) ? current.needs.filter((item) => item !== key) : [...current.needs, key],
+  }));
 
   const setQuantity = (index, quantity) => setItems((current) => current.map((item, i) => (i === index ? { ...item, quantity: Math.min(99999, Math.max(1, Math.round(Number(quantity) || 1))) } : item)));
   const removeItem = (index) => setItems((current) => current.filter((_, i) => i !== index));
@@ -210,6 +291,8 @@ export default function AdminQuoteNew() {
     phone: form.phone.trim() && digits(form.phone).length < 7 ? 'Telefon numarası eksik görünüyor.' : '',
     email: form.email.trim() && !EMAIL_PATTERN.test(form.email.trim()) ? 'E-posta adresi geçersiz.' : '',
     receivedAt: form.receivedAt > todayValue() ? 'Talep tarihi ileri bir gün olamaz.' : '',
+    products: !items.length && !form.group ? 'Ürün grubunu seçin veya katalogdan model ekleyin.' : '',
+    storedDetail: showTank && stored?.detailRequired && !form.storedDetail.trim() ? 'Depolanacak ürünün adını yazın.' : '',
   };
   const firstProblem = Object.values(problems).find(Boolean);
   const show = (key) => touched && problems[key];
@@ -223,15 +306,47 @@ export default function AdminQuoteNew() {
     setError('');
 
     try {
+      // The same fields the site's quote form sends
+      const single = items.length === 1 ? items[0] : null;
+      const productFields = items.length
+        ? {
+            product: single ? single.name : `${items.length} ürün: ${items.map((item) => item.code || item.name).join(', ')}`.slice(0, 150),
+            capacity: single?.capacity || '',
+            productDetails: single?.details || '',
+            productImage: single?.image || '',
+            items: items.map(({ name, details, image, quantity }) => ({ name, details, image, quantity })),
+          }
+        : {
+            product: form.group === CUSTOM ? CUSTOM : groupTitle(form.group),
+            capacity: form.capacity.trim(),
+            quantity: form.quantity,
+            items: [],
+          };
+
       const response = await call(createManualQuote, {
-        ...form,
+        source: form.source,
+        receivedAt: form.receivedAt,
         company: form.company.trim(),
         name: form.name.trim(),
         phone: form.phone.trim(),
         email: form.email.trim(),
-        items: items.map(({ name, details, image, quantity }) => ({ name, details, image, quantity })),
-        product: items.length === 1 ? items[0].name : items.length ? `${items.length} ürün: ${items.map((item) => item.name).join(', ')}`.slice(0, 150) : '',
-        capacity: items.length === 1 ? items[0].capacity || '' : '',
+        country: form.country ? countryNameTr(form.country) : '',
+        language: form.language,
+        ...productFields,
+        storedProduct: showTank && stored
+          ? [tr(`contact.stored.${form.storedKey}`), stored.detail ? form.storedDetail.trim() : ''].filter(Boolean).join(' – ').slice(0, 200)
+          : '',
+        density: showProperties ? form.density.trim() : '',
+        temperature: showProperties ? form.temperature.trim() : '',
+        customSpec: showCustom ? form.customSpec.trim() : '',
+        designInput: showCustom ? form.designInput : '',
+        needs: form.needs,
+        deliveryCity: form.deliveryCity.trim(),
+        deliveryAddress: form.deliveryAddress.trim(),
+        message: form.message,
+        assignee: form.assignee,
+        status: form.status,
+        followUpAt: form.followUpAt,
       });
       notifyQuotesChanged();
       const id = response.data._id;
@@ -347,10 +462,18 @@ export default function AdminQuoteNew() {
                 <input type="email" dir="ltr" value={form.email} maxLength={254} aria-invalid={Boolean(show('email') || show('contact'))} onChange={(event) => update({ email: event.target.value })} placeholder="ornek@firma.com" />
                 {show('email') && <small className="adQnError">{problems.email}</small>}
               </label>
-              <label className="cmsField">
+              <div className="cmsField">
                 <span>Ülke</span>
-                <input value={form.country} maxLength={80} onChange={(event) => update({ country: event.target.value })} />
-              </label>
+                <Dropdown
+                  value={form.country}
+                  onChange={chooseCountry}
+                  options={countries.map((item) => ({ value: item.code, label: item.name }))}
+                  placeholder="Ülke seçin"
+                  label="Ülke"
+                  searchable
+                  searchPlaceholder="Ülke ara…"
+                />
+              </div>
             </div>
             {show('contact') ? (
               <small className="adQnError">{problems.contact}</small>
@@ -387,55 +510,96 @@ export default function AdminQuoteNew() {
             )}
           </div>
 
-          {/* 3. Products */}
-          <div className="adCard">
+          {/* 3. Products: as on the site's quote form */}
+          <div className={`adCard ${show('products') ? 'adQnInvalid' : ''}`}>
             <div className="adCardHead">
               <h2><span className="adQnStep">3</span>Ürünler</h2>
-              <span className="adHint">{items.length ? `${items.length} kalem · ${pieces} adet` : 'Katalogdan seçin veya özel ürün ekleyin'}</span>
-            </div>
-
-            <div className="cmsField adQnSuggest" ref={modelRef}>
-              <label htmlFor="qn-model">Katalogdan model ekle</label>
-              <div className="adQnInput">
-                <Search aria-hidden="true" />
-                <input
-                  id="qn-model"
-                  value={modelQuery}
-                  autoComplete="off"
-                  placeholder="ör. RD 5000, dikey 1000, silo 15000"
-                  onFocus={() => setModelOpen(true)}
-                  onChange={(event) => { setModelQuery(event.target.value); setModelOpen(true); }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      if (modelResults[0]) addModel(modelResults[0]);
-                    }
-                  }}
-                />
+              <div className="adQnHeadActions">
+                {items.length > 0 && <span className="adHint">{items.length} model · {pieces} adet</span>}
+                {items.length > 0 && (
+                  <button type="button" className="adLinkButton" onClick={() => { setItems([]); setCapacityOther(false); }}>Listeyi temizle</button>
+                )}
+                <button type="button" className={`cmsButton ${picker ? 'active' : ''}`} onClick={() => setPicker((open) => !open)} aria-expanded={picker}>
+                  <LayoutGrid aria-hidden="true" />
+                  Katalogdan Seç
+                </button>
               </div>
-              {modelOpen && modelQuery.trim() && (
-                <ul className="adQnMenu" role="listbox" aria-label="Katalog modelleri">
-                  {modelResults.length ? modelResults.map((model) => (
-                    <li key={`${model.family.id}|${model.row.code}`}>
-                      <button type="button" role="option" aria-selected="false" onClick={() => addModel(model)}>
-                        <strong>{model.row.code}</strong>
-                        <small>{model.title}{typeof model.row.volume === 'number' ? ` · ${new Intl.NumberFormat('tr-TR').format(model.row.volume)} L` : ''}</small>
-                      </button>
-                    </li>
-                  )) : <li className="adQnMenuEmpty">Eşleşen model yok. Katalog dışı bir iş ise aşağıdan özel ürün ekleyin.</li>}
-                </ul>
-              )}
             </div>
 
+            {/* Catalogue picker: search, group chips, click to add or remove */}
+            {picker && (
+              <div className="adQnPicker" role="region" aria-label="Katalogdan seç">
+                <div className="adQnPickerHead">
+                  <div className="adQnInput">
+                    <Search aria-hidden="true" />
+                    <input
+                      ref={pickerRef}
+                      type="search"
+                      value={pickerQuery}
+                      placeholder="Model kodu veya hacim ara (ör. RD 5000, 1000)"
+                      aria-label="Model ara"
+                      onChange={(event) => { setPickerQuery(event.target.value); setPickerLimit(PAGE); }}
+                    />
+                  </div>
+                  <span className="adHint">{pickerResults.length} model</span>
+                  <button type="button" className="adIconButton" onClick={() => setPicker(false)} aria-label="Kataloğu kapat"><X aria-hidden="true" /></button>
+                </div>
+                <div className="adQuickDates adQnPickerGroups" role="group" aria-label="Ürün grupları">
+                  {[{ id: 'all' }, ...pickerGroups].map((group) => (
+                    <button
+                      key={group.id}
+                      type="button"
+                      className={`adChip ${pickerGroup === group.id ? 'active' : ''}`}
+                      aria-pressed={pickerGroup === group.id}
+                      onClick={() => { setPickerGroup(group.id); setPickerLimit(PAGE); }}
+                    >
+                      {group.id === 'all' ? 'Tümü' : tr(`productExplorer.items.${group.id}.label`)}
+                    </button>
+                  ))}
+                </div>
+                {pickerResults.length === 0 ? (
+                  <p className="adQnPickerEmpty">Eşleşen model yok.</p>
+                ) : (
+                  <ul className="adQnResults">
+                    {pickerResults.slice(0, pickerLimit).map(({ family, row }) => {
+                      const model = quoteFor(family, row);
+                      const added = inList(model.name);
+                      return (
+                        <li key={model.ref}>
+                          <button type="button" className={`adQnResult ${added ? 'added' : ''}`} onClick={() => toggleModel(family, row)} aria-pressed={added}>
+                            <span className="adQnThumb">{model.image ? <img src={model.image} alt="" loading="lazy" decoding="async" /> : <Package aria-hidden="true" />}</span>
+                            <span className="adQnResultText">
+                              <strong>{model.code}</strong>
+                              <small>{[familyTitle(family), model.capacity].filter(Boolean).join(' · ')}</small>
+                            </span>
+                            <span className="adQnAdd">{added ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}{added ? 'Eklendi' : 'Ekle'}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {pickerResults.length > pickerLimit && (
+                  <button type="button" className="cmsButton adQnMore" onClick={() => setPickerLimit((value) => value + PAGE)}>
+                    {pickerResults.length - pickerLimit} model daha göster
+                  </button>
+                )}
+                <div className="adQnPickerFoot">
+                  <span>{items.length ? `${items.length} model · ${pieces} adet seçildi` : 'Henüz model seçilmedi'}</span>
+                  <button type="button" className="cmsButton cmsButtonPrimary" onClick={() => setPicker(false)}><Check aria-hidden="true" />Tamam</button>
+                </div>
+              </div>
+            )}
+
+            {/* The list: models with quantities */}
             {items.length > 0 && (
               <ul className="adQnItems">
                 {items.map((item, index) => (
-                  // eslint-disable-next-line react/no-array-index-key
-                  <li key={index}>
-                    {item.image ? <img src={item.image} alt="" loading="lazy" /> : <span className="adQnItemIcon" aria-hidden="true"><PackagePlus /></span>}
+                  <li key={item.name}>
+                    {item.image ? <img src={item.image} alt="" loading="lazy" /> : <span className="adQnItemIcon" aria-hidden="true"><Package /></span>}
                     <div>
                       <strong>{item.name}</strong>
-                      <small>{item.catalogue ? item.details.split(' · ').slice(2, 5).join(' · ') || 'Katalog modeli' : 'Özel ürün'}</small>
+                      <small>{item.details.split(' · ').slice(2, 5).join(' · ') || item.capacity}</small>
                     </div>
                     <div className="adQnQty" role="group" aria-label={`${item.name} adedi`}>
                       <button type="button" className="adIconButton" onClick={() => setQuantity(index, item.quantity - 1)} disabled={item.quantity <= 1} aria-label="Azalt"><Minus aria-hidden="true" /></button>
@@ -448,36 +612,164 @@ export default function AdminQuoteNew() {
               </ul>
             )}
 
-            <div className="adQnCustom">
-              <label className="cmsField">
-                <span>Özel ürün (katalog dışı)</span>
-                <input
-                  value={custom.name}
-                  maxLength={150}
-                  placeholder="ör. 3 m³ yatay tank, özel kalıp, yedek kapak"
-                  onChange={(event) => setCustom((current) => ({ ...current, name: event.target.value }))}
-                  onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addCustom(); } }}
-                />
-              </label>
-              <label className="cmsField adQnCustomQty">
-                <span>Adet</span>
-                <input type="number" min="1" max="99999" value={custom.quantity} onChange={(event) => setCustom((current) => ({ ...current, quantity: event.target.value }))} />
-              </label>
-              <button type="button" className="cmsButton" onClick={addCustom} disabled={!custom.name.trim()}>
-                <Plus aria-hidden="true" />
-                Ekle
-              </button>
+            {/* Without a list: group, then model (or capacity) and quantity */}
+            {!items.length && (
+              <div className="adOfferRow">
+                <div className={`cmsField ${modelPicker || showCustom ? '' : 'adOfferWide'}`}>
+                  <span>Ürün grubu</span>
+                  <Dropdown
+                    value={form.group}
+                    onChange={chooseGroup}
+                    options={[
+                      { value: '', label: 'Seçiniz…' },
+                      ...portfolio.map((group) => ({ value: group.id, label: groupTitle(group.id) })),
+                      { value: CUSTOM, label: tr('contact.customRequirement') },
+                    ]}
+                    placeholder="Seçiniz…"
+                    label="Ürün grubu"
+                  />
+                </div>
+                {!showCustom && (modelPicker ? (
+                  <div className="cmsField adOfferWide">
+                    <span>Model / Kapasite</span>
+                    <Dropdown
+                      value=""
+                      onChange={chooseModel}
+                      options={[
+                        ...groupModels.map(({ family, row }) => ({
+                          value: `${family.id}|${row.code}`,
+                          label: [row.code, typeof row.volume === 'number' ? `${new Intl.NumberFormat('tr-TR').format(row.volume)} L` : ''].filter(Boolean).join(' · '),
+                        })),
+                        { value: '__other', label: 'Listede yok – kapasiteyi yazacağım' },
+                      ]}
+                      placeholder="Model seçin"
+                      label="Model / Kapasite"
+                      searchable={groupModels.length > 8}
+                      searchPlaceholder="Model veya hacim ara…"
+                    />
+                  </div>
+                ) : form.group && (
+                  <label className="cmsField">
+                    <span>Kapasite / Ürün kodu</span>
+                    <input value={form.capacity} maxLength={80} onChange={(event) => update({ capacity: event.target.value })} placeholder="ör. 5000" />
+                  </label>
+                ))}
+                {!modelPicker && form.group && (
+                  <label className="cmsField">
+                    <span>Adet</span>
+                    <input type="number" min="1" value={form.quantity} onChange={(event) => update({ quantity: event.target.value })} placeholder="ör. 10" />
+                  </label>
+                )}
+              </div>
+            )}
+            {show('products') && <small className="adQnError">{problems.products}</small>}
+
+            {/* Custom part: description and what the customer has */}
+            {showCustom && (
+              <>
+                <label className="cmsField">
+                  <span>Ürün tanımı / ölçüler</span>
+                  <input value={form.customSpec} maxLength={300} onChange={(event) => update({ customSpec: event.target.value })} placeholder="ör. 120 × 80 × 60 cm, yaklaşık 15 kg, siyah" />
+                </label>
+                <div className="cmsField">
+                  <span>Müşteride ne var?</span>
+                  <div className="adQuickDates" role="radiogroup" aria-label="Müşteride ne var?">
+                    {DESIGN_INPUTS.map((key) => (
+                      <button key={key} type="button" role="radio" aria-checked={form.designInput === key} className={`adChip ${form.designInput === key ? 'active' : ''}`} onClick={() => update({ designInput: form.designInput === key ? '' : key })}>
+                        {tr(`contact.design.${key}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Tank contents: picked from the site's list */}
+            {showTank && (
+              <div className="cmsField">
+                <span>Tankta depolanacak ürün</span>
+                <div className="adQuickDates" role="radiogroup" aria-label="Tankta depolanacak ürün">
+                  {STORED_PRODUCTS.map((item) => (
+                    <button key={item.key} type="button" role="radio" aria-checked={form.storedKey === item.key} className={`adChip ${form.storedKey === item.key ? 'active' : ''}`} onClick={() => update({ storedKey: form.storedKey === item.key ? '' : item.key })}>
+                      {tr(`contact.stored.${item.key}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {showTank && (stored?.detail || showProperties) && (
+              <div className="adOfferRow">
+                {stored?.detail && (
+                  <label className="cmsField">
+                    <span>Ürün adı / konsantrasyon{stored.detailRequired && <em> *</em>}</span>
+                    <input value={form.storedDetail} maxLength={160} aria-invalid={Boolean(show('storedDetail'))} onChange={(event) => update({ storedDetail: event.target.value })} placeholder={tr(`contact.placeholders.storedDetail.${form.storedKey}`)} />
+                    {show('storedDetail') && <small className="adQnError">{problems.storedDetail}</small>}
+                  </label>
+                )}
+                {showProperties && (
+                  <>
+                    <div className="cmsField">
+                      <span className="adQnLabelRow"><label htmlFor="qn-density">Özgül ağırlık / yoğunluk</label><button type="button" className="adLinkButton" onClick={() => update({ density: 'Bilinmiyor' })}>Bilinmiyor</button></span>
+                      <input id="qn-density" value={form.density} maxLength={80} onChange={(event) => update({ density: event.target.value })} placeholder="ör. 1,2 g/cm³" />
+                    </div>
+                    <div className="cmsField">
+                      <span className="adQnLabelRow"><label htmlFor="qn-temperature">Sıcaklık</label><button type="button" className="adLinkButton" onClick={() => update({ temperature: 'Bilinmiyor' })}>Bilinmiyor</button></span>
+                      <input id="qn-temperature" value={form.temperature} maxLength={160} onChange={(event) => update({ temperature: event.target.value })} placeholder="ör. 25 °C, tepkimede en fazla 60 °C" />
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Delivery: the 81 provinces for Türkiye, free text elsewhere */}
+            <div className="adOfferRow">
+              {form.country === 'TR' ? (
+                <div className="cmsField">
+                  <span>Teslimat şehri</span>
+                  <Dropdown
+                    value={form.deliveryCity}
+                    onChange={(deliveryCity) => update({ deliveryCity })}
+                    options={[
+                      { value: '', label: 'Belirtilmedi' },
+                      ...(form.deliveryCity && !TR_PROVINCES.includes(form.deliveryCity) ? [{ value: form.deliveryCity, label: form.deliveryCity }] : []),
+                      ...TR_PROVINCES.map((city) => ({ value: city, label: city })),
+                    ]}
+                    placeholder="İl seçin"
+                    label="Teslimat şehri"
+                    searchable
+                    searchPlaceholder="İl ara…"
+                  />
+                </div>
+              ) : (
+                <label className="cmsField">
+                  <span>Teslimat şehri</span>
+                  <input value={form.deliveryCity} maxLength={200} onChange={(event) => update({ deliveryCity: event.target.value })} />
+                </label>
+              )}
+              {addressOpen || form.deliveryAddress ? (
+                <label className="cmsField adOfferWide">
+                  <span>Açık adres <small className="adQnOptional">(opsiyonel)</small></span>
+                  <input value={form.deliveryAddress} maxLength={300} onChange={(event) => update({ deliveryAddress: event.target.value })} placeholder="Mahalle, cadde / sokak, no, ilçe, posta kodu" autoFocus={addressOpen && !form.deliveryAddress} />
+                </label>
+              ) : (
+                <div className="cmsField adOfferWide">
+                  <span>&nbsp;</span>
+                  <button type="button" className="adLinkButton adQnAddress" onClick={() => setAddressOpen(true)}><Plus aria-hidden="true" />Açık adres ekle</button>
+                </div>
+              )}
             </div>
 
-            <div className="adOfferRow">
-              <label className="cmsField adOfferWide">
-                <span>Kullanım alanı / depolanacak ürün</span>
-                <input value={form.application} maxLength={200} onChange={(event) => update({ application: event.target.value })} placeholder="ör. içme suyu, sıvı gübre, AdBlue" />
-              </label>
-              <label className="cmsField">
-                <span>Teslim şehri</span>
-                <input value={form.deliveryCity} maxLength={200} onChange={(event) => update({ deliveryCity: event.target.value })} placeholder="ör. Adana" />
-              </label>
+            {/* Follow-up needs: one click, as on the site */}
+            <div className="cmsField">
+              <span>İhtiyaçlar</span>
+              <div className="adQuickDates" role="group" aria-label="İhtiyaçlar">
+                {QUOTE_NEEDS.map((key) => (
+                  <button key={key} type="button" aria-pressed={form.needs.includes(key)} className={`adChip ${form.needs.includes(key) ? 'active' : ''}`} onClick={() => toggleNeed(key)}>
+                    {form.needs.includes(key) && <Check aria-hidden="true" />}
+                    {tr(`contact.needs.${key}`)}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -551,7 +843,11 @@ export default function AdminQuoteNew() {
                 {(form.phone.trim() || form.email.trim()) && <small dir="ltr">{[form.phone.trim(), form.email.trim()].filter(Boolean).join(' · ')}</small>}
               </dd>
               <dt>Ürünler</dt>
-              <dd>{items.length ? `${items.length} kalem · ${pieces} adet` : 'Henüz ürün eklenmedi'}</dd>
+              <dd>
+                {items.length ? `${items.length} model · ${pieces} adet` : form.group ? (form.group === CUSTOM ? tr('contact.customRequirement') : groupTitle(form.group)) : <span className="adQnMissing">Seçilmedi</span>}
+                {!items.length && form.group && (form.capacity.trim() || form.quantity) && <small>{[form.capacity.trim(), form.quantity && `${form.quantity} adet`].filter(Boolean).join(' · ')}</small>}
+                {form.storedKey && showTank && <small>{tr(`contact.stored.${form.storedKey}`)}</small>}
+              </dd>
               <dt>Dil</dt>
               <dd>{LANGUAGE_LABELS[form.language]}</dd>
               <dt>Sorumlu</dt>
