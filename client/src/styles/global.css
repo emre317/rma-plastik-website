@@ -40277,3 +40277,35 @@ html[lang="ar"] .pgBody small {
   margin: 0;
   white-space: pre-line;
 }
+
+/* Blog list (AdminPosts): filters and the sortable date column */
+
+.cmsPostToolbar {
+  margin-top: 4px;
+}
+
+.cmsSortHead {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.cmsSortHead:hover {
+  color: var(--accent);
+}
+
+.cmsPostStatus {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+
+.cmsPostStatus small {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}

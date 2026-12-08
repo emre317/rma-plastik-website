@@ -95,7 +95,8 @@ function postPayload(body = {}) {
 
 export async function listPosts(req, res) {
   try {
-    const posts = await Post.find().sort({ updatedAt: -1 });
+    // Newest first by the day it was added (the panel can re-sort)
+    const posts = await Post.find().sort({ createdAt: -1 });
     return res.json({ success: true, data: posts });
   } catch (error) {
     return handleError(res, error, 'List posts error');
