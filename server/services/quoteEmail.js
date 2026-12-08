@@ -771,7 +771,7 @@ const REMINDER_TEXT = {
     previous: (date) => `Daha önce ${date} tarihinde de bu teklifle ilgili bir hatırlatma iletmiştik.`,
     validUntil: (date) => `Teklifimiz ${date} tarihine kadar geçerlidir.`,
     total: 'Teklif Tutarı',
-    attachment: 'Proforma faturamızı tekrar ekte bulabilirsiniz.',
+    attachment: (extra) => `Proforma faturamızı${extra ? ', ilgili ürün(ler)in teknik çizim ve teknik föyleriyle birlikte' : ''} tekrar ekte bulabilirsiniz.`,
     reply: (preparedBy) => `Sorularınız için bu e-postayı yanıtlayabilir${preparedBy ? ` veya ${preparedBy} ile iletişime geçebilirsiniz` : ''}.`,
   },
   en: {
@@ -782,7 +782,7 @@ const REMINDER_TEXT = {
     previous: (date) => `We also sent a reminder about this offer on ${date}.`,
     validUntil: (date) => `Our offer is valid until ${date}.`,
     total: 'Offer Total',
-    attachment: 'Please find our proforma invoice attached again.',
+    attachment: (extra) => `Please find our proforma invoice attached again${extra ? ', together with the technical drawing and datasheet for the relevant product(s)' : ''}.`,
     reply: (preparedBy) => `If you have any questions, simply reply to this e-mail${preparedBy ? ` or contact ${preparedBy}` : ''}.`,
   },
   ar: {
@@ -794,12 +794,12 @@ const REMINDER_TEXT = {
     previous: (date) => `كما أرسلنا تذكيراً بخصوص هذا العرض بتاريخ ${date}.`,
     validUntil: (date) => `يبقى عرضنا سارياً حتى ${date}.`,
     total: 'إجمالي العرض',
-    attachment: 'تجدون مرفقاً الفاتورة المبدئية مرة أخرى.',
+    attachment: (extra) => `تجدون مرفقاً الفاتورة المبدئية مرة أخرى${extra ? '، مع الرسم الفني وورقة البيانات الفنية للمنتج (المنتجات) المعنية' : ''}.`,
     reply: (preparedBy) => `لأي استفسار، يمكنكم الرد على هذا البريد الإلكتروني${preparedBy ? ` أو التواصل مع ${preparedBy}` : ''}.`,
   },
 };
 
-export async function buildReminderEmail(quote, offer, contact = {}, previousCount = 0) {
+export async function buildReminderEmail(quote, offer, contact = {}, previousCount = 0, hasExtraAttachments = false) {
   const { offerCopy, offerNumber, offerTotals, formatMoney, formatOfferDate, whatsappLink } = await import('../../client/src/data/offerText.js');
 
   const lang = REMINDER_TEXT[offer.language] ? offer.language : 'tr';
@@ -859,7 +859,7 @@ export async function buildReminderEmail(quote, offer, contact = {}, previousCou
           </tr>
           <tr>
             <td style="padding:22px 32px 28px;text-align:${align};font-size:14px;line-height:1.65;">
-              <p style="margin:0 0 6px;">📎 ${escapeHtml(copy.attachment)}</p>
+              <p style="margin:0 0 6px;">📎 ${escapeHtml(copy.attachment(hasExtraAttachments))}</p>
               <p style="margin:0;">${escapeHtml(copy.reply(offer.preparedBy))}</p>
               ${signature.html}
             </td>
@@ -880,7 +880,7 @@ export async function buildReminderEmail(quote, offer, contact = {}, previousCou
     '',
     `${copy.total}: ${total}`,
     '',
-    copy.attachment,
+    copy.attachment(hasExtraAttachments),
     copy.reply(offer.preparedBy),
     '',
     ...signature.text,
@@ -889,10 +889,24 @@ export async function buildReminderEmail(quote, offer, contact = {}, previousCou
   return { subject, html, text, name, number };
 }
 
-/* `attachments`: { pdf, datasheets } as saved by services/offerFiles.js when the offer was sent */
+/*
+  `attachments`: { pdf, datasheets } as saved by services/offerFiles.js when the offer was sent.
+  The technical drawings are collected again from the catalogue, so a reminder carries the
+  same three kinds of file as the offer itself: proforma, drawing(s) and datasheet(s).
+*/
 export async function sendReminderEmail(quote, offer, contact = {}, attachments, previousCount = 0) {
   const { offerNumber } = await import('../../client/src/data/offerText.js');
-  const { subject, html, text, name } = await buildReminderEmail(quote, offer, contact, previousCount);
+
+  let drawings = [];
+  try {
+    const { collectDrawingAttachments } = await import('./catalogAttachments.js');
+    drawings = await collectDrawingAttachments(offer);
+  } catch (error) {
+    console.error('Reminder drawing attachments error:', error.message);
+  }
+
+  const datasheets = attachments.datasheets || [];
+  const { subject, html, text, name } = await buildReminderEmail(quote, offer, contact, previousCount, drawings.length + datasheets.length > 0);
 
   const sales = quoteNotifyAddress().split(',').map((item) => item.trim()).filter(Boolean);
   const replyTo = contact.email || sales[0] || undefined;
@@ -906,7 +920,8 @@ export async function sendReminderEmail(quote, offer, contact = {}, attachments,
     text,
     attachments: [
       { filename: `${offerNumber(quote._id, offer.revision)}.pdf`, content: attachments.pdf, contentType: 'application/pdf' },
-      ...attachments.datasheets,
+      ...drawings,
+      ...datasheets,
     ],
   });
 }

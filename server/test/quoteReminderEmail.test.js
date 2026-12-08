@@ -47,3 +47,10 @@ test('an Arabic offer gets the Arabic reminder copy, right-to-left', async () =>
   assert.ok(html.includes('dir="rtl"'));
   assert.ok(html.includes('تذكير'));
 });
+
+test('with drawings / datasheets attached, the reminder says so (TR and EN)', async () => {
+  const tr = await buildReminderEmail(quote, offer, {}, 0, true);
+  assert.ok(tr.text.includes('teknik çizim ve teknik föyleriyle birlikte tekrar ekte bulabilirsiniz.'));
+  const en = await buildReminderEmail(quote, { ...offer, language: 'en' }, {}, 0, true);
+  assert.ok(en.text.includes('together with the technical drawing and datasheet'));
+});

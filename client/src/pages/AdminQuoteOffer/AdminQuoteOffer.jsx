@@ -643,7 +643,7 @@ export default function AdminQuoteOffer() {
             <div className="adOfferConfirm" role="alertdialog" aria-label="Hatırlatma gönder">
               <p>
                 <strong>{quote.email}</strong> adresine, teklifimizin hâlâ yanıt beklediğini hatırlatan kısa bir
-                e-posta (proforma PDF’i tekrar ekli) gönderilecek{dirty ? ' (önce kaydedilecek)' : ''}.
+                e-posta (proforma PDF’i{matchedProducts.length > 0 ? ', teknik çizim ve teknik föyler' : ''} tekrar ekli) gönderilecek{dirty ? ' (önce kaydedilecek)' : ''}.
                 {reminders.length > 0 && ` Bu, bu teklif için ${reminders.length + 1}. hatırlatma olacak.`}
               </p>
               <div>
