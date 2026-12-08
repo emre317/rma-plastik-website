@@ -2,21 +2,23 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft, Bell, Download, Languages, Mail, Plus, Save, Trash2,
+  ArrowLeft, Bell, Copy, Download, ExternalLink, Languages, Mail, MessageCircle, Plus, Save, Share2, Trash2,
 } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import {
-  getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, remindQuoteOffer, saveQuoteOffer, sendQuoteOffer, translateOfferTexts,
+  fetchSharedOfferFiles, getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, offerFilesUrl,
+  remindQuoteOffer, saveQuoteOffer, sendQuoteOffer, shareQuoteOfferWhatsapp, translateOfferTexts,
 } from '../../services/adminApi';
 import { getSettings } from '../../services/adminContentApi';
 import { SITE_URL } from '../../seo/site';
-import { dayValue, formatDate, todayValue } from '../../components/admin/quoteStatus';
+import { dayValue, formatDate, quoteReference, todayValue } from '../../components/admin/quoteStatus';
 import builtInCompany from '../../data/company';
 import {
   INCOTERMS, OFFER_CURRENCIES, defaultOfferTerms, formatMoney, offerAttachmentName, offerCopy, offerNumber, offerTotals,
+  whatsappLink, whatsappNumber, whatsappOfferMessage,
 } from '../../data/offerText';
 import { matchedOfferProducts } from '../../data/offerAttachments';
 import OfferDocument from './OfferDocument';
@@ -121,6 +123,10 @@ export default function AdminQuoteOffer() {
   const [message, setMessage] = useState(null);
   const [confirmSend, setConfirmSend] = useState(false);
   const [confirmRemind, setConfirmRemind] = useState(false);
+  // WhatsApp: the confirm box (customer's number), then the prepared message and link
+  const [confirmWhatsapp, setConfirmWhatsapp] = useState(false);
+  const [waPhone, setWaPhone] = useState('');
+  const [waShare, setWaShare] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -325,6 +331,75 @@ export default function AdminQuoteOffer() {
   // waiting on them. Sales can send as many as they like, any time, while the
   // quote stays open (an automatic one also goes out once, 4 days after
   // sending, if nobody has sent one yet: services/quoteReminders.js).
+  /*
+    WhatsApp from the sales rep's own WhatsApp: the files are stored on the server
+    behind a download link, then the chat with the customer opens with the message
+    ready (wa.me). On a phone the files can also be shared directly (share menu).
+  */
+  async function sendWhatsapp() {
+    setConfirmWhatsapp(false);
+
+    let saved = quote;
+    if (dirty || !quote.offer) {
+      saved = await save();
+      if (!saved) return;
+    }
+
+    setBusy('whatsapp');
+    setMessage(null);
+    setWaShare(null);
+
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { blob, datasheets } = await buildAttachments();
+
+      const { data, share } = await call(shareQuoteOfferWhatsapp, id, blob, `${offerNumber(saved._id, saved.offer.revision)}.pdf`, datasheets, waPhone);
+      setQuote(data);
+      setOffer(fromSaved(data.offer));
+      setDirty(false);
+      notifyQuotesChanged();
+
+      const url = offerFilesUrl(share.token);
+      const text = whatsappOfferMessage(data, data.offer, {
+        url,
+        extra: share.files > 1,
+        reference: quoteReference(data._id),
+        company: { phone: company.phone, website: company.website },
+      });
+
+      setWaShare({ token: share.token, url, text, link: whatsappLink(share.phone, text), phone: share.phone, files: null });
+      setMessage({ type: 'success', text: 'WhatsApp mesajı hazır. “WhatsApp’ı Aç”a basın, açılan sohbette mesajı kontrol edip gönderin. Talep “Teklif verildi” durumuna alındı.' });
+
+      // For the phone's share menu: fetched now, so the tap on "Dosyaları Paylaş" can share at once
+      if (typeof navigator !== 'undefined' && navigator.canShare) {
+        fetchSharedOfferFiles(share.token)
+          .then((files) => { if (navigator.canShare({ files })) setWaShare((current) => (current?.token === share.token ? { ...current, files } : current)); })
+          .catch(() => {});
+      }
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function copyWhatsappText() {
+    try {
+      await navigator.clipboard.writeText(waShare.text);
+      setMessage({ type: 'success', text: 'Mesaj kopyalandı.' });
+    } catch {
+      setMessage({ type: 'error', text: 'Kopyalanamadı; mesajı WhatsApp’ı açarak gönderin.' });
+    }
+  }
+
+  async function shareWhatsappFiles() {
+    try {
+      await navigator.share({ files: waShare.files, text: waShare.text });
+    } catch (err) {
+      if (err?.name !== 'AbortError') setMessage({ type: 'error', text: 'Dosyalar paylaşılamadı; “WhatsApp’ı Aç” ile bağlantılı mesajı gönderin.' });
+    }
+  }
+
   async function remind() {
     setConfirmRemind(false);
 
@@ -369,7 +444,11 @@ export default function AdminQuoteOffer() {
   const money = (value) => formatMoney(value, offer.currency, offer.language);
   const missingPrice = offer.lines.some((line) => !Number(line.unitPrice));
   const number = offerNumber(quote._id, offer.revision);
-  const sentInfo = quote.offer?.sentAt ? `${formatDate(quote.offer.sentAt, true)} tarihinde ${quote.offer.sentTo} adresine gönderildi` : '';
+  const sentInfo = quote.offer?.sentAt
+    ? quote.offer.sentVia === 'whatsapp'
+      ? `${formatDate(quote.offer.sentAt, true)} tarihinde WhatsApp ile ${quote.offer.sentTo} numarasına gönderildi`
+      : `${formatDate(quote.offer.sentAt, true)} tarihinde ${quote.offer.sentTo} adresine gönderildi`
+    : '';
   const reminders = quote.offer?.reminders || [];
   // Only while the offer is still open: a won/lost/closed request has nothing to follow up on
   const canRemind = Boolean(quote.offer?.sentAt) && !quote.outcome;
@@ -602,6 +681,10 @@ export default function AdminQuoteOffer() {
               <Mail aria-hidden="true" />
               {busy === 'send' ? 'Gönderiliyor…' : 'Müşteriye Gönder'}
             </button>
+            <button type="button" className="cmsButton adWhatsappButton" onClick={() => { setWaPhone(quote.phone || ''); setConfirmWhatsapp(true); }} disabled={Boolean(busy)}>
+              <MessageCircle aria-hidden="true" />
+              {busy === 'whatsapp' ? 'Hazırlanıyor…' : 'WhatsApp’tan Gönder'}
+            </button>
             {canRemind && (
               <button type="button" className="cmsButton" onClick={() => setConfirmRemind(true)} disabled={Boolean(busy)}>
                 <Bell aria-hidden="true" />
@@ -649,6 +732,52 @@ export default function AdminQuoteOffer() {
               <div>
                 <button type="button" className="cmsButton" onClick={() => setConfirmRemind(false)}>Vazgeç</button>
                 <button type="button" className="cmsButton cmsButtonPrimary" onClick={remind}>Gönder</button>
+              </div>
+            </div>
+          )}
+
+          {confirmWhatsapp && (
+            <div className="adOfferConfirm" role="alertdialog" aria-label="WhatsApp’tan gönder">
+              <p>
+                <strong>{number}</strong>{dirty ? ' (önce kaydedilecek)' : ''} ve ekleri{matchedProducts.length > 0 ? ' (teknik çizim ve teknik föy dahil)' : ''} için
+                müşteriye özel bir indirme bağlantısı oluşturulacak (30 gün geçerli). Ardından kendi WhatsApp’ınızda müşterinin sohbeti,
+                mesaj hazır yazılmış olarak açılır. Toplam: <strong dir="ltr">{money(totals.total)}</strong>
+              </p>
+              <label className="cmsField">
+                <span>Müşterinin WhatsApp numarası</span>
+                <input type="tel" dir="ltr" value={waPhone} maxLength={40} placeholder="+90 532 000 00 00" onChange={(event) => setWaPhone(event.target.value)} />
+                <small>{whatsappNumber(waPhone) ? `WhatsApp’ta açılacak numara: +${whatsappNumber(waPhone)}` : 'Yurt dışı numaraları ülke koduyla girin (ör. +44 …).'}</small>
+              </label>
+              <div>
+                <button type="button" className="cmsButton" onClick={() => setConfirmWhatsapp(false)}>Vazgeç</button>
+                <button type="button" className="cmsButton cmsButtonPrimary" onClick={sendWhatsapp} disabled={!whatsappNumber(waPhone)}>Hazırla</button>
+              </div>
+            </div>
+          )}
+
+          {waShare && (
+            <div className="adOfferConfirm adWhatsappReady" role="status">
+              <p>
+                <strong>WhatsApp mesajı hazır.</strong> “WhatsApp’ı Aç”a basınca kendi WhatsApp’ınızda <strong dir="ltr">+{waShare.phone}</strong> ile
+                sohbet açılır; mesajı kontrol edip gönderin. Müşteri belgeleri mesajdaki bağlantıdan indirir.
+              </p>
+              <div>
+                <a className="cmsButton cmsButtonPrimary adWhatsappButton" href={waShare.link} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink aria-hidden="true" />
+                  WhatsApp’ı Aç
+                </a>
+                {waShare.files && (
+                  <button type="button" className="cmsButton" onClick={shareWhatsappFiles}>
+                    <Share2 aria-hidden="true" />
+                    Dosyaları Paylaş
+                  </button>
+                )}
+                <button type="button" className="cmsButton" onClick={copyWhatsappText}>
+                  <Copy aria-hidden="true" />
+                  Mesajı Kopyala
+                </button>
+                <a className="cmsButton" href={waShare.url} target="_blank" rel="noopener noreferrer">Bağlantıyı Gör</a>
+                <button type="button" className="cmsButton" onClick={() => setWaShare(null)}>Kapat</button>
               </div>
             </div>
           )}

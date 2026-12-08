@@ -26534,6 +26534,27 @@ html[lang="ar"] .ecoBandEyebrow {
   background: var(--ink-050);
 }
 
+/* WhatsApp: brand green on the send button */
+.adWhatsappButton:not(.cmsButtonPrimary) {
+  border-color: #25d366;
+  color: #128c4a;
+}
+
+.cmsButton.cmsButtonPrimary.adWhatsappButton {
+  border-color: #1faa52;
+  background: #1faa52;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.adWhatsappReady a.cmsButton {
+  text-decoration: none;
+}
+
+.adWhatsappReady > div {
+  flex-wrap: wrap;
+}
+
 .adOfferTranslateLinks {
   display: flex;
   flex-wrap: wrap;

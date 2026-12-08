@@ -18,6 +18,15 @@ export const loginLimiter = rateLimit({
   ),
 });
 
+// The WhatsApp download link (public): generous for a customer, a wall for guessing
+export const offerFilesLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: limitMessage('Too many requests. Please try again later.'),
+});
+
 export const quoteSubmitLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 10,

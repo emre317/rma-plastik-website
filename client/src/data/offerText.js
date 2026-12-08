@@ -58,6 +58,15 @@ export const OFFER_TEXT = {
     emailGreeting: (name) => `Sayın ${name},`,
     emailIntro: (reference) => `${reference} numaralı talebiniz için hazırladığımız proforma faturayı ekte PDF olarak bulabilirsiniz. Özeti aşağıdadır.`,
     emailReply: 'Sorularınız veya değişiklik talepleriniz için bu e-postayı yanıtlayabilirsiniz.',
+    waIntro: (reference, number) => `${reference} numaralı talebiniz için hazırladığımız proforma faturamız: *${number}*`,
+    waFiles: (extra) => (extra ? 'Proforma fatura, teknik çizim ve teknik föy (PDF):' : 'Proforma fatura (PDF):'),
+    waReply: 'Sorularınız için bu mesajı yanıtlayabilirsiniz.',
+    vatIncluded: (rate) => `KDV %${rate} dahil`,
+    filesTitle: 'Proforma belgeleri',
+    filesIntro: (number) => `${number} numaralı proforma faturamız ve ilgili belgeler aşağıdadır.`,
+    filesExpires: (date) => `Bu bağlantı ${date} tarihine kadar geçerlidir.`,
+    filesExpired: 'Bu bağlantının süresi dolmuş veya bağlantı geçersiz. Belgeleri yeniden almak için satış temsilcinizle iletişime geçin.',
+    download: 'İndir',
     emailContact: 'Satış temsilciniz',
     emailWhatsapp: 'WhatsApp’tan yazın',
     emailAttachment: (extra) => `Proforma fatura (PDF) ektedir.${extra ? ' İlgili ürün(ler) için teknik çizim ve teknik föy PDF’leri de ekte yer almaktadır.' : ''}`,
@@ -108,6 +117,15 @@ export const OFFER_TEXT = {
     emailGreeting: (name) => `Dear ${name},`,
     emailIntro: (reference) => `Please find attached our proforma invoice (PDF) for your request ${reference}. A summary is given below.`,
     emailReply: 'If you have any questions or would like changes, simply reply to this email.',
+    waIntro: (reference, number) => `Please find our proforma invoice for your request ${reference}: *${number}*`,
+    waFiles: (extra) => (extra ? 'Proforma invoice, technical drawing and datasheet (PDF):' : 'Proforma invoice (PDF):'),
+    waReply: 'If you have any questions, simply reply to this message.',
+    vatIncluded: (rate) => `incl. ${rate}% VAT`,
+    filesTitle: 'Proforma documents',
+    filesIntro: (number) => `Our proforma invoice ${number} and the related documents are below.`,
+    filesExpires: (date) => `This link is valid until ${date}.`,
+    filesExpired: 'This link has expired or is not valid. Please contact your sales representative to receive the documents again.',
+    download: 'Download',
     emailContact: 'Your sales contact',
     emailWhatsapp: 'Message on WhatsApp',
     emailAttachment: (extra) => `The proforma invoice (PDF) is attached.${extra ? ' The technical drawing and datasheet for the relevant product(s) are attached as well.' : ''}`,
@@ -159,6 +177,15 @@ export const OFFER_TEXT = {
     emailGreeting: (name) => `السيد/السيدة ${name}،`,
     emailIntro: (reference) => `تجدون مرفقاً الفاتورة المبدئية (PDF) الخاصة بطلبكم رقم ${reference}. وفيما يلي ملخصها.`,
     emailReply: 'لأي استفسار أو طلب تعديل، يمكنكم الرد على هذا البريد الإلكتروني.',
+    waIntro: (reference, number) => `فاتورتنا المبدئية الخاصة بطلبكم رقم ${reference}: *${number}*`,
+    waFiles: (extra) => (extra ? 'الفاتورة المبدئية والرسم الفني وورقة البيانات الفنية (PDF):' : 'الفاتورة المبدئية (PDF):'),
+    waReply: 'لأي استفسار، يمكنكم الرد على هذه الرسالة.',
+    vatIncluded: (rate) => `شامل ضريبة القيمة المضافة ${rate}%`,
+    filesTitle: 'مستندات الفاتورة المبدئية',
+    filesIntro: (number) => `تجدون أدناه فاتورتنا المبدئية رقم ${number} والمستندات المتعلقة بها.`,
+    filesExpires: (date) => `هذا الرابط صالح حتى ${date}.`,
+    filesExpired: 'انتهت صلاحية هذا الرابط أو أنه غير صالح. يرجى التواصل مع مندوب المبيعات لإرسال المستندات مرة أخرى.',
+    download: 'تنزيل',
     emailContact: 'مسؤول المبيعات لديكم',
     emailWhatsapp: 'راسلونا عبر واتساب',
     emailAttachment: (extra) => `الفاتورة المبدئية (PDF) مرفقة.${extra ? ' كما تم إرفاق الرسم الفني وورقة البيانات الفنية للمنتج (المنتجات) المعنية.' : ''}`,
@@ -191,12 +218,72 @@ export function offerAttachmentName(code, kind, lang, ext = 'pdf') {
   return `${code} - ${names[kind] || names.datasheet}.${ext}`;
 }
 
-/* wa.me click-to-chat link for a phone number ("+90 532 …", "0532 …", "0090 532 …") */
-export function whatsappLink(phone) {
+/*
+  International digits of a phone number for WhatsApp ("+90 532 …", "0532 …",
+  "0090 532 …", "532 …"); '' when it is too short. A Turkish mobile number
+  written without the country code gets 90 in front.
+*/
+export function whatsappNumber(phone) {
   let digits = String(phone || '').replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
   else if (digits.startsWith('0')) digits = `90${digits.slice(1)}`;
-  return digits.length >= 10 ? `https://wa.me/${digits}` : '';
+  else if (digits.length === 10 && digits.startsWith('5')) digits = `90${digits}`;
+  return digits.length >= 10 && digits.length <= 15 ? digits : '';
+}
+
+/* wa.me click-to-chat link, optionally with a prepared message */
+export function whatsappLink(phone, text = '') {
+  const digits = whatsappNumber(phone);
+  if (!digits) return '';
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+}
+
+/*
+  The proforma as a WhatsApp message (WhatsApp *bold*), in the document's language:
+  greeting, number, total, terms, the download link for the files, notes, general
+  terms and the sales representative's signature.
+  extra: drawings / datasheets are among the files. company: { phone, email, website }.
+*/
+export function whatsappOfferMessage(quote, offer, { url, extra = false, company = {}, reference = '' } = {}) {
+  const lang = offer.language || 'tr';
+  const copy = offerCopy(lang);
+  const totals = offerTotals(offer);
+  const money = (value) => formatMoney(value, offer.currency, lang);
+  const number = offerNumber(quote._id, offer.revision);
+  const name = String(quote.name || quote.company || '').trim();
+
+  const facts = [
+    [copy.total, `*${money(totals.total)}*${totals.hasVat ? ` (${copy.vatIncluded(offer.vatRate)})` : ''}`],
+    [copy.validUntil, offer.validUntil ? formatOfferDate(String(offer.validUntil).length === 10 ? `${offer.validUntil}T12:00:00+03:00` : offer.validUntil, lang) : ''],
+    [copy.incoterm, [offer.incoterm, offer.deliveryPlace].filter(Boolean).join(' – ')],
+    [copy.deliveryTime, offer.deliveryTime],
+    [copy.payment, offer.paymentTerms],
+  ].filter(([, value]) => value);
+
+  const blocks = [[copy.notes, offer.notes], [copy.terms, offer.terms]]
+    .filter(([, value]) => String(value || '').trim())
+    .flatMap(([label, value]) => [`*${label}*`, String(value).trim(), '']);
+
+  const signature = [
+    [offer.preparedBy, offer.preparedByTitle].filter(Boolean).join(' · '),
+    offer.preparedByEmail,
+    ['RMA Plastik', company.phone, company.website].filter(Boolean).join(' · '),
+  ].filter(Boolean);
+
+  return [
+    ...(name ? [copy.emailGreeting(name), ''] : []),
+    copy.waIntro(reference, number),
+    '',
+    ...facts.map(([label, value]) => `${label}: ${value}`),
+    '',
+    `📎 ${copy.waFiles(extra)}`,
+    url,
+    '',
+    ...blocks,
+    copy.waReply,
+    '',
+    ...signature,
+  ].join('\n');
 }
 
 // Proforma invoice number, e.g. PF-AB34CD-R1 (R = revision)

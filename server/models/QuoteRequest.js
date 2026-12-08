@@ -373,6 +373,11 @@ const quoteRequestSchema = new mongoose.Schema(
           savedAt: { type: Date, default: null },
           sentAt: { type: Date, default: null },
           sentTo: { type: String, trim: true, default: '', maxlength: 254 },
+          // How it was last sent: e-mail (sentTo = address) or WhatsApp (sentTo = phone)
+          sentVia: { type: String, enum: ['email', 'whatsapp'], default: 'email' },
+          // WhatsApp download link (services/offerShare.js): SHA-256 of the token and its end
+          shareTokenHash: { type: String, default: '' },
+          shareExpiresAt: { type: Date, default: null },
           // "Değerlendirme fırsatınız oldu mu" follow-ups: one auto 4 days after sending
           // (services/quoteReminders.js) if the outcome is still open, plus as many
           // manual ones as sales sends from the panel

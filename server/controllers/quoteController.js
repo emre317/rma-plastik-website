@@ -40,6 +40,9 @@ import {
 import { collectDrawingAttachments } from '../services/catalogAttachments.js';
 import { removeOfferAttachments, saveOfferAttachments } from '../services/offerFiles.js';
 import { isTranslationEnabled, translateItems, translationErrorText } from '../services/translator.js';
+import {
+  SHARE_DAYS, attachmentHeader, findSharedQuote, newShareToken, sharePageHtml, sharedOfferFiles,
+} from '../services/offerShare.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -1244,6 +1247,9 @@ export async function saveQuoteOffer(req, res) {
       // Earlier sends stay in the internal notes
       sentAt: null,
       sentTo: '',
+      // A WhatsApp link already sent keeps working (it serves the files last sent)
+      shareTokenHash: previous?.shareTokenHash || '',
+      shareExpiresAt: previous?.shareExpiresAt || null,
     };
 
     quote.expireAt = quoteExpiry();
@@ -1311,6 +1317,7 @@ export async function sendQuoteOffer(req, res) {
 
     quote.offer.sentAt = new Date();
     quote.offer.sentTo = quote.email;
+    quote.offer.sentVia = 'email';
     // A (re)sent proforma restarts the follow-up clock
     quote.offer.reminders = [];
 
@@ -1338,6 +1345,139 @@ export async function sendQuoteOffer(req, res) {
     console.error('Send offer error:', error);
 
     return res.status(500).json({ success: false, message: 'Proforma e-postası gönderilemedi.' });
+  }
+}
+
+/*
+  WhatsApp: the panel sends the same files as for the e-mail (proforma PDF +
+  datasheets made in the browser); they are stored, a download link (token)
+  is made, the request is marked as quoted and noted. The panel then opens
+  the sales rep's own WhatsApp with the prepared message and the link
+  (nothing is sent from the server: WhatsApp cannot be sent this way).
+  Body (multipart): pdf, datasheets[], phone (customer's WhatsApp number).
+*/
+export async function shareQuoteOfferWhatsapp(req, res) {
+  try {
+    if (!isValidId(req.params.id)) {
+      return notFound(res);
+    }
+
+    const pdf = req.files?.pdf?.[0]?.buffer;
+
+    if (!pdf || pdf.subarray(0, 5).toString('latin1') !== '%PDF-') {
+      return res.status(400).json({ success: false, message: 'Proforma PDF’i oluşturulamadı.' });
+    }
+
+    const datasheetFiles = (req.files?.datasheets || []).map((file) => ({
+      filename: file.originalname || 'datasheet.pdf',
+      content: file.buffer,
+      contentType: 'application/pdf',
+    }));
+
+    const quote = await QuoteRequest.findById(req.params.id);
+
+    if (!quote) {
+      return notFound(res);
+    }
+
+    if (!quote.offer?.lines?.length || !quote.offer.savedAt) {
+      return res.status(400).json({ success: false, message: 'Önce proformayı kaydedin.' });
+    }
+
+    const { offerNumber, whatsappNumber } = await import('../../client/src/data/offerText.js');
+    const phone = cleanString(req.body?.phone || quote.phone).slice(0, 40);
+    const digits = whatsappNumber(phone);
+
+    if (!digits) {
+      return res.status(400).json({ success: false, message: 'Müşterinin WhatsApp numarasını ülke koduyla girin (ör. +90 532 000 00 00).' });
+    }
+
+    saveOfferAttachments(quote._id, pdf, datasheetFiles);
+
+    const { token, hash, expiresAt } = newShareToken();
+    const number = offerNumber(quote._id, quote.offer.revision);
+
+    quote.offer.shareTokenHash = hash;
+    quote.offer.shareExpiresAt = expiresAt;
+    quote.offer.sentAt = new Date();
+    quote.offer.sentTo = `+${digits}`;
+    quote.offer.sentVia = 'whatsapp';
+    // A (re)sent proforma restarts the follow-up clock
+    quote.offer.reminders = [];
+
+    if (!['quoted', 'closed'].includes(quote.status)) {
+      quote.status = 'quoted';
+    }
+
+    quote.notes.push({
+      text: `Proforma fatura ${number} WhatsApp ile gönderildi (+${digits}); indirme bağlantısı ${SHARE_DAYS} gün geçerli${datasheetFiles.length ? ` (+${datasheetFiles.length} teknik föy, ayrıca varsa teknik çizim)` : ''}.`,
+      author: req.admin?.name || req.admin?.email || '',
+    });
+
+    quote.expireAt = quoteExpiry();
+    await quote.save();
+
+    const files = await sharedOfferFiles(quote);
+
+    return res.json({
+      success: true,
+      data: quote,
+      share: { token, expiresAt, phone: digits, files: files.length },
+    });
+  } catch (error) {
+    console.error('WhatsApp offer error:', error);
+
+    return res.status(500).json({ success: false, message: 'WhatsApp gönderimi hazırlanamadı.' });
+  }
+}
+
+/* PUBLIC: the page behind the WhatsApp link (?format=json: the file list for the panel) */
+export async function offerFilesPage(req, res) {
+  try {
+    const quote = await findSharedQuote(QuoteRequest, req.params.token);
+    const files = quote ? await sharedOfferFiles(quote) : null;
+    const lang = quote?.offer?.language || 'en';
+
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+
+    if (req.query.format === 'json') {
+      if (!files?.length) return res.status(404).json({ success: false, message: 'Bağlantı geçersiz.' });
+      return res.json({ success: true, data: files.map((file, index) => ({ index, filename: file.filename, contentType: file.contentType, size: file.content.length })) });
+    }
+
+    const base = `${req.baseUrl}${req.path}`.replace(/\/$/, '');
+    const html = await sharePageHtml({ quote, files: files?.length ? files : null, base, lang });
+
+    return res.status(files?.length ? 200 : 404).type('html').send(html);
+  } catch (error) {
+    console.error('Offer files page error:', error);
+
+    return res.status(500).type('text').send('Error');
+  }
+}
+
+/* PUBLIC: one file of the WhatsApp link */
+export async function offerFileDownload(req, res) {
+  try {
+    const quote = await findSharedQuote(QuoteRequest, req.params.token);
+    const files = quote ? await sharedOfferFiles(quote) : [];
+    const file = files[Number(req.params.index)];
+
+    if (!/^\d{1,2}$/.test(req.params.index) || !file) {
+      return res.status(404).type('text').send('Not found');
+    }
+
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    res.set('Content-Type', file.contentType || 'application/octet-stream');
+    res.set('Content-Disposition', attachmentHeader(file.filename));
+
+    return res.send(file.content);
+  } catch (error) {
+    console.error('Offer file download error:', error);
+
+    return res.status(500).type('text').send('Error');
   }
 }
 

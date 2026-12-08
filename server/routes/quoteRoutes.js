@@ -20,6 +20,9 @@ import {
   remindQuoteOffer,
   translateOfferTexts,
   offerTranslateStatus,
+  shareQuoteOfferWhatsapp,
+  offerFilesPage,
+  offerFileDownload,
   createProjectRequest,
   downloadProjectFile,
 } from '../controllers/quoteController.js';
@@ -31,6 +34,7 @@ import {
 } from '../middleware/authMiddleware.js';
 
 import {
+  offerFilesLimiter,
   quoteSubmitLimiter,
 } from '../middleware/rateLimit.js';
 
@@ -92,6 +96,10 @@ router.post('/', quoteSubmitLimiter, createQuoteRequest);
 // Custom project wizard: the brief (JSON in `data`) with up to five drawings or photos
 router.post('/project', quoteSubmitLimiter, projectUpload, createProjectRequest);
 
+// Proforma files behind the link sent by WhatsApp (the token is the key; see services/offerShare.js)
+router.get('/offer-files/:token', offerFilesLimiter, offerFilesPage);
+router.get('/offer-files/:token/:index', offerFilesLimiter, offerFileDownload);
+
 /* ADMIN */
 
 router.get('/', requireAdmin, sales, getQuoteRequests);
@@ -134,6 +142,7 @@ router.delete('/:id', requireAdmin, requireRole('admin'), quoteAudit('Teklif tal
 router.delete('/:id/notes/:noteId', requireAdmin, sales, quoteAudit('Not sildi'), deleteQuoteNote);
 router.put('/:id/offer', requireAdmin, sales, quoteAudit('Proformayı kaydetti', (req, data) => (data?.offer ? `R${data.offer.revision} · ${data.offer.lines?.length || 0} satır · ${data.offer.currency}` : '')), saveQuoteOffer);
 router.post('/:id/offer/send', requireAdmin, sales, offerPdfUpload, quoteAudit('Proformayı e-postayla gönderdi', (req, data) => (data?.offer?.sentTo ? `Alıcı: ${data.offer.sentTo}` : '')), sendQuoteOffer);
+router.post('/:id/offer/whatsapp', requireAdmin, sales, offerPdfUpload, quoteAudit('Proformayı WhatsApp ile gönderdi', (req, data) => (data?.offer?.sentTo ? `Alıcı: ${data.offer.sentTo}` : '')), shareQuoteOfferWhatsapp);
 router.post('/:id/offer/remind', requireAdmin, sales, offerPdfUpload, quoteAudit('Teklif hatırlatması gönderdi', (req, data) => (data?.email ? `Alıcı: ${data.email}` : '')), remindQuoteOffer);
 
 export default router;

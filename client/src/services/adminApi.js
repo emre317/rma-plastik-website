@@ -178,9 +178,10 @@ export function saveQuoteOffer(id, offer, token) {
   Shared by sendQuoteOffer (the offer itself) and remindQuoteOffer (a
   follow-up note re-sending the same files).
 */
-async function postOfferFiles(path, id, pdfBlob, filename, datasheets, token, fallbackMessage) {
+async function postOfferFiles(path, id, pdfBlob, filename, datasheets, token, fallbackMessage, fields = {}) {
   const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
   const form = new FormData();
+  Object.entries(fields).forEach(([key, value]) => form.append(key, value));
   form.append('pdf', pdfBlob, filename);
   datasheets.forEach(({ blob, filename: sheetName }) => form.append('datasheets', blob, sheetName));
 
@@ -210,6 +211,30 @@ export const sendQuoteOffer = (id, pdfBlob, filename, datasheets = [], token) =>
 
 export const remindQuoteOffer = (id, pdfBlob, filename, datasheets = [], token) =>
   postOfferFiles('/offer/remind', id, pdfBlob, filename, datasheets, token, 'Hatırlatma gönderilemedi.');
+
+/* WhatsApp: stores the files and returns { data: quote, share: { token, expiresAt, phone, files } } */
+export const shareQuoteOfferWhatsapp = (id, pdfBlob, filename, datasheets = [], phone, token) =>
+  postOfferFiles('/offer/whatsapp', id, pdfBlob, filename, datasheets, token, 'WhatsApp gönderimi hazırlanamadı.', { phone });
+
+/* Absolute address of the WhatsApp download page (the same API the panel uses) */
+export function offerFilesUrl(shareToken) {
+  const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+  return new URL(`${API_BASE_URL}/quote/offer-files/${encodeURIComponent(shareToken)}`, window.location.origin).toString();
+}
+
+/* The shared files as File objects, for the phone's share menu (no login: the link is public) */
+export async function fetchSharedOfferFiles(shareToken) {
+  const base = offerFilesUrl(shareToken);
+  const listResponse = await fetch(`${base}?format=json`);
+  if (!listResponse.ok) throw new ApiError('Dosyalar alınamadı.', listResponse.status);
+  const { data = [] } = await listResponse.json();
+
+  return Promise.all(data.map(async (item) => {
+    const response = await fetch(`${base}/${item.index}`);
+    if (!response.ok) throw new ApiError('Dosyalar alınamadı.', response.status);
+    return new File([await response.blob()], item.filename, { type: item.contentType || 'application/pdf' });
+  }));
+}
 
 /* A drawing sent with a project brief: fetched with the login, saved by the browser */
 export async function downloadQuoteFile(id, file, token) {
