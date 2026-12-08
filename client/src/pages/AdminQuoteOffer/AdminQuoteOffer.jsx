@@ -9,7 +9,7 @@ import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import {
-  fetchSharedOfferFiles, getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, offerFilesUrl,
+  downloadOfferRevisionPdf, fetchSharedOfferFiles, getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, offerFilesUrl,
   remindQuoteOffer, saveQuoteOffer, sendQuoteOffer, shareQuoteOfferWhatsapp, translateOfferTexts,
 } from '../../services/adminApi';
 import { getSettings } from '../../services/adminContentApi';
@@ -22,6 +22,7 @@ import {
 } from '../../data/offerText';
 import { matchedOfferProducts } from '../../data/offerAttachments';
 import OfferDocument from './OfferDocument';
+import OfferHistory from './OfferHistory';
 import { downloadBlob, makeOfferPdf } from './offerPdf';
 import DatasheetDocument from '../ProductDatasheet/DatasheetDocument';
 import { makeDatasheetPdf } from '../ProductDatasheet/datasheetPdf';
@@ -238,6 +239,43 @@ export default function AdminQuoteOffer() {
     [lines[index], lines[target]] = [lines[target], lines[index]];
     update({ lines });
   };
+
+  async function downloadRevision(revision) {
+    setBusy('revision');
+    setMessage(null);
+
+    try {
+      await call(downloadOfferRevisionPdf, id, revision, `${offerNumber(quote._id, revision)}.pdf`);
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setBusy('');
+    }
+  }
+
+  // An earlier revision's content back in the form (the representative stays as it is)
+  function restoreRevision(item) {
+    const validUntil = dayValue(item.validUntil);
+    update({
+      language: item.language,
+      currency: item.currency,
+      lines: (item.lines || []).map((line) => ({ ...emptyLine(), ...line })),
+      vatRate: item.vatRate ?? null,
+      incoterm: item.incoterm || '',
+      deliveryPlace: item.deliveryPlace || '',
+      deliveryTime: item.deliveryTime || '',
+      paymentTerms: item.paymentTerms || '',
+      validUntil,
+      notes: item.notes || '',
+      terms: item.terms || '',
+    });
+    const next = quote.offer?.sentAt ? (quote.offer.revision || 1) + 1 : quote.offer?.revision || 1;
+    setMessage({
+      type: 'success',
+      text: `R${item.revision} içeriği forma yüklendi. Kaydederseniz R${next} olarak kaydedilir.${validUntil && validUntil < todayValue() ? ' Geçerlilik tarihi geçmiş; yeni bir tarih seçin.' : ''}`,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   async function save() {
     setBusy('save');
@@ -463,12 +501,14 @@ export default function AdminQuoteOffer() {
           <h1>{number}</h1>
           <p>
             {quote.company} için proforma fatura. Fiyatları ve koşulları siz girersiniz; sağdaki önizleme PDF’in aynısıdır.
-            {sentInfo && <><br /><strong>{sentInfo}.</strong> Değişiklik yapıp kaydederseniz yeni revizyon (R{(quote.offer.revision || 1) + 1}) oluşur.</>}
+            {sentInfo && <><br /><strong>{sentInfo}.</strong> Değişiklik yapıp kaydederseniz yeni revizyon (R{(quote.offer.revision || 1) + 1}) oluşur; bu sürüm ve PDF’i Revizyon Geçmişi’nde saklanır.</>}
           </p>
         </div>
       </header>
 
       {message && <div className={`cmsMessage ${message.type}`}>{message.text}</div>}
+
+      <OfferHistory quote={quote} onDownload={downloadRevision} onRestore={restoreRevision} busy={busy} />
 
       <div className="adOfferGrid">
         <div className="adOfferForm">

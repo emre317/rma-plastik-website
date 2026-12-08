@@ -22,6 +22,7 @@ import {
   offerTranslateStatus,
   shareQuoteOfferWhatsapp,
   offerFilesPage,
+  downloadOfferRevisionPdf,
   offerFileDownload,
   createProjectRequest,
   downloadProjectFile,
@@ -143,6 +144,7 @@ router.delete('/:id/notes/:noteId', requireAdmin, sales, quoteAudit('Not sildi')
 router.put('/:id/offer', requireAdmin, sales, quoteAudit('Proformayı kaydetti', (req, data) => (data?.offer ? `R${data.offer.revision} · ${data.offer.lines?.length || 0} satır · ${data.offer.currency}` : '')), saveQuoteOffer);
 router.post('/:id/offer/send', requireAdmin, sales, offerPdfUpload, quoteAudit('Proformayı e-postayla gönderdi', (req, data) => (data?.offer?.sentTo ? `Alıcı: ${data.offer.sentTo}` : '')), sendQuoteOffer);
 router.post('/:id/offer/whatsapp', requireAdmin, sales, offerPdfUpload, quoteAudit('Proformayı WhatsApp ile gönderdi', (req, data) => (data?.offer?.sentTo ? `Alıcı: ${data.offer.sentTo}` : '')), shareQuoteOfferWhatsapp);
+router.get('/:id/offer/revisions/:revision/pdf', requireAdmin, sales, downloadOfferRevisionPdf);
 router.post('/:id/offer/remind', requireAdmin, sales, offerPdfUpload, quoteAudit('Teklif hatırlatması gönderdi', (req, data) => (data?.email ? `Alıcı: ${data.email}` : '')), remindQuoteOffer);
 
 export default router;

@@ -264,6 +264,34 @@ export async function downloadQuoteFile(id, file, token) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+/* The proforma PDF an earlier revision was sent with (panel revision history) */
+export async function downloadOfferRevisionPdf(id, revision, filename, token) {
+  const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE_URL}/quote/${encodeURIComponent(id)}/offer/revisions/${encodeURIComponent(revision)}/pdf`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new ApiError('Sunucuya ulaşılamadı.', 0);
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(data.message || 'PDF indirilemedi.', response.status);
+  }
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 /* Catalogue downloads (potential customers) */
 
 function leadParams({ search, consent } = {}) {

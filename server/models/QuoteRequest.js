@@ -47,6 +47,56 @@ const mailStatusSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// One product line of a proforma
+const offerLineSchema = new mongoose.Schema(
+  {
+    name: { type: String, trim: true, required: true, maxlength: 200 },
+    details: { type: String, trim: true, default: '', maxlength: 600 },
+    quantity: { type: Number, min: 0, max: 1000000, default: 1 },
+    unit: { type: String, trim: true, default: '', maxlength: 20 },
+    unitPrice: { type: Number, min: 0, max: 1e10, default: 0 },
+    discount: { type: Number, min: 0, max: 100, default: 0 },
+  },
+  { _id: false }
+);
+
+/*
+  A revision the customer was sent, kept when the offer is edited into the
+  next one (controllers/quoteController.js saveQuoteOffer), so the panel can
+  show what changed. The PDF that was sent is kept next to it
+  (services/offerFiles.js archiveOfferPdf) when hasPdf is true.
+*/
+export const OFFER_HISTORY_LIMIT = 20;
+
+const offerRevisionSchema = new mongoose.Schema(
+  {
+    revision: { type: Number, required: true, min: 1 },
+    language: { type: String, enum: QUOTE_LANGUAGES, default: 'tr' },
+    currency: { type: String, enum: OFFER_CURRENCIES, default: 'TRY' },
+    lines: { type: [offerLineSchema], default: [] },
+    vatRate: { type: Number, min: 0, max: 100, default: null },
+    incoterm: { type: String, trim: true, default: '' },
+    deliveryPlace: { type: String, trim: true, default: '' },
+    deliveryTime: { type: String, trim: true, default: '' },
+    paymentTerms: { type: String, trim: true, default: '' },
+    validUntil: { type: Date, default: null },
+    notes: { type: String, trim: true, default: '' },
+    terms: { type: String, trim: true, default: '' },
+    preparedBy: { type: String, trim: true, default: '' },
+    preparedByTitle: { type: String, trim: true, default: '' },
+    savedAt: { type: Date, default: null },
+    sentAt: { type: Date, default: null },
+    sentTo: { type: String, trim: true, default: '' },
+    sentVia: { type: String, enum: ['email', 'whatsapp'], default: 'email' },
+    reminderCount: { type: Number, default: 0 },
+    hasPdf: { type: Boolean, default: false },
+    // When it was replaced, and by whom
+    archivedAt: { type: Date, default: null },
+    archivedBy: { type: String, trim: true, default: '' },
+  },
+  { _id: false }
+);
+
 const quoteRequestSchema = new mongoose.Schema(
   {
     company: {
@@ -339,22 +389,7 @@ const quoteRequestSchema = new mongoose.Schema(
           revision: { type: Number, default: 1, min: 1 },
           language: { type: String, enum: QUOTE_LANGUAGES, default: 'tr' },
           currency: { type: String, enum: OFFER_CURRENCIES, default: 'TRY' },
-          lines: {
-            type: [
-              new mongoose.Schema(
-                {
-                  name: { type: String, trim: true, required: true, maxlength: 200 },
-                  details: { type: String, trim: true, default: '', maxlength: 600 },
-                  quantity: { type: Number, min: 0, max: 1000000, default: 1 },
-                  unit: { type: String, trim: true, default: '', maxlength: 20 },
-                  unitPrice: { type: Number, min: 0, max: 1e10, default: 0 },
-                  discount: { type: Number, min: 0, max: 100, default: 0 },
-                },
-                { _id: false }
-              ),
-            ],
-            default: [],
-          },
+          lines: { type: [offerLineSchema], default: [] },
           vatRate: { type: Number, min: 0, max: 100, default: null },
           incoterm: { type: String, trim: true, default: '', maxlength: 20 },
           deliveryPlace: { type: String, trim: true, default: '', maxlength: 160 },
@@ -402,6 +437,9 @@ const quoteRequestSchema = new mongoose.Schema(
       ),
       default: null,
     },
+
+    // Earlier revisions of the offer that were sent to the customer (oldest first)
+    offerHistory: { type: [offerRevisionSchema], default: [] },
 
     // Delivery of the e-mails sent for this request (the request is saved either way)
     mail: {

@@ -7,6 +7,7 @@ import QuoteRequest, {
   LOSS_REASONS,
   QUOTE_NEEDS,
   OFFER_CURRENCIES,
+  OFFER_HISTORY_LIMIT,
   QUOTE_LANGUAGES,
   QUOTE_OUTCOMES,
   QUOTE_STATUSES,
@@ -38,7 +39,7 @@ import {
   sendReminderEmail,
 } from '../services/quoteEmail.js';
 import { collectDrawingAttachments } from '../services/catalogAttachments.js';
-import { removeOfferAttachments, saveOfferAttachments } from '../services/offerFiles.js';
+import { archiveOfferPdf, loadArchivedOfferPdf, pruneArchivedOfferPdfs, removeOfferAttachments, saveOfferAttachments } from '../services/offerFiles.js';
 import { isTranslationEnabled, translateItems, translationErrorText } from '../services/translator.js';
 import {
   SHARE_DAYS, attachmentHeader, findSharedQuote, newShareToken, sharePageHtml, sharedOfferFiles,
@@ -515,7 +516,7 @@ export async function getQuoteRequests(
         })
         .skip(skip)
         .limit(pageLimit)
-        .select('-notes'),
+        .select('-notes -offerHistory'),
 
       QuoteRequest.countDocuments(
         filter
@@ -1218,6 +1219,88 @@ export function offerTranslateStatus(req, res) {
   return res.json({ success: true, data: { enabled: isTranslationEnabled() } });
 }
 
+/* Move a sent offer into quote.offerHistory (newest last, at most OFFER_HISTORY_LIMIT) */
+function archiveOfferRevision(quote, offer, by) {
+  const plain = typeof offer.toObject === 'function' ? offer.toObject() : offer;
+  const revision = plain.revision || 1;
+
+  let hasPdf = false;
+  try {
+    hasPdf = archiveOfferPdf(quote._id, revision);
+  } catch (error) {
+    console.error('Archive offer PDF error:', error);
+  }
+
+  const entry = {
+    revision,
+    language: plain.language,
+    currency: plain.currency,
+    lines: (plain.lines || []).map(({ name, details, quantity, unit, unitPrice, discount }) => ({ name, details, quantity, unit, unitPrice, discount })),
+    vatRate: plain.vatRate ?? null,
+    incoterm: plain.incoterm || '',
+    deliveryPlace: plain.deliveryPlace || '',
+    deliveryTime: plain.deliveryTime || '',
+    paymentTerms: plain.paymentTerms || '',
+    validUntil: plain.validUntil || null,
+    notes: plain.notes || '',
+    terms: plain.terms || '',
+    preparedBy: plain.preparedBy || '',
+    preparedByTitle: plain.preparedByTitle || '',
+    savedAt: plain.savedAt || null,
+    sentAt: plain.sentAt || null,
+    sentTo: plain.sentTo || '',
+    sentVia: plain.sentVia || 'email',
+    reminderCount: plain.reminders?.length || 0,
+    hasPdf,
+    archivedAt: new Date(),
+    archivedBy: by,
+  };
+
+  // A revision is archived once; a repeat (should not happen) replaces the older copy
+  const history = (quote.offerHistory || []).filter((item) => item.revision !== revision);
+  history.push(entry);
+  quote.offerHistory = history.slice(-OFFER_HISTORY_LIMIT);
+
+  try {
+    pruneArchivedOfferPdfs(quote._id, quote.offerHistory.map((item) => item.revision));
+  } catch (error) {
+    console.error('Prune offer PDFs error:', error);
+  }
+}
+
+/* The proforma PDF an earlier revision was sent with (panel only) */
+export async function downloadOfferRevisionPdf(req, res) {
+  try {
+    if (!isValidId(req.params.id) || !/^\d{1,3}$/.test(String(req.params.revision || ''))) {
+      return notFound(res);
+    }
+
+    const revision = Number(req.params.revision);
+    const quote = await QuoteRequest.findById(req.params.id).select('offerHistory').lean();
+
+    if (!quote || !(quote.offerHistory || []).some((item) => item.revision === revision && item.hasPdf)) {
+      return notFound(res);
+    }
+
+    const pdf = loadArchivedOfferPdf(quote._id, revision);
+
+    if (!pdf) {
+      return notFound(res);
+    }
+
+    const { offerNumber } = await import('../../client/src/data/offerText.js');
+    const filename = `${offerNumber(quote._id, revision)}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(pdf);
+  } catch (error) {
+    console.error('Download offer revision error:', error);
+
+    return res.status(500).json({ success: false, message: 'PDF indirilemedi.' });
+  }
+}
+
 /* Save the offer; editing an offer that was already sent starts a new revision */
 export async function saveQuoteOffer(req, res) {
   try {
@@ -1239,6 +1322,11 @@ export async function saveQuoteOffer(req, res) {
 
     const previous = quote.offer;
     const revision = previous ? (previous.sentAt ? (previous.revision || 1) + 1 : previous.revision || 1) : 1;
+
+    // The customer has this revision: keep it (and the PDF they got) before it is replaced
+    if (previous?.sentAt) {
+      archiveOfferRevision(quote, previous, req.admin?.name || req.admin?.email || '');
+    }
 
     quote.offer = {
       ...data,
