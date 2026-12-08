@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownUp, CircleDot, Languages, Search, Tag } from 'lucide-react';
+import { ArrowDownUp, CircleDot, Download, FileSpreadsheet, Languages, Search, Tag, Upload } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
-import { deletePost, listPosts } from '../../services/adminContentApi';
+import { createPost, deletePost, listPosts, updatePost } from '../../services/adminContentApi';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import Dropdown from '../../components/ui/Dropdown';
+import { exportPosts, readPostsFile } from './postExcel';
 
 const LANGS = ['tr', 'en', 'ar'];
 
@@ -62,18 +63,89 @@ export default function AdminPosts() {
   const [lang, setLang] = useState('');
   const [sort, setSort] = useState('newest');
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data } = await call(listPosts);
-        setPosts(data || []);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const fileInput = useRef(null);
+  const [excelBusy, setExcelBusy] = useState('');
+  const [notice, setNotice] = useState('');
+  // { items, errors } from postExcel.js, shown before anything is saved
+  const [preview, setPreview] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const { data } = await call(listPosts);
+      setPosts(data || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }, [call]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function downloadExcel(template) {
+    try {
+      setExcelBusy(template ? 'template' : 'export');
+      setError('');
+      setNotice('');
+      const { count, skipped } = await exportPosts(posts, { template });
+      setNotice(template
+        ? 'Boş şablon indirildi. Doldurup “Excel’den İçe Aktar” ile yükleyin.'
+        : `${count} yazı Excel’e aktarıldı.${skipped.length ? ` Excel hücresine sığmayan ${skipped.length} metin boş bırakıldı (geri yüklerken değişmez): ${skipped.join(', ')}.` : ''}`);
+    } catch (err) {
+      setError(`Excel dosyası oluşturulamadı: ${err.message}`);
+    } finally {
+      setExcelBusy('');
+    }
+  }
+
+  async function readExcel(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    try {
+      setExcelBusy('read');
+      setError('');
+      setNotice('');
+      setPreview(await readPostsFile(file, posts));
+    } catch (err) {
+      setError(`Dosya okunamadı: ${err.message}`);
+    } finally {
+      setExcelBusy('');
+    }
+  }
+
+  async function applyExcel() {
+    const steps = preview.items.filter((item) => item.action === 'create' || item.action === 'update');
+    let created = 0;
+    let updated = 0;
+    const failed = [];
+
+    setExcelBusy('apply');
+    setError('');
+
+    for (const item of steps) {
+      try {
+        if (item.action === 'create') {
+          await call(createPost, item.payload);
+          created += 1;
+        } else {
+          await call(updatePost, item.post._id, item.payload);
+          updated += 1;
+        }
+      } catch (err) {
+        failed.push(`${item.line}. satır (${item.title}): ${err.message}`);
+      }
+    }
+
+    setExcelBusy('');
+    setPreview(null);
+    setNotice(`Excel’den ${created} yeni yazı eklendi, ${updated} yazı güncellendi. Kontrol edip sitede görünmesi için “Yayınla”ya basın.`);
+    if (failed.length) setError(`Kaydedilemeyen satırlar: ${failed.join(' · ')}`);
+    await load();
+  }
 
   const categories = useMemo(
     () => [...new Set(posts.map((post) => String(post.i18n?.tr?.category || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')),
@@ -129,6 +201,118 @@ export default function AdminPosts() {
       </p>
 
       {error && <div className="adminInlineError">{error}</div>}
+      {notice && <div className="cmsMessage success">{notice}</div>}
+
+      {!loading && (
+        <div className="cmsExcelBar">
+          <div>
+            <strong><FileSpreadsheet aria-hidden="true" /> Excel ile toplu ekleme</strong>
+            <small>Yazıları Türkçe, İngilizce ve Arapça olarak Excel’de hazırlayıp toplu yükleyin. Kaydetmeden önce önizlersiniz.</small>
+          </div>
+          <div className="cmsRowActions">
+            <button type="button" className="cmsButton" onClick={() => downloadExcel(true)} disabled={Boolean(excelBusy)}>
+              <Download aria-hidden="true" />
+              {excelBusy === 'template' ? 'Hazırlanıyor…' : 'Boş Şablon'}
+            </button>
+            {posts.length > 0 && (
+              <button type="button" className="cmsButton cmsButtonInfo" onClick={() => downloadExcel(false)} disabled={Boolean(excelBusy)}>
+                <Download aria-hidden="true" />
+                {excelBusy === 'export' ? 'Hazırlanıyor…' : 'Yazıları Excel’e Aktar'}
+              </button>
+            )}
+            <button type="button" className="cmsButton cmsButtonInfo" onClick={() => fileInput.current?.click()} disabled={Boolean(excelBusy)}>
+              <Upload aria-hidden="true" />
+              {excelBusy === 'read' ? 'Okunuyor…' : 'Excel’den İçe Aktar'}
+            </button>
+            <input ref={fileInput} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={readExcel} />
+          </div>
+        </div>
+      )}
+
+      {preview && (
+        <div className="cmsExcelPreview cmsPostImport">
+          <h2>İçe aktarma önizlemesi</h2>
+
+          {preview.errors.length > 0 && (
+            <ul className="cmsExcelErrors">
+              {preview.errors.map((message) => <li key={message}>{message}</li>)}
+            </ul>
+          )}
+
+          {preview.items.length > 0 && (
+            <>
+              <p className="cmsPostImportSummary">
+                {[
+                  ['create', 'yeni yazı eklenecek'],
+                  ['update', 'yazı güncellenecek'],
+                  ['unchanged', 'yazıda değişiklik yok'],
+                  ['skip', 'satır atlanacak'],
+                ].map(([action, label]) => {
+                  const count = preview.items.filter((item) => item.action === action).length;
+                  return count ? <span key={action} className={`cmsImport-${action}`}><strong>{count}</strong> {label}</span> : null;
+                })}
+              </p>
+
+              <div className="cmsRowsTableWrap">
+                <table className="cmsRowsTable">
+                  <thead>
+                    <tr>
+                      <th>Satır</th>
+                      <th>Yazı</th>
+                      <th>İşlem</th>
+                      <th>Diller</th>
+                      <th>Ayrıntı</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.items.map((item) => (
+                      <tr key={item.line} className={`cmsImport-${item.action}`}>
+                        <td>{item.line}</td>
+                        <td>
+                          <strong>{item.title || '(başlıksız)'}</strong>
+                          {item.slug && <small className="cmsMuted">/blog/{item.slug}</small>}
+                        </td>
+                        <td>
+                          {item.action === 'create' && `Yeni (${item.status !== 'published' ? 'Taslak' : new Date(item.payload.publishedAt) > new Date() ? 'Zamanlandı' : 'Yayında'})`}
+                          {item.action === 'update' && 'Güncellenecek'}
+                          {item.action === 'unchanged' && 'Değişiklik yok'}
+                          {item.action === 'skip' && 'Atlanacak'}
+                        </td>
+                        <td>
+                          {item.langs ? (
+                            <span className="cmsLangs">
+                              {LANGS.map((lang) => <span key={lang} className={item.langs[lang] ? 'on' : ''}>{lang.toUpperCase()}</span>)}
+                            </span>
+                          ) : '—'}
+                        </td>
+                        <td className="cmsPostImportNotes">
+                          {item.reason && <span className="cmsMinus">{item.reason}</span>}
+                          {item.action === 'update' && <span>Değişen: {item.changes.join(', ')}</span>}
+                          {item.warnings.map((warning) => <span key={warning} className="cmsWarn">{warning}</span>)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          <p className="cmsHint">Dosyada olmayan yazılar değişmez. Mevcut bir yazıda boş hücre o alanı değiştirmez; kapak görseli ve bağlantılı ürünler korunur.</p>
+
+          <div className="cmsRowActions">
+            <button
+              type="button"
+              className="cmsButton cmsButtonPrimary"
+              onClick={applyExcel}
+              disabled={Boolean(excelBusy) || !preview.items.some((item) => item.action === 'create' || item.action === 'update')}
+            >
+              {excelBusy === 'apply' ? 'Kaydediliyor…' : 'Kaydet'}
+            </button>
+            <button type="button" className="cmsButton" onClick={() => setPreview(null)} disabled={excelBusy === 'apply'}>Vazgeç</button>
+          </div>
+        </div>
+      )}
 
       {!loading && posts.length > 0 && (
         <div className="adToolbar cmsPostToolbar">

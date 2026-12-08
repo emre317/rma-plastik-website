@@ -40309,3 +40309,63 @@ html[lang="ar"] .pgBody small {
   color: var(--text-secondary);
   font-size: 11.5px;
 }
+
+/* Blog posts from Excel (AdminPosts/postExcel.js) */
+
+.cmsExcelBar strong svg {
+  width: 17px;
+  height: 17px;
+  margin-inline-end: 4px;
+  vertical-align: -3px;
+  color: #1f8a5b;
+}
+
+.cmsExcelBar .cmsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cmsExcelBar .cmsButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cmsPostImportSummary {
+  margin: 0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.cmsPostImportSummary span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ink-100, #f0f1f3);
+}
+
+.cmsPostImportSummary .cmsImport-create { background: #e5f5ed; color: #1f8a5b; }
+.cmsPostImportSummary .cmsImport-update { background: #e8edfc; color: #1d4ed8; }
+.cmsPostImportSummary .cmsImport-skip { background: #fdecea; color: #b42318; }
+
+.cmsPostImport .cmsRowsTable td small {
+  display: block;
+}
+
+.cmsPostImport tr.cmsImport-skip td,
+.cmsPostImport tr.cmsImport-unchanged td {
+  color: var(--text-secondary);
+}
+
+.cmsPostImportNotes {
+  font-size: 12.5px;
+}
+
+.cmsPostImportNotes span {
+  display: block;
+}
+
+.cmsPostImportNotes span + span {
+  margin-top: 3px;
+}
