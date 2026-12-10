@@ -8540,6 +8540,30 @@ button.contactChannel {
   line-height: 1.5;
 }
 
+.cmsKeywordChecklist {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 4px;
+
+  margin: 10px 0 0;
+
+  padding: 0;
+
+  list-style: none;
+
+  font-size: 13px;
+}
+
+.cmsKeywordChecklist li.ok {
+  color: var(--success, #1a7f37);
+}
+
+.cmsKeywordChecklist li.missing {
+  color: var(--danger, #c0392b);
+}
+
 .cmsImageCover {
   aspect-ratio: 16 / 9;
 }

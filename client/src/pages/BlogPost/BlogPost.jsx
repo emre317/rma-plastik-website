@@ -62,6 +62,7 @@ export default function BlogPost() {
             mainEntityOfPage: url,
             author: { '@id': `${SITE_URL}/#organization` },
             publisher: { '@id': `${SITE_URL}/#organization` },
+            ...(text.focusKeyword ? { keywords: text.focusKeyword } : {}),
           },
         ]}
       />

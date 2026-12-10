@@ -22,7 +22,7 @@ const LANGUAGES = [
   { code: 'ar', label: 'العربية', dir: 'rtl' },
 ];
 
-const emptyText = () => ({ title: '', category: '', excerpt: '', body: '', seoTitle: '', seoDescription: '' });
+const emptyText = () => ({ title: '', category: '', excerpt: '', body: '', seoTitle: '', seoDescription: '', focusKeyword: '' });
 
 const emptyPost = {
   slug: '',
@@ -212,6 +212,15 @@ export default function AdminPostEdit() {
   const enAddress = form.slugEn || slugify(form.i18n.en.title) || trAddress;
   const seoTitle = text.seoTitle || text.title;
   const seoDescription = text.seoDescription || text.excerpt;
+  const focusKeyword = text.focusKeyword.trim();
+  const hasKeyword = (value) => Boolean(focusKeyword) && (value || '').toLocaleLowerCase('tr').includes(focusKeyword.toLocaleLowerCase('tr'));
+  const keywordChecklist = [
+    { label: 'Başlıkta geçiyor', ok: hasKeyword(text.title) },
+    { label: 'SEO başlığında geçiyor', ok: hasKeyword(seoTitle) },
+    { label: 'SEO açıklamasında / özette geçiyor', ok: hasKeyword(seoDescription) },
+    { label: 'Adreste (slug) geçiyor', ok: hasKeyword((lang === 'tr' ? trAddress : enAddress).replace(/-/g, ' ')) },
+    { label: 'Metinde geçiyor', ok: hasKeyword(text.body) },
+  ];
 
   return (
     <section className="adminContent">
@@ -332,6 +341,31 @@ export default function AdminPostEdit() {
                 <span>SEO açıklaması (boşsa özet kullanılır) – {seoDescription.length}/160</span>
                 <textarea rows={2} dir={activeLanguage.dir} value={text.seoDescription} onChange={(event) => setText('seoDescription', event.target.value)} maxLength={170} />
               </label>
+
+              <label className="cmsField">
+                <span>Hedef anahtar kelime (bu yazıyla hangi aramada çıkmak istiyorsunuz?)</span>
+                <input
+                  dir={activeLanguage.dir}
+                  value={text.focusKeyword}
+                  onChange={(event) => setText('focusKeyword', event.target.value)}
+                  maxLength={80}
+                  placeholder="örn. su deposu fiyatları"
+                />
+                <small>
+                  Google&apos;ın kendisi &quot;keywords&quot; etiketini artık sıralamada kullanmıyor; etkili olan, bu kelimenin başlık,
+                  açıklama, adres ve metinde doğal şekilde geçmesi. Aşağıdaki liste bunu kontrol eder.
+                </small>
+              </label>
+
+              {focusKeyword && (
+                <ul className="cmsKeywordChecklist">
+                  {keywordChecklist.map((item) => (
+                    <li key={item.label} className={item.ok ? 'ok' : 'missing'}>
+                      {item.ok ? '✓' : '✗'} {item.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </details>
           </div>
 

@@ -11,6 +11,9 @@ const textSchema = new mongoose.Schema(
     body: { type: String, default: '', maxlength: 60000 },
     seoTitle: { type: String, trim: true, default: '', maxlength: 70 },
     seoDescription: { type: String, trim: true, default: '', maxlength: 170 },
+    // Target search keyword/phrase for this post (not shown on the page itself,
+    // only used as a writing aid in the admin panel and in the article's JSON-LD)
+    focusKeyword: { type: String, trim: true, default: '', maxlength: 80 },
   },
   { _id: false }
 );

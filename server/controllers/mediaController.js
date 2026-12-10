@@ -6,7 +6,7 @@ import { markContentChanged } from '../models/SiteSettings.js';
 import { addressConflict, cleanAddress, freeAddress } from '../services/addressSlug.js';
 
 const LANGS = ['tr', 'en', 'ar'];
-const POST_FIELDS = { title: 160, category: 60, excerpt: 400, body: 60000, seoTitle: 70, seoDescription: 170 };
+const POST_FIELDS = { title: 160, category: 60, excerpt: 400, body: 60000, seoTitle: 70, seoDescription: 170, focusKeyword: 80 };
 const VIDEO_FIELDS = { title: 160, description: 1000 };
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
