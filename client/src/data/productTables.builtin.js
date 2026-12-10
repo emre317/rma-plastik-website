@@ -29,7 +29,7 @@ const families = [
   {
     id: 'vertical-tanks',
     group: 'vertical',
-    image: `${IMG}/rd-15000.webp`,
+    image: `${IMG}/rma-plastik-dikey-su-tanki-rd-15000.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'cap', 'outlet'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'cap', 'outlet'], [
       ['RD 100', 100, 48, 75, '40', '3/4"'],
@@ -63,14 +63,14 @@ const families = [
     // No models: shown as an "on request" card with a quote button
     id: 'underground-vertical-tanks',
     group: 'vertical',
-    image: `${ILL}/underground.svg`,
+    image: `${ILL}/rma-plastik-yeralti-tanki.svg`,
     columns: ['code'],
     rows: [],
   },
   {
     id: 'horizontal-tanks',
     group: 'horizontal',
-    image: `${IMG}/ry-1000.webp`,
+    image: `${IMG}/rma-plastik-yatay-su-tanki-ry-1000.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'length', 'cap', 'outlet'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'length', 'cap', 'outlet'], [
       ['RY 500', 500, 80, 75, 140, '40', '3/4"'],
@@ -83,7 +83,7 @@ const families = [
   {
     id: 'horizontal-cylinder-tanks',
     group: 'horizontal',
-    image: `${IMG}/ry-2000.webp`,
+    image: `${IMG}/rma-plastik-yatay-su-tanki-ry-2000.webp`,
     columns: ['code', 'volume', 'diameter', 'length', 'height', 'cap'],
     rows: rows(['code', 'volume', 'diameter', 'length', 'height', 'cap'], [
       ['RYS 1000', 1000, 105, 130, null, '40'],
@@ -98,14 +98,14 @@ const families = [
     // No models: shown as an "on request" card with a quote button
     id: 'underground-horizontal-tanks',
     group: 'horizontal',
-    image: `${ILL}/underground.svg`,
+    image: `${ILL}/rma-plastik-yeralti-tanki.svg`,
     columns: ['code'],
     rows: [],
   },
   {
     id: 'two-layer-vertical',
     group: 'twoLayer',
-    image: `${IMG}/sd-set.webp`,
+    image: `${IMG}/rma-plastik-cift-katmanli-dikey-su-tanki.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'cap'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'cap'], [
       ['ŞD 500', 500, 86, 102, '45'],
@@ -116,7 +116,7 @@ const families = [
   {
     id: 'two-layer-horizontal',
     group: 'twoLayer',
-    image: `${IMG}/sy-500.webp`,
+    image: `${IMG}/rma-plastik-cift-katmanli-yatay-su-tanki-sy-500.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'length', 'cap'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'length', 'cap'], [
       ['ŞY 500', 500, 74, 73, 135, '45'],
@@ -128,7 +128,7 @@ const families = [
   {
     id: 'textile-trolleys',
     group: 'textile',
-    image: `${IMG}/textile-trolley.webp`,
+    image: `${IMG}/rma-plastik-tekstil-arabasi.webp`,
     columns: ['code', 'volume', 'length', 'width', 'height', 'wheel'],
     rows: rows(['code', 'volume', 'length', 'width', 'height', 'wheel'], [
       ['RTA 24', 230, 71, 51, 66, '100'],
@@ -168,7 +168,7 @@ const families = [
   {
     id: 'cylinder-trolleys',
     group: 'textile',
-    image: `${IMG}/cylinder-trolley.webp`,
+    image: `${IMG}/rma-plastik-silindir-tekstil-arabasi.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'wheel'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'wheel'], [
       ['RTS 90', 640, 100, 82, '125'],
@@ -182,7 +182,7 @@ const families = [
   {
     id: 'stackable-rectangular',
     group: 'textile',
-    image: `${IMG}/stackable-trolley.webp`,
+    image: `${IMG}/rma-plastik-istiflenebilir-tekstil-arabasi.webp`,
     columns: ['code', 'volume', 'upperLength', 'bottomLength', 'height'],
     rows: rows(['code', 'volume', 'upperLength', 'bottomLength', 'height'], [
       ['RKS 110', 750, '110', 96, 90],
@@ -193,7 +193,7 @@ const families = [
   {
     id: 'stackable-cylinder',
     group: 'textile',
-    image: `${IMG}/stackable-trolley.webp`,
+    image: `${IMG}/rma-plastik-istiflenebilir-tekstil-arabasi.webp`,
     columns: ['code', 'volume', 'upperDiameter', 'bottomDiameter', 'height'],
     rows: rows(['code', 'volume', 'upperDiameter', 'bottomDiameter', 'height'], [
       ['RKS 110', 750, 110, 96, 90],
@@ -204,7 +204,7 @@ const families = [
   {
     id: 'cop-boxes',
     group: 'copBoxes',
-    image: `${IMG}/cop-box.webp`,
+    image: `${IMG}/rma-plastik-kops-kutusu.webp`,
     columns: ['code', 'volume', 'length', 'width', 'height'],
     rows: rows(['code', 'volume', 'length', 'width', 'height'], [
       ['RTK 40', 60, 42, 34, 51],
@@ -226,7 +226,7 @@ const families = [
   {
     id: 'yarn-boxes',
     group: 'copBoxes',
-    image: `${IMG}/yarn-box.webp`,
+    image: `${IMG}/rma-plastik-telef-kovasi.webp`,
     columns: ['code', 'length', 'width', 'height'],
     rows: rows(['code', 'length', 'width', 'height'], [
       ['RTLF 75', 45, 40, '67/87'],
@@ -236,7 +236,7 @@ const families = [
   {
     id: 'rope-dyeing-cans',
     group: 'ropeCans',
-    image: `${IMG}/rope-dyeing-can.webp`,
+    image: `${IMG}/rma-plastik-halat-boyama-kovasi.webp`,
     columns: ['code', 'diameter', 'height'],
     rows: rows(['code', 'diameter', 'height'], [
       ['RTHB 175', 155, 175],
@@ -248,7 +248,7 @@ const families = [
   {
     id: 'silo-tanks',
     group: 'silo',
-    image: `${IMG}/silo-tank.webp`,
+    image: `${IMG}/rma-plastik-silo-tanki.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'conical', 'cap'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'conical', 'cap'], [
       ['RS 500', 500, 80, 155, 25, '40'],
@@ -267,7 +267,7 @@ const families = [
   {
     id: 'mixer-silo-tanks',
     group: 'silo',
-    image: `${IMG}/mixer-silo-tank.webp`,
+    image: `${IMG}/rma-plastik-karistiricili-silo-tanki.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'conical', 'cap', 'reducer'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'conical', 'cap', 'reducer'], [
       ['RS 500', 500, 80, 155, 25, '40', '0,75 kW'],
@@ -285,7 +285,7 @@ const families = [
   {
     id: 'metal-stand-silo-tanks',
     group: 'silo',
-    image: `${IMG}/silo-tank.webp`,
+    image: `${IMG}/rma-plastik-silo-tanki.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'cap'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'cap'], [
       ['RSM 500', 500, 80, 155, '40'],
@@ -304,7 +304,7 @@ const families = [
   {
     id: 'salt-tanks',
     group: 'treatment',
-    image: `${IMG}/salt-tank.webp`,
+    image: `${IMG}/rma-plastik-tuz-tanki.webp`,
     columns: ['code', 'volume', 'width', 'height'],
     rows: rows(['code', 'volume', 'width', 'height'], [
       ['TUZ 100', 100, '41', 104],
@@ -317,7 +317,7 @@ const families = [
   {
     id: 'chlor-tanks',
     group: 'treatment',
-    image: `${IMG}/chlor-tank.webp`,
+    image: `${IMG}/rma-plastik-klor-tanki.webp`,
     columns: ['code', 'volume', 'width', 'height'],
     rows: rows(['code', 'volume', 'width', 'height'], [
       ['RDK 55', 55, '35 x 35', 44],
@@ -332,7 +332,7 @@ const families = [
   {
     id: 'brine-tanks',
     group: 'food',
-    image: `${IMG}/pickle-tank.webp`,
+    image: `${IMG}/rma-plastik-tursu-tanki.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'outlet'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'outlet'], [
       ['RDS 700', 700, 101, 115, '2"'],
@@ -356,7 +356,7 @@ const families = [
   {
     id: 'pickle-tanks',
     group: 'food',
-    image: `${IMG}/pickle-tank.webp`,
+    image: `${IMG}/rma-plastik-tursu-tanki.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'camber', 'throat', 'outlet', 'cap'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'camber', 'throat', 'outlet', 'cap'], [
       ['RDT 1500', 1500, 130, 180, 28, 27, '2"', '81'],
@@ -368,7 +368,7 @@ const families = [
   {
     id: 'turnip-tanks',
     group: 'food',
-    image: `${IMG}/rd-3000.webp`,
+    image: `${IMG}/rma-plastik-dikey-su-tanki-rd-3000.webp`,
     columns: ['code', 'volume', 'diameter', 'height', 'cap'],
     rows: rows(['code', 'volume', 'diameter', 'height', 'cap'], [
       ['RD 701', 700, 97, 109, '60'],
@@ -408,7 +408,7 @@ const families = [
   {
     id: 'adblue-tanks',
     group: 'fuel',
-    image: `${IMG}/adblue-tank.webp`,
+    image: `${IMG}/rma-plastik-adblue-dizel-tanki.webp`,
     columns: ['code', 'volume', 'diameter', 'height'],
     rows: rows(['code', 'volume', 'diameter', 'height'], [
       ['AdBlue 1000', 1000, 155, 188],
@@ -419,7 +419,7 @@ const families = [
   {
     id: 'road-barriers',
     group: 'barriers',
-    image: `${IMG}/road-barrier.webp`,
+    image: `${IMG}/rma-plastik-yol-bariyeri.webp`,
     columns: ['code', 'length', 'width', 'height'],
     rows: rows(['code', 'length', 'width', 'height'], [
       ['RYB 1000', '116', '20 x 50', 77],
@@ -431,7 +431,7 @@ const families = [
   {
     id: 'trash-bins',
     group: 'bins',
-    image: `${ILL}/bins.svg`,
+    image: `${ILL}/rma-plastik-cop-kovasi.svg`,
     columns: ['code', 'volume', 'height'],
     rows: rows(['code', 'volume', 'height'], [
       ['RÇK 80', 80, 67.5],
@@ -441,7 +441,7 @@ const families = [
   {
     id: 'pallets',
     group: 'pallets',
-    image: `${ILL}/pallets.svg`,
+    image: `${ILL}/rma-plastik-palet.svg`,
     columns: ['code', 'length', 'width', 'height'],
     rows: rows(['code', 'length', 'width', 'height'], [
       ['RP 70*100', 73, 103, 15],
@@ -459,7 +459,7 @@ const families = [
   {
     id: 'planters',
     group: 'planters',
-    image: `${ILL}/planters.svg`,
+    image: `${ILL}/rma-plastik-saksi.svg`,
     columns: ['code', 'width', 'lengthOrHeight', 'height', 'depth', 'diameter', 'weight'],
     rows: rows(['code', 'width', 'lengthOrHeight', 'height', 'depth', 'diameter', 'weight'], [
       ['RSP01', 50, 50, null, 50, null, 6],
@@ -521,10 +521,11 @@ export const WATER_USES = ['water', 'food', 'chemical', 'acid'];
 const verticalImage = (volume) => {
   const shots = [200, 3000, 5000, 10000, 15000, 20000, 30000, 40000];
   const best = shots.reduce((a, b) => (Math.abs(b - volume) < Math.abs(a - volume) ? b : a));
-  return `${IMG}/rd-${best}.webp`;
+  return `${IMG}/rma-plastik-dikey-su-tanki-rd-${best}.webp`;
 };
 
-const horizontalImage = (volume) => `${IMG}/ry-${volume <= 700 ? 500 : volume <= 1500 ? 1000 : 2000}.webp`;
+const horizontalImage = (volume) =>
+  `${IMG}/rma-plastik-yatay-su-tanki-ry-${volume <= 700 ? 500 : volume <= 1500 ? 1000 : 2000}.webp`;
 
 const WATER = {
   'vertical-tanks': { orientation: 'vertical', layer: 'single', uses: ['water', 'food', 'chemical', 'acid'], image: verticalImage },

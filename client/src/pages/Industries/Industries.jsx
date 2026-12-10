@@ -47,9 +47,9 @@ export default function Industries() {
         lead={t('industries.description')}
         mediaTone="fill"
         media={[
-          { src: '/images/products/adblue-tank-tall.webp' },
-          { src: '/images/products/road-barrier.webp' },
-          { src: '/images/products/cop-box.webp' },
+          { src: '/images/products/rma-plastik-adblue-dizel-tanki-dikey.webp' },
+          { src: '/images/products/rma-plastik-yol-bariyeri.webp' },
+          { src: '/images/products/rma-plastik-kops-kutusu.webp' },
         ]}
         actions={(
           <>

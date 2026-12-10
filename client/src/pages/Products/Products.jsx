@@ -57,9 +57,9 @@ export default function Products() {
         lead={t('productsPage.text')}
         mediaTone="fill"
         media={[
-          { src: '/images/products/products-cover-1.webp' },
-          { src: '/images/products/products-cover-2.webp' },
-          { src: '/images/products/products-cover-3.webp' },
+          { src: '/images/products/rma-plastik-urunler-kapak-1.webp' },
+          { src: '/images/products/rma-plastik-urunler-kapak-2.webp' },
+          { src: '/images/products/rma-plastik-urunler-kapak-3.webp' },
         ]}
         actions={(
           <>

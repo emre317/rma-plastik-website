@@ -16,5 +16,5 @@ export const machineIcons = [RefreshCw, Syringe, Wind, Waves, Recycle, Hammer];
 
 export const galleryImages = Array.from(
   { length: 16 },
-  (_, index) => `${IMAGE_ROOT}/part-${String(index + 1).padStart(2, '0')}.webp`
+  (_, index) => `${IMAGE_ROOT}/rma-plastik-ozel-rotasyon-kaliplama-parca-${String(index + 1).padStart(2, '0')}.webp`
 );

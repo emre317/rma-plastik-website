@@ -113,9 +113,9 @@ export default function ProductTables() {
           </>
         )}
         media={[
-          { src: '/images/products/silo-tank.webp' },
-          { src: '/images/products/textile-trolley.webp' },
-          { src: '/images/products/pickle-tank.webp' },
+          { src: '/images/products/rma-plastik-silo-tanki.webp' },
+          { src: '/images/products/rma-plastik-tekstil-arabasi.webp' },
+          { src: '/images/products/rma-plastik-tursu-tanki.webp' },
         ]}
         facts={[
           { value: families.length, label: p('familiesLabel') },
