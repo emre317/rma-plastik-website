@@ -28,7 +28,11 @@ function groupLink(group, members) {
 
 const portfolio = source.map((group) => {
   const custom = group.page === 'custom';
-  const members = custom ? [] : families.filter((family) => family.group === group.id);
+  // A table's own group, plus tables other groups chose to also list here
+  // (e.g. "Yeraltı Tanklar" showing the vertical/horizontal tanks too)
+  // without changing those tables' own group.
+  const included = new Set(group.includeFamilies || []);
+  const members = custom ? [] : families.filter((family) => family.group === group.id || included.has(family.id));
   const volumes = members.flatMap((family) => family.rows.map((row) => row.volume)).filter((value) => typeof value === 'number');
 
   return {

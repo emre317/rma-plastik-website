@@ -23,12 +23,21 @@ import CatalogLink, { CATALOG_PDF } from '../../components/ui/CatalogLink';
 import ToleranceNote from '../../components/ui/ToleranceNote';
 import { ModelCodeLink, ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
 
-// Tables are listed under their product group; tables of no shown group under "Diğer"
-const groupOf = (family) => portfolio.find((group) => group.families.includes(family.id))?.id || 'other';
+// Tables are listed under their product group – and, when another group chose to
+// also show them (ProductGroup.includeFamilies, e.g. "Yeraltı Tanklar" listing the
+// vertical/horizontal tanks too), under that group's section as well. Tables of no
+// shown group go under "Diğer".
+const groupOf = (family) => {
+  const ids = portfolio.filter((group) => group.families.includes(family.id)).map((group) => group.id);
+  return ids.length ? ids : ['other'];
+};
 const groups = [
   ...portfolio.filter((group) => group.members.length > 0).map((group) => group.id),
-  ...(families.some((family) => groupOf(family) === 'other') ? ['other'] : []),
+  ...(families.some((family) => groupOf(family).includes('other')) ? ['other'] : []),
 ];
+// A table's own group keeps its plain #<familyId> anchor (so existing links keep
+// working); a group it was only added to for display gets a section-qualified one.
+const sectionId = (groupId, family) => (groupId === family.group ? family.id : `${family.id}--${groupId}`);
 
 const normalise = (text) => String(text).toLocaleLowerCase('tr').replace(/\s+/g, '');
 
@@ -62,7 +71,7 @@ export default function ProductTables() {
     const [min, max] = VOLUME_RANGES[volume] || [];
 
     return families
-      .filter((family) => group === 'all' || groupOf(family) === group)
+      .filter((family) => group === 'all' || groupOf(family).includes(group))
       .map((family) => ({
         ...family,
         onRequest: family.rows.length === 0,
@@ -78,8 +87,10 @@ export default function ProductTables() {
   const shownModels = visible.reduce((sum, family) => sum + family.rows.length, 0);
   const filtered = query || group !== 'all' || volume !== 'all';
   const groupCount = (id) => families
-    .filter((family) => id === 'all' || groupOf(family) === id)
+    .filter((family) => id === 'all' || groupOf(family).includes(id))
     .reduce((sum, family) => sum + family.rows.length, 0);
+  // A selected tab shows only its own section; "all" shows every group's
+  const shownGroups = group === 'all' ? groups : [group];
 
   const jumpTo = (id) => {
     if (!id) return;
@@ -195,22 +206,25 @@ export default function ProductTables() {
         <div className="container ptLayout">
           <nav className="ptToc" aria-label={p('jumpLabel')}>
             <span className="ptTocTitle">{p('tocTitle')}</span>
-            {groups.map((groupId) => {
-              const list = visible.filter((family) => groupOf(family) === groupId);
+            {shownGroups.map((groupId) => {
+              const list = visible.filter((family) => groupOf(family).includes(groupId));
               if (list.length === 0) return null;
 
               return (
                 <div key={groupId} className="ptTocGroup">
                   <span>{groupLabel(groupId)}</span>
                   <ul>
-                    {list.map((family) => (
-                      <li key={family.id}>
-                        <a href={`#${family.id}`} onClick={(event) => { event.preventDefault(); jumpTo(family.id); }}>
-                          {familyText(family, 'title', lang, t)}
-                          <small>{family.rows.length || '–'}</small>
-                        </a>
-                      </li>
-                    ))}
+                    {list.map((family) => {
+                      const anchor = sectionId(groupId, family);
+                      return (
+                        <li key={anchor}>
+                          <a href={`#${anchor}`} onClick={(event) => { event.preventDefault(); jumpTo(anchor); }}>
+                            {familyText(family, 'title', lang, t)}
+                            <small>{family.rows.length || '–'}</small>
+                          </a>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               );
@@ -228,8 +242,8 @@ export default function ProductTables() {
             </div>
           )}
 
-          {groups.map((groupId) => {
-            const list = visible.filter((family) => groupOf(family) === groupId);
+          {shownGroups.map((groupId) => {
+            const list = visible.filter((family) => groupOf(family).includes(groupId));
             if (list.length === 0) return null;
 
             return (
@@ -243,7 +257,7 @@ export default function ProductTables() {
                   const title = familyText(family, 'title', lang, t);
 
                   return (
-                    <article key={family.id} className="ptFamily" id={family.id}>
+                    <article key={sectionId(groupId, family)} className="ptFamily" id={sectionId(groupId, family)}>
                       <header className="ptFamilyHead">
                         {family.image && (
                           <span className="ptFamilyImage">

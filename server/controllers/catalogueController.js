@@ -72,6 +72,12 @@ function groupPayload(body = {}) {
     page: GROUP_PAGES.includes(body.page) ? body.page : 'tables',
     // Left empty when not chosen, so the built-in group's category applies
     category: GROUP_CATEGORIES.includes(body.category) ? body.category : undefined,
+    // Other groups' tables to also list here, without touching their own `group`
+    includeFamilies: (Array.isArray(body.includeFamilies) ? body.includeFamilies : [])
+      .map((id) => str(id, 80).toLowerCase())
+      .filter((id) => /^[a-z0-9-]{2,80}$/.test(id))
+      .filter((id, index, list) => list.indexOf(id) === index)
+      .slice(0, 40),
     i18n: Object.fromEntries(
       Object.entries(texts(body.i18n, GROUP_TEXT)).map(([lang, text]) => [
         lang,
@@ -148,6 +154,7 @@ export async function publicProductGroups() {
     monoblock: group.monoblock,
     page: group.page,
     category: group.category || builtInCategory(group.groupId) || 'other',
+    ...(group.includeFamilies?.length ? { includeFamilies: [...group.includeFamilies] } : {}),
     i18n: groupTexts(group.i18n),
   }));
 }

@@ -50,6 +50,13 @@ const productGroupSchema = new mongoose.Schema(
     page: { type: String, enum: GROUP_PAGES, default: 'tables' },
     // No default: groups saved before this field take the built-in group's category
     category: { type: String, enum: GROUP_CATEGORIES },
+    // Product tables that belong to another group but should ALSO be listed here
+    // (e.g. "Yeraltı Tanklar" showing the vertical/horizontal tanks too), without
+    // changing those tables' own `group` (ProductFamily.familyId values)
+    includeFamilies: {
+      type: [{ type: String, trim: true, lowercase: true, match: /^[a-z0-9-]{2,80}$/ }],
+      default: [],
+    },
     i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { type: textSchema, default: () => ({}) }])),
   },
   { timestamps: true }

@@ -59,6 +59,7 @@ const empty = (order = 0) => ({
   kind: 'tables',
   category: 'other',
   monoblock: true,
+  includeFamilies: [],
   i18n: emptyTexts(),
 });
 
@@ -106,6 +107,17 @@ export default function AdminProductGroups() {
   }, []);
 
   const tablesOf = (groupId) => (families.length ? families : BUILT_IN_TABLES).filter((family) => tableGroup(family) === groupId);
+  const groupLabelOf = (groupId) => groups.find((item) => item.groupId === groupId)?.i18n?.tr?.label
+    || tr.productExplorer?.items?.[groupId]?.label || groupId;
+
+  function toggleInclude(familyId) {
+    setForm((current) => ({
+      ...current,
+      includeFamilies: current.includeFamilies.includes(familyId)
+        ? current.includeFamilies.filter((id) => id !== familyId)
+        : [...current.includeFamilies, familyId],
+    }));
+  }
 
   function edit(group) {
     setMessage(null);
@@ -124,6 +136,7 @@ export default function AdminProductGroups() {
             kind: kindOf(group),
             category: group.category || builtInGroups.find((item) => item.id === group.groupId)?.category || 'other',
             monoblock: group.monoblock !== false,
+            includeFamilies: group.includeFamilies || [],
             i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { ...emptyTexts()[code], ...group.i18n?.[code] }])),
           }
         : empty(((groups[groups.length - 1]?.order) || 0) + 10)
@@ -313,6 +326,33 @@ export default function AdminProductGroups() {
                   ) : (
                     <small className="cmsMuted">Henüz tablo yok. Tablo eklenene kadar grup sitede görünmez.</small>
                   )}
+                </div>
+              )}
+
+              {(form.kind === 'tables' || form.kind === 'waterTanks') && (
+                <div className="cmsField">
+                  <span>Diğer gruplardan da göster</span>
+                  <small className="cmsHint">
+                    İşaretlenen tablolar kendi grubunda kalır, bu grupta da ek olarak listelenir
+                    (ör. “Yeraltı Tankları” grubunda Dikey ve Yatay Tankları da göstermek için).
+                  </small>
+                  <ul className="adGroupTables adGroupIncludeList">
+                    {(families.length ? families : BUILT_IN_TABLES)
+                      .filter((family) => family.familyId && tableGroup(family) !== form.groupId)
+                      .map((family) => (
+                        <li key={family.familyId}>
+                          <label className="cmsCheck">
+                            <input
+                              type="checkbox"
+                              checked={form.includeFamilies.includes(family.familyId)}
+                              onChange={() => toggleInclude(family.familyId)}
+                            />
+                            <span>{family.i18n?.tr?.title || family.familyId}</span>
+                          </label>
+                          <small>{groupLabelOf(tableGroup(family))}</small>
+                        </li>
+                      ))}
+                  </ul>
                 </div>
               )}
 
