@@ -211,7 +211,7 @@ export default function AdminQuoteNew() {
   }, [picker]);
 
   const toItem = (family, row, quantity = 1) => {
-    const product = quoteFor(family, row);
+    const product = quoteFor(family, row, form.language);
     return {
       name: product.name,
       ref: product.ref,
@@ -222,14 +222,28 @@ export default function AdminQuoteNew() {
       quantity,
     };
   };
-  const inList = (name) => items.some((item) => item.name === name);
+  const inList = (ref) => items.some((item) => item.ref === ref);
 
   function toggleModel(family, row) {
     const item = toItem(family, row);
-    setItems((current) => (current.some((entry) => entry.name === item.name)
-      ? current.filter((entry) => entry.name !== item.name)
+    setItems((current) => (current.some((entry) => entry.ref === item.ref)
+      ? current.filter((entry) => entry.ref !== item.ref)
       : [...current, item]));
   }
+
+  // The chosen request language changed: keep already-added catalogue models'
+  // stored name/details in step with it (the picker's own labels stay Turkish)
+  useEffect(() => {
+    setItems((current) => current.map((item) => {
+      if (!item.ref) return item;
+      const [familyId, code] = item.ref.split('|');
+      const entry = catalogue.find((candidate) => candidate.family.id === familyId && candidate.row.code === code);
+      if (!entry) return item;
+      const product = quoteFor(entry.family, entry.row, form.language);
+      return { ...item, name: product.name, details: product.summary.join(' · ').slice(0, 600) };
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.language]);
 
   // Group of the form (or the list): which questions apply
   const chosenGroup = form.group === CUSTOM ? 'custom' : form.group;
@@ -563,7 +577,7 @@ export default function AdminQuoteNew() {
                   <ul className="adQnResults">
                     {pickerResults.slice(0, pickerLimit).map(({ family, row }) => {
                       const model = quoteFor(family, row);
-                      const added = inList(model.name);
+                      const added = inList(model.ref);
                       return (
                         <li key={model.ref}>
                           <button type="button" className={`adQnResult ${added ? 'added' : ''}`} onClick={() => toggleModel(family, row)} aria-pressed={added}>

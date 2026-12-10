@@ -69,15 +69,21 @@ const FAMILY_GROUP = Object.fromEntries(portfolio.flatMap((group) => group.famil
 
 const PAGE = 24;
 
-/* Selected model as one line for the sales team (e.g. "Dikey Tanklar · RD 100 · Çap (cm): 48");
-   callers may pass a Turkish `summary` so the team reads it the same in every site language */
+/* Selected model as one line for the quote request (e.g. "Dikey Tanklar · RD 100 · Çap (cm): 48"),
+   always in the site's current language so the request matches the language the customer used */
 export function summaryOf(details) {
   if (!details) return '';
 
-  return (details.summary || [details.title, details.code, ...(details.specs || []).map((spec) => `${spec.label}: ${spec.value}`)])
+  return [details.title, details.code, ...(details.specs || []).map((spec) => `${spec.label}: ${spec.value}`)]
     .filter(Boolean)
     .join(' · ')
     .slice(0, 600);
+}
+
+// `.name` stays Turkish (cart dedup key, stable across language switches); the quote request should
+// read in the site's current language instead, so build it from `.title`/`.code` for submission.
+function lineName(item) {
+  return item.title ? `${item.title} – ${item.code}` : item.name;
 }
 
 function errorMessageKey(error) {
@@ -305,14 +311,14 @@ export default function QuoteModal() {
     const listFields = cart.length
       ? {
           product: single
-            ? single.name.slice(0, 150)
-            : `${cart.length} ${q('products')}: ${cart.map((item) => item.code || item.name).join(', ')}`.slice(0, 150),
+            ? lineName(single).slice(0, 150)
+            : `${cart.length} ${q('products')}: ${cart.map((item) => item.code || lineName(item)).join(', ')}`.slice(0, 150),
           capacity: single?.capacity || '',
           quantity: single ? String(single.quantity || 1) : '',
           productDetails: single ? summaryOf(single) : '',
           productImage: single?.image || '',
           items: cart.map((item) => ({
-            name: item.name,
+            name: lineName(item),
             details: summaryOf(item),
             image: item.image || '',
             quantity: item.quantity || 1,
