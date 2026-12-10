@@ -21,6 +21,7 @@ import {
   LANGUAGE_LABELS, formatDate, quoteReference, statusLabel, statusTone, todayValue,
 } from '../../components/admin/quoteStatus';
 import Dropdown from '../../components/ui/Dropdown';
+import DateField from '../../components/ui/DateField';
 
 /*
   Teklif Talepleri → Yeni Talep: a request sales took by phone, e-mail,
@@ -413,7 +414,7 @@ export default function AdminQuoteNew() {
             <div className="adOfferRow">
               <label className="cmsField">
                 <span>Talep tarihi</span>
-                <input type="date" value={form.receivedAt} max={todayValue()} onChange={(event) => update({ receivedAt: event.target.value || todayValue() })} />
+                <DateField value={form.receivedAt} max={todayValue()} onChange={(event) => update({ receivedAt: event.target.value || todayValue() })} />
                 {show('receivedAt') ? <small className="adQnError">{problems.receivedAt}</small> : <small>Müşterinin talebi ilettiği gün; raporlarda bu tarih kullanılır.</small>}
               </label>
             </div>
@@ -826,7 +827,7 @@ export default function AdminQuoteNew() {
             <div className="adOfferRow">
               <label className="cmsField">
                 <span>Takip tarihi</span>
-                <input type="date" value={form.followUpAt} min={todayValue()} onChange={(event) => update({ followUpAt: event.target.value })} />
+                <DateField value={form.followUpAt} min={todayValue()} onChange={(event) => update({ followUpAt: event.target.value })} />
               </label>
               <div className="cmsField adOfferWide">
                 <span>&nbsp;</span>

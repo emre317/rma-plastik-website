@@ -3,6 +3,7 @@ import { CalendarOff, ChevronDown, Plus, Trash2 } from 'lucide-react';
 
 import { createMeetingBlock, deleteMeetingBlock, getMeetingBlocks } from '../../services/adminApi';
 import { istanbulParts } from '../../data/meetingForm';
+import DateField from '../../components/ui/DateField';
 
 const format = (value, options) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', ...options }).format(new Date(value));
 
@@ -89,9 +90,9 @@ export default function MeetingBlocks({ call }) {
           )}
 
           <form className="mtBlockForm" onSubmit={add}>
-            <label className="cmsField"><span>Başlangıç günü</span><input type="date" value={form.from} onChange={set('from')} required /></label>
+            <label className="cmsField"><span>Başlangıç günü</span><DateField value={form.from} onChange={set('from')} required /></label>
             {form.allDay ? (
-              <label className="cmsField"><span>Bitiş günü</span><input type="date" value={form.to} min={form.from} onChange={set('to')} placeholder="aynı gün" /></label>
+              <label className="cmsField"><span>Bitiş günü</span><DateField value={form.to} min={form.from} onChange={set('to')} placeholder="aynı gün" /></label>
             ) : (
               <>
                 <label className="cmsField"><span>Saatten</span><input type="time" value={form.startTime} onChange={set('startTime')} /></label>

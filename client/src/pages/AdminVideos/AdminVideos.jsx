@@ -6,6 +6,7 @@ import useProductGroupOptions from '../../hooks/useProductGroupOptions';
 import { youtubeThumbnail } from '../../components/content/YouTubeEmbed';
 import { createVideo, deleteVideo, listVideos, updateVideo } from '../../services/adminContentApi';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
+import DateField from '../../components/ui/DateField';
 
 const LANGS = [
   { code: 'tr', label: 'Türkçe' },
@@ -169,7 +170,7 @@ export default function AdminVideos() {
               <div className="cmsInline cmsInlineEven">
                 <label className="cmsField">
                   <span>YouTube yükleme tarihi</span>
-                  <input type="date" value={form.uploadDate} onChange={(event) => setForm({ ...form, uploadDate: event.target.value })} />
+                  <DateField value={form.uploadDate} onChange={(event) => setForm({ ...form, uploadDate: event.target.value })} />
                   <small>Google video sonuçları için gerekli.</small>
                 </label>
 

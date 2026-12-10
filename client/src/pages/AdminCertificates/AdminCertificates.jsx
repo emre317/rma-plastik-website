@@ -12,6 +12,7 @@ import {
 import pdfPreview from '../../services/pdfPreview';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { CertificateSeal } from '../../components/certificates/CertificateParts';
+import DateField from '../../components/ui/DateField';
 
 const LANGS = [
   { code: 'tr', label: 'Türkçe' },
@@ -259,10 +260,10 @@ export default function AdminCertificates() {
                 <label className="cmsField"><span>Doğrulama bağlantısı</span><input type="url" value={form.verifyUrl} onChange={set('verifyUrl')} maxLength={300} placeholder="https://…" /></label>
               </div>
               <div className="cmsInline cmsInlineEven">
-                <label className="cmsField"><span>Yayın tarihi</span><input type="date" value={form.issuedAt} onChange={set('issuedAt')} /></label>
+                <label className="cmsField"><span>Yayın tarihi</span><DateField value={form.issuedAt} onChange={set('issuedAt')} /></label>
                 <label className="cmsField">
                   <span>Geçerlilik tarihi</span>
-                  <input type="date" value={form.validUntil} min={form.issuedAt || undefined} onChange={set('validUntil')} />
+                  <DateField value={form.validUntil} min={form.issuedAt || undefined} onChange={set('validUntil')} />
                   <small>Bu tarihten sonra belge sitede otomatik gizlenir (sonraki yayında).</small>
                 </label>
               </div>

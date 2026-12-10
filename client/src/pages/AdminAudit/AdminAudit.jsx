@@ -8,6 +8,7 @@ import { listAudit } from '../../services/adminApi';
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import Dropdown from '../../components/ui/Dropdown';
+import DateField from '../../components/ui/DateField';
 import { roleLabel } from '../../components/admin/roles';
 
 const AREAS = [
@@ -124,9 +125,9 @@ export default function AdminAudit() {
           ))}
         </div>
         <div className="adDateRange">
-          <input type="date" value={filters.from} max={filters.to || undefined} aria-label="Başlangıç tarihi" onChange={(event) => setFilter({ from: event.target.value })} />
+          <DateField value={filters.from} max={filters.to || undefined} aria-label="Başlangıç tarihi" onChange={(event) => setFilter({ from: event.target.value })} />
           <span aria-hidden="true">–</span>
-          <input type="date" value={filters.to} min={filters.from || undefined} aria-label="Bitiş tarihi" onChange={(event) => setFilter({ to: event.target.value })} />
+          <DateField value={filters.to} min={filters.from || undefined} aria-label="Bitiş tarihi" onChange={(event) => setFilter({ to: event.target.value })} />
         </div>
       </div>
 

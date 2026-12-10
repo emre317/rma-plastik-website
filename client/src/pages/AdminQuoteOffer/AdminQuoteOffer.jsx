@@ -28,6 +28,7 @@ import { downloadBlob, makeOfferPdf } from './offerPdf';
 import DatasheetDocument from '../ProductDatasheet/DatasheetDocument';
 import { makeDatasheetPdf } from '../ProductDatasheet/datasheetPdf';
 import Dropdown from '../../components/ui/Dropdown';
+import DateField from '../../components/ui/DateField';
 
 const LANGS = [
   { code: 'tr', label: 'Türkçe' },
@@ -592,7 +593,7 @@ export default function AdminQuoteOffer() {
               </div>
               <label className="cmsField">
                 <span>Geçerlilik Tarihi</span>
-                <input type="date" value={offer.validUntil || ''} onChange={(event) => update({ validUntil: event.target.value })} />
+                <DateField value={offer.validUntil || ''} onChange={(event) => update({ validUntil: event.target.value })} />
               </label>
             </div>
             <div className="adQuickDates">

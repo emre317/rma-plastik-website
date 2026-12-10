@@ -12,6 +12,7 @@ import { LANGUAGE_LABELS, QUOTE_STATUSES, lossReasonLabel, todayValue } from '..
 import { formatMoney } from '../../data/offerText';
 import { exportReportFile } from '../AdminQuotes/quoteExcel';
 import SalesTargets from '../../components/admin/SalesTargets';
+import DateField from '../../components/ui/DateField';
 
 const nf = new Intl.NumberFormat('tr-TR');
 const pf = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 0 });
@@ -203,9 +204,9 @@ export default function AdminQuoteReports() {
           ))}
         </div>
         <div className="adDateRange">
-          <input type="date" value={range === 'custom' ? custom.from : period.from} max={custom.to || undefined} aria-label="Başlangıç tarihi" onChange={(event) => { setCustom({ ...custom, from: event.target.value, to: range === 'custom' ? custom.to : period.to }); setRange('custom'); }} />
+          <DateField value={range === 'custom' ? custom.from : period.from} max={custom.to || undefined} aria-label="Başlangıç tarihi" onChange={(event) => { setCustom({ ...custom, from: event.target.value, to: range === 'custom' ? custom.to : period.to }); setRange('custom'); }} />
           <span aria-hidden="true">–</span>
-          <input type="date" value={range === 'custom' ? custom.to : period.to} min={custom.from || undefined} aria-label="Bitiş tarihi" onChange={(event) => { setCustom({ from: range === 'custom' ? custom.from : period.from, to: event.target.value }); setRange('custom'); }} />
+          <DateField value={range === 'custom' ? custom.to : period.to} min={custom.from || undefined} aria-label="Bitiş tarihi" onChange={(event) => { setCustom({ from: range === 'custom' ? custom.from : period.from, to: event.target.value }); setRange('custom'); }} />
         </div>
       </div>
 

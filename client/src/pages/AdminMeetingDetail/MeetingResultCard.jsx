@@ -6,6 +6,7 @@ import { convertMeetingToQuote, saveMeetingResult } from '../../services/adminAp
 import { notifyMeetingsChanged, notifyQuotesChanged } from '../../services/adminAuth';
 import { formatDate, quoteReference } from '../../components/admin/quoteStatus';
 import { MEETING_OUTCOMES, meetingTopic } from '../../components/admin/meetingStatus';
+import DateField from '../../components/ui/DateField';
 
 /*
   "Görüşme sonucu" on a held meeting: what was agreed (notes) and the outcome.
@@ -123,7 +124,7 @@ export default function MeetingResultCard({ meeting, call, onChange, onNotice })
             </label>
             <label className="cmsField">
               <span>Takip tarihi</span>
-              <input type="date" value={followUpAt} onChange={(event) => setFollowUpAt(event.target.value)} />
+              <DateField value={followUpAt} onChange={(event) => setFollowUpAt(event.target.value)} />
             </label>
           </div>
           <small className="adHint">

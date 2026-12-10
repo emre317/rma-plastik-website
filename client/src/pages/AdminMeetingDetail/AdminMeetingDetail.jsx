@@ -21,6 +21,7 @@ import company from '../../data/company';
 import MeetingResultCard from './MeetingResultCard';
 import { isHeld } from '../../components/admin/meetingStatus';
 import { MEETING_DEFAULT_DURATION, MEETING_DURATIONS, istanbulDateTime, istanbulParts } from '../../data/meetingForm';
+import DateField from '../../components/ui/DateField';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_LOCATION = `${company.name}, ${company.address.street}, ${company.address.district}, ${company.address.country}`.replace(/ /g, ' ');
@@ -417,7 +418,7 @@ export default function AdminMeetingDetail() {
                 <div className="mtTwo">
                   <label className="cmsField">
                     <span>Tarih</span>
-                    <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+                    <DateField value={date} onChange={(event) => setDate(event.target.value)} />
                   </label>
                   <label className="cmsField">
                     <span>Saat</span>

@@ -15,6 +15,7 @@ import {
   LANGUAGE_LABELS, LOSS_REASONS, QUOTE_OUTCOMES, QUOTE_STATUSES, dayValue, followUpState, formatDate, outcomeLabel, quoteReference, statusLabel, statusTone, todayValue, DESIGN_INPUT_LABELS, NEED_LABELS,
 } from '../../components/admin/quoteStatus';
 import Dropdown from '../../components/ui/Dropdown';
+import DateField from '../../components/ui/DateField';
 import { useAdminSession } from '../../components/admin/AdminSession';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { projectRows } from '../../data/projectBrief';
@@ -780,8 +781,7 @@ export default function AdminQuoteDetail() {
 
             <label className="cmsField">
               <span>Takip Tarihi</span>
-              <input
-                type="date"
+              <DateField
                 value={dayValue(quote.followUpAt)}
                 onChange={(event) => saveTracking({ followUpAt: event.target.value || null }, 'followUp')}
               />
