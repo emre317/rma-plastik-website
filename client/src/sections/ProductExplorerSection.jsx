@@ -108,7 +108,7 @@ export default function ProductExplorerSection() {
             const body = (
               <>
                 <span className="pgMedia" aria-hidden="true">
-                  <img src={group.image} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" className={group.round ? 'round' : ''} />
+                  <img src={group.image} alt={text(group.id, 'title')} loading={index < 4 ? 'eager' : 'lazy'} decoding="async" className={group.round ? 'round' : ''} />
                   <span className="pgIndex">{String(index + 1).padStart(2, '0')}</span>
                   {group.models > 0 && <span className="pgCount">{group.models} {p('models')}</span>}
                 </span>

@@ -405,7 +405,7 @@ export default function ProductModel() {
                   <li key={item.slug} className="pmSimilarCard">
                     <LocalizedLink to={modelPath(family, item)} className="pmSimilarLink">
                       <span className="pmSimilarImage">
-                        {itemImage ? <img src={itemImage} alt="" loading="lazy" /> : <Package aria-hidden="true" />}
+                        {itemImage ? <img src={itemImage} alt={`${item.code} – ${title}`} loading="lazy" /> : <Package aria-hidden="true" />}
                       </span>
                       <strong>{item.code}</strong>
                       <span className="pmSimilarMeta">

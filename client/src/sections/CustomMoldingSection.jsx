@@ -63,7 +63,7 @@ export default function CustomMoldingSection() {
               {projects.slice(0, 4).map((project, index) => (
                 <li key={`${projectText(project, 'client', 'tr')}-${index}`} className="cmHomeProject" style={{ '--i': index }}>
                   <span className="cmDisc">
-                    {project.image && <img src={project.image} alt="" loading="lazy" decoding="async" width="400" height="400" />}
+                    {project.image && <img src={project.image} alt={projectText(project, 'title', lang)} loading="lazy" decoding="async" width="400" height="400" />}
                   </span>
                   <span className="cmHomeProjectText">
                     <strong>{projectText(project, 'client', lang)}</strong>

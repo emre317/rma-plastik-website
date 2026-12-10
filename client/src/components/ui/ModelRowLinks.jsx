@@ -97,7 +97,7 @@ export function ModelCodeLink({ family, row }) {
           aria-hidden="true"
         >
           <span className="ptPreviewImage">
-            {image ? <img src={image} alt="" /> : null}
+            {image ? <img src={image} alt={row.code} /> : null}
           </span>
           <span className="ptPreviewBody">
             <strong>{row.code}</strong>

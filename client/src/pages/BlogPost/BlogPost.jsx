@@ -92,7 +92,7 @@ export default function BlogPost() {
 
         {post.coverImage && (
           <div className="container blogPostCover">
-            <img src={post.coverImage} alt="" decoding="async" />
+            <img src={post.coverImage} alt={text.title} decoding="async" />
           </div>
         )}
 
@@ -116,7 +116,7 @@ export default function BlogPost() {
                 {related.map((group) => (
                   <LocalizedLink key={group.id} to={group.link} className="blogRelatedItem">
                     <span className="blogRelatedThumb" aria-hidden="true">
-                      <img src={group.image} alt="" loading="lazy" />
+                      <img src={group.image} alt={t(`productExplorer.items.${group.id}.title`)} loading="lazy" />
                     </span>
                     <span>
                       <strong>{t(`productExplorer.items.${group.id}.title`)}</strong>
@@ -154,7 +154,7 @@ export default function BlogPost() {
                     <LocalizedLink key={item.slug} to={`/blog/${item.slug}`} className="blogPostMoreCard">
                       <div className="blogPostMoreMedia">
                         {item.coverImage ? (
-                          <img src={item.coverImage} alt="" loading="lazy" decoding="async" />
+                          <img src={item.coverImage} alt={itemText.title} loading="lazy" decoding="async" />
                         ) : (
                           <span className="blogCardPlaceholder" aria-hidden="true">RMA</span>
                         )}

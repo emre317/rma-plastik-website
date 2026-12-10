@@ -37,7 +37,7 @@ export default function CompareTray() {
         {items.map(({ key, family, row }) => (
           <li key={key}>
             <span className="compareTrayImage">
-              {(row.image || family.image) && <img src={row.image || family.image} alt="" />}
+              {(row.image || family.image) && <img src={row.image || family.image} alt={row.code} />}
             </span>
             <span>{row.code}</span>
             <button type="button" onClick={() => toggleCompare(key)} aria-label={`${row.code} – ${t('compare.remove')}`}>

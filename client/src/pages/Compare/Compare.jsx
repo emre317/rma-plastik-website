@@ -162,7 +162,7 @@ export default function Compare() {
                               <X aria-hidden="true" />
                             </button>
                             <LocalizedLink to={modelPath(family, row)} className="compareModelImage">
-                              {row.image || family.image ? <img src={row.image || family.image} alt="" /> : <Package aria-hidden="true" />}
+                              {row.image || family.image ? <img src={row.image || family.image} alt={row.code} /> : <Package aria-hidden="true" />}
                             </LocalizedLink>
                             <LocalizedLink to={modelPath(family, row)} className="compareModelCode">{row.code}</LocalizedLink>
                             {typeof row.volume === 'number' && <strong>{num(row.volume)} L</strong>}

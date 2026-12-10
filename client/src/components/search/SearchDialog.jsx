@@ -52,7 +52,7 @@ function Thumb({ entry }) {
   if (entry.image) {
     return (
       <span className={`srThumb ${entry.type === 'models' ? 'isProduct' : ''}`}>
-        <img src={entry.image} alt="" loading="lazy" decoding="async" />
+        <img src={entry.image} alt={entry.title} loading="lazy" decoding="async" />
       </span>
     );
   }

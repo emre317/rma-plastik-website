@@ -139,7 +139,7 @@ export default function Header() {
                           <li key={group.id}>
                             <LocalizedLink to={group.link} onClick={() => setProductsOpen(false)}>
                               <span className="megaThumb">
-                                <img src={group.image} alt="" loading="lazy" decoding="async" />
+                                <img src={group.image} alt={t(`productExplorer.items.${group.id}.title`)} loading="lazy" decoding="async" />
                               </span>
                               <span className="megaText">
                                 <strong>{t(`productExplorer.items.${group.id}.label`)}</strong>

@@ -59,9 +59,9 @@ export default function Company() {
         lead={c('text')}
         mediaTone="fill"
         media={[
-          { src: '/images/products/rma-plastik-urunler-kapak-1.webp' },
-          { src: '/images/products/rma-plastik-urunler-kapak-2.webp' },
-          { src: '/images/products/rma-plastik-urunler-kapak-3.webp' },
+          { src: '/images/products/rma-plastik-urunler-kapak-1.webp', alt: 'RMA Plastik rotasyonel kalıplama ürünleri' },
+          { src: '/images/products/rma-plastik-urunler-kapak-2.webp', alt: 'RMA Plastik rotasyonel kalıplama ürünleri' },
+          { src: '/images/products/rma-plastik-urunler-kapak-3.webp', alt: 'RMA Plastik rotasyonel kalıplama ürünleri' },
         ]}
         actions={(
           <>

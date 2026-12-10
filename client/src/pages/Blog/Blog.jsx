@@ -174,12 +174,12 @@ export default function Blog() {
                               {post.coverImage ? (
                                 <img
                                   src={post.coverImage}
-                                  alt=""
+                                  alt={text.title}
                                   loading={index < 2 ? 'eager' : 'lazy'}
                                   decoding="async"
                                 />
                               ) : post.youtubeId ? (
-                                <img src={youtubeThumbnail(post.youtubeId)} alt="" loading="lazy" decoding="async" />
+                                <img src={youtubeThumbnail(post.youtubeId)} alt={text.title} loading="lazy" decoding="async" />
                               ) : (
                                 <span className="blogCardPlaceholder" aria-hidden="true">RMA</span>
                               )}
@@ -241,7 +241,7 @@ export default function Blog() {
             <div className="blogVideosRow">
               {videos.slice(0, 3).map((video) => (
                 <LocalizedLink key={video.youtubeId} to="/videos" className="blogVideoThumb">
-                  <img src={youtubeThumbnail(video.youtubeId)} alt="" loading="lazy" decoding="async" />
+                  <img src={youtubeThumbnail(video.youtubeId)} alt={videoText(video, lang, 'title')} loading="lazy" decoding="async" />
                   <span>{videoText(video, lang, 'title')}</span>
                 </LocalizedLink>
               ))}

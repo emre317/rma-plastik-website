@@ -57,9 +57,9 @@ export default function Products() {
         lead={t('productsPage.text')}
         mediaTone="fill"
         media={[
-          { src: '/images/products/rma-plastik-urunler-kapak-1.webp' },
-          { src: '/images/products/rma-plastik-urunler-kapak-2.webp' },
-          { src: '/images/products/rma-plastik-urunler-kapak-3.webp' },
+          { src: '/images/products/rma-plastik-urunler-kapak-1.webp', alt: 'RMA Plastik rotasyonel kalıplama ürünleri' },
+          { src: '/images/products/rma-plastik-urunler-kapak-2.webp', alt: 'RMA Plastik rotasyonel kalıplama ürünleri' },
+          { src: '/images/products/rma-plastik-urunler-kapak-3.webp', alt: 'RMA Plastik rotasyonel kalıplama ürünleri' },
         ]}
         actions={(
           <>
@@ -110,7 +110,7 @@ export default function Products() {
                 <LocalizedLink to={group.link} className="pfMedia" tabIndex={-1} aria-hidden="true">
                   <img
                     src={group.image}
-                    alt=""
+                    alt={text(group.id, 'title')}
                     loading={index < 3 ? 'eager' : 'lazy'}
                     decoding="async"
                     className={group.round ? 'round' : ''}

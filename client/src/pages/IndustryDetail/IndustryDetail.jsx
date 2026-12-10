@@ -107,7 +107,7 @@ export default function IndustryDetail() {
                 : t(`productExplorer.items.${item.groupData.id}.label`);
               const askQuote = () => openQuote(`${item.name} – ${industry.title}`, { hint: { group: item.group || firstGroup, stored: look.stored } });
               const media = item.image
-                ? <img src={item.image} alt="" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
+                ? <img src={item.image} alt={item.name} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
                 : <Icon className="secMediaIcon" />;
 
               return (

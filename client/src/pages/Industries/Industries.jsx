@@ -47,9 +47,9 @@ export default function Industries() {
         lead={t('industries.description')}
         mediaTone="fill"
         media={[
-          { src: '/images/products/rma-plastik-adblue-dizel-tanki-dikey.webp' },
-          { src: '/images/products/rma-plastik-yol-bariyeri.webp' },
-          { src: '/images/products/rma-plastik-kops-kutusu.webp' },
+          { src: '/images/products/rma-plastik-adblue-dizel-tanki-dikey.webp', alt: 'RMA Plastik AdBlue ve dizel tankı' },
+          { src: '/images/products/rma-plastik-yol-bariyeri.webp', alt: 'RMA Plastik yol bariyeri' },
+          { src: '/images/products/rma-plastik-kops-kutusu.webp', alt: 'RMA Plastik kops kutusu' },
         ]}
         actions={(
           <>
@@ -91,7 +91,7 @@ export default function Industries() {
                   <LocalizedLink to={`/industries/${look.slug}`} className="secCard">
                     <span className={`secCardMedia count${Math.min(images.length, 3)}`} aria-hidden="true">
                       {images.length
-                        ? images.slice(0, 3).map((src) => <img key={src} src={src} alt="" loading="lazy" decoding="async" />)
+                        ? images.slice(0, 3).map((src) => <img key={src} src={src} alt={industry.title} loading="lazy" decoding="async" />)
                         : <Icon className="secMediaIcon" />}
                       <span className="secCardIndex">{pad(index + 1)}<small> / {pad(sectors.length)}</small></span>
                     </span>

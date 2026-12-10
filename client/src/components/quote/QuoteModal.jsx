@@ -487,7 +487,7 @@ export default function QuoteModal() {
                 <ul>
                   {sent.items.map((item) => (
                     <li key={item.name}>
-                      {item.image && <img src={item.image} alt="" />}
+                      {item.image && <img src={item.image} alt={item.name} />}
                       <span>{item.name}</span>
                       <em>× {item.quantity}</em>
                     </li>
@@ -547,7 +547,7 @@ export default function QuoteModal() {
                 {cart.map((item) => (
                   <li key={item.name}>
                     <span className="qmThumb">
-                      {item.image ? <img src={item.image} alt="" /> : <Package aria-hidden="true" />}
+                      {item.image ? <img src={item.image} alt={item.code || item.name} /> : <Package aria-hidden="true" />}
                     </span>
                     <span className="qmItemText">
                       <strong>{item.code || item.name}</strong>
@@ -925,7 +925,7 @@ export default function QuoteModal() {
                       <li key={model.name}>
                         <button type="button" className={`qmResult ${added ? 'added' : ''}`} onClick={() => toggle(model)} aria-pressed={added}>
                           <span className="qmThumb">
-                            {model.image ? <img src={model.image} alt="" loading="lazy" decoding="async" /> : <Package aria-hidden="true" />}
+                            {model.image ? <img src={model.image} alt={model.name} loading="lazy" decoding="async" /> : <Package aria-hidden="true" />}
                           </span>
                           <span className="qmItemText">
                             <strong>{model.code}</strong>

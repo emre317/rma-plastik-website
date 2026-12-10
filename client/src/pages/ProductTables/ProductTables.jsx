@@ -113,9 +113,9 @@ export default function ProductTables() {
           </>
         )}
         media={[
-          { src: '/images/products/rma-plastik-silo-tanki.webp' },
-          { src: '/images/products/rma-plastik-tekstil-arabasi.webp' },
-          { src: '/images/products/rma-plastik-tursu-tanki.webp' },
+          { src: '/images/products/rma-plastik-silo-tanki.webp', alt: 'RMA Plastik silo tankı' },
+          { src: '/images/products/rma-plastik-tekstil-arabasi.webp', alt: 'RMA Plastik tekstil arabası' },
+          { src: '/images/products/rma-plastik-tursu-tanki.webp', alt: 'RMA Plastik turşu tankı' },
         ]}
         facts={[
           { value: families.length, label: p('familiesLabel') },

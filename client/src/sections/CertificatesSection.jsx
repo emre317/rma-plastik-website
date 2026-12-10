@@ -43,7 +43,16 @@ export default function CertificatesSection({ id = 'certificates' }) {
             <li key={certificate.code} className={`certMini cat-${categoryOf(certificate)}`}>
               <LocalizedLink to={`/certificates#${certificateAnchor(certificate)}`} className="certMiniLink">
                 <span className="certMiniSheet" aria-hidden="true">
-                  {certificate.image && <img src={certificate.image} alt="" loading="lazy" decoding="async" width="900" height="1273" />}
+                  {certificate.image && (
+                    <img
+                      src={certificate.image}
+                      alt={`${certificate.code} – ${certificateText(certificate, 'title', lang)}`}
+                      loading="lazy"
+                      decoding="async"
+                      width="900"
+                      height="1273"
+                    />
+                  )}
                 </span>
                 <CertificateSeal certificate={certificate} size="sm" />
                 <span className="certMiniBody">

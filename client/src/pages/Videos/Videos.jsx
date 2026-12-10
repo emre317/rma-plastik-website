@@ -144,7 +144,7 @@ export default function Videos() {
                           <li key={video.youtubeId}>
                             <button type="button" className={active ? 'active' : ''} aria-current={active ? 'true' : undefined} onClick={() => choose(video)}>
                               <span className="vdThumb">
-                                <img src={youtubeThumbnail(video.youtubeId, 'mqdefault')} alt="" loading="lazy" decoding="async" />
+                                <img src={youtubeThumbnail(video.youtubeId, 'mqdefault')} alt={title(video)} loading="lazy" decoding="async" />
                                 <PlayCircle aria-hidden="true" />
                               </span>
                               <span className="vdItemText">

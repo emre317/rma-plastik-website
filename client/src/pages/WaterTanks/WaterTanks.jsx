@@ -277,9 +277,9 @@ export default function WaterTanks() {
         actions={<FinderCta tone="glass" />}
         mediaTone="fill"
         media={[
-          { src: '/images/products/rma-plastik-su-tanki-kapak-1.webp' },
-          { src: '/images/products/rma-plastik-su-tanki-kapak-2.webp' },
-          { src: '/images/products/rma-plastik-su-tanki-kapak-3.webp' },
+          { src: '/images/products/rma-plastik-su-tanki-kapak-1.webp', alt: 'RMA Plastik polietilen su tankı' },
+          { src: '/images/products/rma-plastik-su-tanki-kapak-2.webp', alt: 'RMA Plastik polietilen su tankı' },
+          { src: '/images/products/rma-plastik-su-tanki-kapak-3.webp', alt: 'RMA Plastik polietilen su tankı' },
         ]}
         facts={[
           { value: waterTanks.length, label: w('statModels') },
