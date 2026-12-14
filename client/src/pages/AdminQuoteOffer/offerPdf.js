@@ -9,9 +9,55 @@ const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
 const MARGIN_MM = 12;
 
+/*
+  .ofDoc and .dsSheet (the two document containers this draws) both switch
+  to flex layout only once global.css has actually loaded and applied; a
+  plain block is the browser's default for a div/article, meaning the
+  stylesheet is missing (slow or dropped mobile connection, a cached page
+  left pointing at a build's CSS file after a newer one replaced it, a
+  blocked request, …). Capturing it in that state bakes an unstyled page
+  into the PDF a customer receives, so wait for it, retrying the stylesheet
+  once on a slow/dropped connection, and fail loudly if it never applies.
+*/
+function retryStylesheets() {
+  document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
+    let loaded;
+    try {
+      loaded = !!(link.sheet && link.sheet.cssRules.length);
+    } catch {
+      loaded = true; // cross-origin stylesheet: can't inspect it, so don't touch it
+    }
+    if (loaded) return;
+
+    const url = new URL(link.href, document.baseURI);
+    url.searchParams.set('retry', Date.now().toString());
+    link.href = url.toString();
+  });
+}
+
+async function ensureStylesLoaded(element, { timeoutMs = 10000, intervalMs = 200, retryAfterMs = 2000 } = {}) {
+  const stylesApplied = () => window.getComputedStyle(element).display === 'flex';
+  const start = Date.now();
+  const deadline = start + timeoutMs;
+  let retried = false;
+
+  while (!stylesApplied()) {
+    if (Date.now() >= deadline) {
+      throw new Error('Sayfa tasarımı (CSS) yüklenemedi; PDF biçimsiz çıkardı. Sayfayı yenileyip tekrar deneyin.');
+    }
+    if (!retried && Date.now() - start >= retryAfterMs) {
+      retried = true;
+      retryStylesheets();
+    }
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => { setTimeout(resolve, intervalMs); });
+  }
+}
+
 export async function makeOfferPdf(element, html2canvasOptions = {}) {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
 
+  await ensureStylesLoaded(element);
   if (document.fonts?.ready) await document.fonts.ready;
 
   const scale = 2;
