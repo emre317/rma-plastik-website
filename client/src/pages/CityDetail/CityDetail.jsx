@@ -11,7 +11,8 @@ import { useQuote } from '../../components/quote/QuoteContext';
 import useLanguage from '../../hooks/useLanguage';
 import cities, { findCity } from '../../data/cities';
 import { sectorProduct } from '../../data/industries';
-import { familyText } from '../../data/productTables';
+import { capacityProduct, familyText } from '../../data/productTables';
+import formatNumber from '../../utils/formatNumber';
 
 /*
   One city page (/cities/:slug, /tr/sehirler/<slugTr>): the text, image and
@@ -26,6 +27,7 @@ export default function CityDetail() {
   const { code: lang } = useLanguage();
 
   const p = (key, options) => t(`pages.cities.${key}`, options);
+  const num = (value) => formatNumber(value, lang);
   const city = findCity(slug);
 
   if (!city) {
@@ -56,10 +58,15 @@ export default function CityDetail() {
   const others = cities.filter((item) => item.slug !== city.slug);
   const path = `/cities/${city.slug}`;
 
-  const products = city.products.map((entry) => ({
-    ...sectorProduct(entry),
-    name: entry.i18n?.[lang]?.name || entry.i18n?.tr?.name || '',
-  })).filter((item) => item.name);
+  const products = city.products.map((entry) => {
+    const name = entry.i18n?.[lang]?.name || entry.i18n?.tr?.name || '';
+    if (entry.volume > 0) {
+      const capacity = capacityProduct(entry.volume);
+      if (!capacity) return null;
+      return { ...capacity, image: entry.image || capacity.image, name: name || `${num(entry.volume)} Litre Su Deposu` };
+    }
+    return { ...sectorProduct(entry), name };
+  }).filter((item) => item && item.name);
 
   const sections = city.sections
     .map((section) => {
@@ -146,7 +153,8 @@ export default function CityDetail() {
               {products.map((item, i) => {
                 const description = item.familyData
                   ? familyText(item.familyData, 'text', lang, t) || t(`productExplorer.items.${item.groupData?.id}.description`)
-                  : item.groupData ? t(`productExplorer.items.${item.groupData.id}.description`) : '';
+                  : item.groupData ? t(`productExplorer.items.${item.groupData.id}.description`)
+                  : item.volume ? p('capacityCardText') : '';
                 const media = item.image
                   ? <img src={item.image} alt={item.name} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
                   : null;

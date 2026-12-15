@@ -7,6 +7,8 @@ import usePageTitle from '../../hooks/usePageTitle';
 import slugifyAddress, { typingSlug } from '../../utils/slugify';
 import useProductGroupOptions, { tableGroup } from '../../hooks/useProductGroupOptions';
 import builtInFamilies from '../../data/productTables.builtin';
+import { capacityVolumes } from '../../data/productTables';
+import formatNumber from '../../utils/formatNumber';
 import tr from '../../i18n/locales/tr';
 import Dropdown from '../../components/ui/Dropdown';
 import { createCity, getCity, listFamilies, updateCity, uploadCityImage, uploadProductImage } from '../../services/adminContentApi';
@@ -19,7 +21,9 @@ const LANGS = [
 ];
 
 const names = () => Object.fromEntries(LANGS.map(({ code }) => [code, { name: '' }]));
-const emptyProduct = () => ({ key: Math.random().toString(36).slice(2), group: '', families: [], image: '', i18n: names() });
+const emptyProduct = () => ({ key: Math.random().toString(36).slice(2), kind: 'group', group: '', families: [], volume: 0, image: '', i18n: names() });
+
+const volumeOptions = capacityVolumes.map((volume) => ({ value: String(volume), label: `${formatNumber(volume, 'tr')} L` }));
 
 const sectionTexts = () => Object.fromEntries(LANGS.map(({ code }) => [code, { title: '', body: '' }]));
 const emptySection = () => ({ key: Math.random().toString(36).slice(2), i18n: sectionTexts() });
@@ -104,8 +108,10 @@ export default function AdminCityEdit() {
           i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { ...emptyText(), ...data.i18n?.[code] }])),
           products: (data.products || []).map((product) => ({
             ...emptyProduct(),
+            kind: product.volume > 0 ? 'capacity' : 'group',
             group: product.group || '',
             families: product.families || [],
+            volume: product.volume || 0,
             image: product.image || '',
             i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { name: product.i18n?.[code]?.name || '' }])),
           })),
@@ -156,6 +162,25 @@ export default function AdminCityEdit() {
     setProducts((list) => list.map((item, i) => (i === index
       ? { ...item, group: value, families: [], i18n: { ...item.i18n, tr: { name } } }
       : item)));
+  }
+
+  function chooseVolume(index, value) {
+    const volume = Number(value) || 0;
+    const product = form.products[index];
+    const name = product.i18n.tr.name || (volume ? `${formatNumber(volume, 'tr')} Litre Su Deposu` : '');
+    setProducts((list) => list.map((item, i) => (i === index
+      ? { ...item, volume, i18n: { ...item.i18n, tr: { name } } }
+      : item)));
+  }
+
+  // 'group' (ürün grubu/tablo) veya 'capacity' (tek bir hacim/litre): ikisi aynı anda olamaz
+  function setProductKind(index, kind) {
+    setProducts((list) => list.map((item, i) => {
+      if (i !== index) return item;
+      return kind === 'capacity'
+        ? { ...item, kind, group: '', families: [] }
+        : { ...item, kind, volume: 0 };
+    }));
   }
 
   function toggleTable(index, familyId) {
@@ -265,9 +290,9 @@ export default function AdminCityEdit() {
       return;
     }
 
-    const missingGroup = form.products.findIndex((product) => !product.group);
+    const missingGroup = form.products.findIndex((product) => !product.group && !product.volume);
     if (missingGroup >= 0) {
-      setMessage({ type: 'error', text: `${missingGroup + 1}. ürün için bir ürün grubu seçin.` });
+      setMessage({ type: 'error', text: `${missingGroup + 1}. ürün için bir ürün grubu veya hacim seçin.` });
       return;
     }
 
@@ -275,7 +300,7 @@ export default function AdminCityEdit() {
       ...form,
       citySlug: form.citySlug || slugify(form.i18n.en.title || form.i18n.tr.title),
       slugTr: slugifyAddress(form.slugTr),
-      products: form.products.map(({ group, families: list, image, i18n }) => ({ group, families: list, image, i18n })),
+      products: form.products.map(({ group, families: list, volume, image, i18n }) => ({ group, families: list, volume, image, i18n })),
       sections: form.sections.map(({ i18n }) => ({ i18n })),
     };
 
@@ -434,7 +459,8 @@ export default function AdminCityEdit() {
             <div>
               <h2>Bu Şehirde Öne Çıkan Ürünler ({form.products.length})</h2>
               <p className="cmsMuted">
-                Ürün grubunu seçin; grubun yalnızca bazı tabloları bu şehre uyuyorsa onları işaretleyin, hiçbiri işaretli değilse grubun tamamı kullanılır.
+                İki tür kart ekleyebilirsiniz: <strong>Ürün grubu</strong> (grubun tamamı veya yalnızca işaretlediğiniz tablolar) ya da <strong>Hacim</strong>
+                (tek bir litre değeri — ör. 1.000 L — için gerçek modelin görseliyle kart, su depoları kapasite sayfasına bağlanır).
                 Bu şehre özel bir ad yazmak isterseniz (ör. “Mersin’de En Çok Tercih Edilen Dikey Tanklar”) adı değiştirebilirsiniz.
               </p>
             </div>
@@ -451,22 +477,43 @@ export default function AdminCityEdit() {
             <ol className="adSectorProductList">
               {form.products.map((product, index) => {
                 const groupTables = product.group ? tablesOf(product.group) : [];
+                const kind = product.kind || (product.volume ? 'capacity' : 'group');
 
                 return (
                   <li key={product.key}>
                     <span className="adSectorProductIndex">{index + 1}</span>
 
                     <div className="adSectorProductFields">
+                      <div className="cmsInline">
+                        <button type="button" className={`cmsColumnChip ${kind === 'group' ? 'on' : ''}`} onClick={() => setProductKind(index, 'group')}>Ürün grubu</button>
+                        <button type="button" className={`cmsColumnChip ${kind === 'capacity' ? 'on' : ''}`} onClick={() => setProductKind(index, 'capacity')}>Hacim (Litre)</button>
+                      </div>
+
                       <div className="cmsInline cmsInlineEven">
                         <div className="cmsField">
-                          <span>Ürün grubu</span>
-                          <Dropdown
-                            value={product.group}
-                            onChange={(value) => chooseGroup(index, value)}
-                            label="Ürün grubu"
-                            searchable
-                            options={groupOptions}
-                          />
+                          {kind === 'capacity' ? (
+                            <>
+                              <span>Hacim</span>
+                              <Dropdown
+                                value={product.volume ? String(product.volume) : ''}
+                                onChange={(value) => chooseVolume(index, value)}
+                                label="Hacim"
+                                searchable
+                                options={volumeOptions}
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <span>Ürün grubu</span>
+                              <Dropdown
+                                value={product.group}
+                                onChange={(value) => chooseGroup(index, value)}
+                                label="Ürün grubu"
+                                searchable
+                                options={groupOptions}
+                              />
+                            </>
+                          )}
                         </div>
 
                         <label className="cmsField">
@@ -475,13 +522,13 @@ export default function AdminCityEdit() {
                             dir={activeLanguage.dir}
                             value={product.i18n[lang].name}
                             maxLength={120}
-                            placeholder={lang === 'tr' ? 'ör. Dikey Su Tankları' : product.i18n.tr.name}
+                            placeholder={lang === 'tr' ? (kind === 'capacity' ? 'ör. 1.000 Litre Su Deposu' : 'ör. Dikey Su Tankları') : product.i18n.tr.name}
                             onChange={(event) => setName(index, event.target.value)}
                           />
                         </label>
                       </div>
 
-                      {groupTables.length > 1 && (
+                      {kind === 'group' && groupTables.length > 1 && (
                         <div className="adSectorTables">
                           <span>Tablolar:</span>
                           {groupTables.map((family) => (
@@ -492,6 +539,10 @@ export default function AdminCityEdit() {
                           ))}
                           <small className="cmsMuted">{product.families.length ? `${product.families.length} tablo seçili` : 'Grubun tamamı'}</small>
                         </div>
+                      )}
+
+                      {kind === 'capacity' && (
+                        <small className="cmsMuted">Bu kart, seçilen hacimdeki gerçek modele ve /water-tanks/{product.volume || '…'} sayfasına bağlanır.</small>
                       )}
 
                       <div className="adSectorImage">
@@ -507,7 +558,7 @@ export default function AdminCityEdit() {
                               <button type="button" className="cmsButton cmsButtonDanger" onClick={() => setProduct(index, { image: '' })}>Kaldır</button>
                             )}
                           </div>
-                          <small className="cmsMuted">İsteğe bağlı. Boş bırakılırsa ürün grubunun / tablonun görseli kullanılır.</small>
+                          <small className="cmsMuted">İsteğe bağlı. Boş bırakılırsa ürün grubunun / tablonun / seçilen hacmin görseli kullanılır.</small>
                         </div>
                       </div>
                     </div>

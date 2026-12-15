@@ -16,12 +16,14 @@ const cities = source.map((city) => ({
   // Products featured on this city page (sectorProduct() in data/industries.js resolves group/family/image/link)
   products: (city.products || []).map((entry) => {
     const families = Array.isArray(entry.families) ? entry.families : [];
+    const volume = Number(entry.volume) || 0;
     return {
       group: entry.group || '',
       families,
       family: families[0] || '',
+      volume,
       image: typeof entry.image === 'string' ? entry.image : '',
-      quote: !entry.group,
+      quote: !entry.group && !volume,
       i18n: entry.i18n || {},
     };
   }),
