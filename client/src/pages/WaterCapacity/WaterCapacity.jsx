@@ -13,14 +13,13 @@ import useLanguage from '../../hooks/useLanguage';
 import useModelQuote from '../../hooks/useModelQuote';
 import formatNumber from '../../utils/formatNumber';
 import { capacityPath, capacityVolumes, modelPath, waterTanks } from '../../data/productTables';
-import deliveryRegions from '../../data/deliveryRegions';
 import { absoluteUrl } from '../../seo/site';
 
 /*
   One water tank capacity (/water-tanks/:volume), e.g. /water-tanks/5000:
   the real models of that volume from the catalogue tables, a short buying
-  guide, neighbouring capacities and the delivery regions. No volume or
-  measurement here is invented — everything comes from data/productTables.js.
+  guide and neighbouring capacities. No volume or measurement here is
+  invented — everything comes from data/productTables.js.
 */
 export default function WaterCapacity() {
   const { volume: volumeParam } = useParams();
@@ -170,36 +169,6 @@ export default function WaterCapacity() {
             <h2 id="capacity-guide">{p('guideTitle', { volume: num(volume) })}</h2>
           </div>
           <p className="cmLead">{p('guideText', { volume: num(volume) })}</p>
-        </div>
-      </section>
-
-      <section className="cmBlock secPage" aria-labelledby="capacity-regions">
-        <div className="container">
-          <div className="cmSectionHead cmSectionHeadSplit">
-            <div>
-              <p className="eyebrow">{t('nav.deliveryRegions')}</p>
-              <h2 id="capacity-regions">{p('regionsTitle')}</h2>
-            </div>
-            <p className="cmLead">{p('regionsText')}</p>
-          </div>
-
-          <ul className="secOtherList">
-            {deliveryRegions.map((region) => {
-              const Icon = region.icon;
-              return (
-                <li key={region.id}>
-                  <LocalizedLink to={`/delivery-regions/${region.id}`}>
-                    <span className="secIcon" aria-hidden="true"><Icon /></span>
-                    <span>
-                      <strong>{t(`deliveryRegions.regions.${region.id}.name`)}</strong>
-                      <small>{region.provinces.length} {p('provincesLabel')}</small>
-                    </span>
-                    <Arrow />
-                  </LocalizedLink>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </section>
 

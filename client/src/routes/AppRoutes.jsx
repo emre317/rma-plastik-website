@@ -13,8 +13,6 @@ const {
   ProductDetail,
   WaterTanks,
   WaterCapacity,
-  DeliveryRegions,
-  DeliveryRegionDetail,
   ProductTables,
   ProductModel,
   ProductDatasheet,
@@ -89,8 +87,6 @@ export default function AppRoutes() {
 
         <Route path="water-tanks" element={<WaterTanks />} />
         <Route path="water-tanks/:volume" element={<WaterCapacity />} />
-        <Route path="delivery-regions" element={<DeliveryRegions />} />
-        <Route path="delivery-regions/:region" element={<DeliveryRegionDetail />} />
         <Route path="tank-finder" element={<TankFinder />} />
         <Route path="compare" element={<Compare />} />
         <Route path="product-tables" element={<ProductTables />} />

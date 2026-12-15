@@ -37,16 +37,10 @@ export default function Cities() {
         accent={p('titleAccent')}
         lead={p('description')}
         actions={(
-          <>
-            <button type="button" className="button primary quoteButton" onClick={() => openQuote()}>
-              <span>{t('common.requestQuote')}</span>
-              <Arrow className="buttonArrow" />
-            </button>
-            <LocalizedLink to="/delivery-regions" className="button ghost">
-              <span>{t('nav.deliveryRegions')}</span>
-              <Arrow className="buttonArrow" />
-            </LocalizedLink>
-          </>
+          <button type="button" className="button primary quoteButton" onClick={() => openQuote()}>
+            <span>{t('common.requestQuote')}</span>
+            <Arrow className="buttonArrow" />
+          </button>
         )}
         facts={[{ value: cities.length, label: p('citiesLabel') }]}
       />
