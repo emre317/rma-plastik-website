@@ -336,6 +336,7 @@ const en = {
   footer: {
     description:
       'Industrial polyethylene manufacturing and engineered product solutions.',
+    citySuffix: 'Water Tank',
     groups: {
       company: 'Company',
       products: 'Products',

@@ -165,13 +165,16 @@ export default function Footer() {
               </h3>
 
               <ul>
-                {footerCities.map((city) => (
-                  <li key={city.slug}>
-                    <LocalizedLink to={`/cities/${city.slug}`}>
-                      {city.i18n?.[lang]?.title || city.i18n?.tr?.title || city.slug}
-                    </LocalizedLink>
-                  </li>
-                ))}
+                {footerCities.map((city) => {
+                  const title = city.i18n?.[lang]?.title || city.i18n?.tr?.title || city.slug;
+                  return (
+                    <li key={city.slug}>
+                      <LocalizedLink to={`/cities/${city.slug}`}>
+                        {title} {t('footer.citySuffix')}
+                      </LocalizedLink>
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
           )}

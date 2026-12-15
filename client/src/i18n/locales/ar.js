@@ -336,6 +336,7 @@ const ar = {
   footer: {
     description:
       'تصنيع البولي إيثيلين الصناعي وحلول المنتجات الهندسية.',
+    citySuffix: 'خزان مياه',
     groups: {
       company: 'الشركة',
       products: 'المنتجات',
