@@ -33623,6 +33623,41 @@ select:disabled {
   opacity: 0.45;
 }
 
+/* City page extra sections (Fiyatları/Modelleri/Özellikleri/...): admin-authored cards */
+.cityExtraSectionsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.cityExtraSection {
+  padding: 28px 30px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(16, 19, 23, 0.06);
+}
+
+.cityExtraSection h3 {
+  margin: 0 0 12px;
+  font-size: 19px;
+}
+
+.cityExtraSection p {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.cityExtraSection p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .cityExtraSectionsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .secGrid .pfActions {
   padding-top: 16px;
 }

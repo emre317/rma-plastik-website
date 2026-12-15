@@ -21,6 +21,17 @@ const LANGS = [
 const names = () => Object.fromEntries(LANGS.map(({ code }) => [code, { name: '' }]));
 const emptyProduct = () => ({ key: Math.random().toString(36).slice(2), group: '', families: [], image: '', i18n: names() });
 
+const sectionTexts = () => Object.fromEntries(LANGS.map(({ code }) => [code, { title: '', body: '' }]));
+const emptySection = () => ({ key: Math.random().toString(36).slice(2), i18n: sectionTexts() });
+
+// Başlık önerileri (rakibin sayfa yapısından alınan başlık kalıpları; metni admin yazar)
+const SECTION_TEMPLATES = [
+  '{sehir} Tonluk Depo Fiyatları',
+  '{sehir} Tonluk Depo Modelleri',
+  '{sehir} Tonluk Depo Özellikleri',
+  '{sehir} Tonluk Su Depoları',
+];
+
 // Brochure tables while none are saved in the panel
 const BUILT_IN_TABLES = builtInFamilies.map((family) => ({
   familyId: family.id,
@@ -49,6 +60,7 @@ const emptyCity = {
   image: '',
   i18n: Object.fromEntries(LANGS.map(({ code }) => [code, emptyText()])),
   products: [],
+  sections: [],
 };
 
 /* One city page (/sehirler/<slugTr>): own text, image and SEO title/description */
@@ -96,6 +108,13 @@ export default function AdminCityEdit() {
             families: product.families || [],
             image: product.image || '',
             i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { name: product.i18n?.[code]?.name || '' }])),
+          })),
+          sections: (data.sections || []).map((section) => ({
+            ...emptySection(),
+            i18n: Object.fromEntries(LANGS.map(({ code }) => [code, {
+              title: section.i18n?.[code]?.title || '',
+              body: section.i18n?.[code]?.body || '',
+            }])),
           })),
         });
       } catch (err) {
@@ -155,6 +174,40 @@ export default function AdminCityEdit() {
       tone: 'danger',
     });
     if (ok) setProducts((list) => list.filter((_, i) => i !== index));
+  }
+
+  const setSections = (update) => setForm((current) => ({ ...current, sections: update(current.sections) }));
+  const setSectionText = (index, field, value) =>
+    setSections((list) => list.map((item, i) => (i === index
+      ? { ...item, i18n: { ...item.i18n, [lang]: { ...item.i18n[lang], [field]: value } } }
+      : item)));
+
+  const moveSection = (index, delta) =>
+    setSections((list) => {
+      const target = index + delta;
+      if (target < 0 || target >= list.length) return list;
+      const next = [...list];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+
+  function addSection(titleTemplate) {
+    const section = emptySection();
+    if (titleTemplate) {
+      const cityTitle = form.i18n.tr.title || 'Şehir';
+      section.i18n.tr.title = titleTemplate.replace('{sehir}', cityTitle);
+    }
+    setSections((list) => [...list, section]);
+  }
+
+  async function removeSection(index, title) {
+    const ok = await confirm({
+      title: 'Bölüm kaldırılsın mı?',
+      message: `${title?.trim() || 'Bu bölüm'} şehir sayfasından kaldırılır. Değişiklik "Kaydet" ile kalıcı olur.`,
+      confirmLabel: 'Kaldır',
+      tone: 'danger',
+    });
+    if (ok) setSections((list) => list.filter((_, i) => i !== index));
   }
 
   // Photo of one product: the file input is shared, `uploadFor` is the product's key
@@ -223,6 +276,7 @@ export default function AdminCityEdit() {
       citySlug: form.citySlug || slugify(form.i18n.en.title || form.i18n.tr.title),
       slugTr: slugifyAddress(form.slugTr),
       products: form.products.map(({ group, families: list, image, i18n }) => ({ group, families: list, image, i18n })),
+      sections: form.sections.map(({ i18n }) => ({ i18n })),
     };
 
     try {
@@ -461,6 +515,76 @@ export default function AdminCityEdit() {
                       <button type="button" onClick={() => moveProduct(index, -1)} disabled={index === 0} aria-label="Yukarı taşı"><ArrowUp aria-hidden="true" /></button>
                       <button type="button" onClick={() => moveProduct(index, 1)} disabled={index === form.products.length - 1} aria-label="Aşağı taşı"><ArrowDown aria-hidden="true" /></button>
                       <button type="button" className="danger" onClick={() => removeProduct(index, product.i18n?.tr?.name)} aria-label="Ürünü kaldır"><Trash2 aria-hidden="true" /></button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+
+        <div className="cmsCard adSectorProducts">
+          <div className="adSectorProductsHead">
+            <div>
+              <h2>Sayfa Bölümleri ({form.sections.length})</h2>
+              <p className="cmsMuted">
+                Genel açıklamanın altına, kendi başlığı olan ek bölümler ekleyin (ör. fiyat, model, özellik bilgisi).
+                Her bölümün başlığını ve metnini kendiniz yazın; bu şehre dair gerçek olmayan bilgi veya rakamsal iddia eklemeyin.
+              </p>
+            </div>
+            <button type="button" className="cmsButton" onClick={() => addSection()}>
+              <Plus aria-hidden="true" /> Bölüm ekle
+            </button>
+          </div>
+
+          <div className="cmsRowActions">
+            {SECTION_TEMPLATES.map((template) => (
+              <button key={template} type="button" className="cmsButton cmsButtonGhost" onClick={() => addSection(template)}>
+                <Plus aria-hidden="true" /> {template.replace('{sehir}', form.i18n.tr.title || 'Şehir')}
+              </button>
+            ))}
+          </div>
+
+          {form.sections.length === 0 ? (
+            <p className="cmsEmpty">Henüz bölüm eklenmedi. Yukarıdaki hazır başlıklardan birini seçin veya “Bölüm ekle” ile başlayın.</p>
+          ) : (
+            <ol className="adSectorProductList">
+              {form.sections.map((section, index) => {
+                const sectionText = section.i18n[lang];
+                return (
+                  <li key={section.key}>
+                    <span className="adSectorProductIndex">{index + 1}</span>
+
+                    <div className="adSectorProductFields">
+                      <label className="cmsField">
+                        <span>Başlık ({activeLanguage.label}){lang === 'tr' ? ' *' : ''}</span>
+                        <input
+                          dir={activeLanguage.dir}
+                          value={sectionText.title}
+                          maxLength={160}
+                          placeholder={lang === 'tr' ? `ör. ${(form.i18n.tr.title || 'Şehir')} Tonluk Depo Fiyatları` : section.i18n.tr.title}
+                          onChange={(event) => setSectionText(index, 'title', event.target.value)}
+                        />
+                      </label>
+
+                      <label className="cmsField">
+                        <span>Metin ({activeLanguage.label})</span>
+                        <textarea
+                          dir={activeLanguage.dir}
+                          rows={6}
+                          value={sectionText.body}
+                          maxLength={3000}
+                          placeholder={lang === 'tr' ? 'Bu başlık altında yazılacak gerçek, bu şehre özel bilgi.' : section.i18n.tr.body}
+                          onChange={(event) => setSectionText(index, 'body', event.target.value)}
+                        />
+                        <small>{sectionText.body.length}/3000</small>
+                      </label>
+                    </div>
+
+                    <span className="cmsRowTools adSectorProductActions">
+                      <button type="button" onClick={() => moveSection(index, -1)} disabled={index === 0} aria-label="Yukarı taşı"><ArrowUp aria-hidden="true" /></button>
+                      <button type="button" onClick={() => moveSection(index, 1)} disabled={index === form.sections.length - 1} aria-label="Aşağı taşı"><ArrowDown aria-hidden="true" /></button>
+                      <button type="button" className="danger" onClick={() => removeSection(index, section.i18n?.tr?.title)} aria-label="Bölümü kaldır"><Trash2 aria-hidden="true" /></button>
                     </span>
                   </li>
                 );

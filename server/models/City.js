@@ -25,6 +25,23 @@ const nameSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const sectionTextSchema = new mongoose.Schema(
+  {
+    title: { type: String, trim: true, default: '', maxlength: 160 },
+    body: { type: String, trim: true, default: '', maxlength: 3000 },
+  },
+  { _id: false }
+);
+
+// A titled sub-section on a city page (e.g. "Mersin Tonluk Depo Fiyatları"): admin
+// adds as many as they want, each with its own heading + body text per language
+const sectionSchema = new mongoose.Schema(
+  {
+    i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { type: sectionTextSchema, default: () => ({}) }])),
+  },
+  { _id: false }
+);
+
 // A product this city page features: a product group (optionally only some of its tables)
 const productSchema = new mongoose.Schema(
   {
@@ -55,6 +72,8 @@ const citySchema = new mongoose.Schema(
     image: { type: String, trim: true, default: '', maxlength: 300 },
     i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { type: textSchema, default: () => ({}) }])),
     products: { type: [productSchema], default: [] },
+    // Titled sub-sections (e.g. Fiyatları/Modelleri/Özellikleri/Su Depoları): admin-authored, any number
+    sections: { type: [sectionSchema], default: [] },
   },
   { timestamps: true }
 );
