@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
@@ -20,6 +21,7 @@ export default function AdminCities() {
 
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
 
   async function load() {
@@ -43,6 +45,27 @@ export default function AdminCities() {
       setCities((list) => list.map((item) => (item._id === city._id ? data : item)));
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
+    }
+  }
+
+  async function move(index, direction) {
+    const target = index + direction;
+    if (target < 0 || target >= cities.length) return;
+
+    const next = [...cities];
+    [next[index], next[target]] = [next[target], next[index]];
+    const changed = next
+      .map((city, position) => ({ ...city, order: (position + 1) * 10 }))
+      .filter((city) => city.order !== cities.find((item) => item._id === city._id).order);
+
+    try {
+      setSaving(true);
+      await Promise.all(changed.map((city) => call(updateCity, city._id, city)));
+      await load();
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -89,7 +112,7 @@ export default function AdminCities() {
             <span />
           </div>
 
-          {cities.map((city) => (
+          {cities.map((city, index) => (
             <div key={city._id} className="cmsCityRow">
               <span className="cmsMuted">{city.order}</span>
 
@@ -115,6 +138,8 @@ export default function AdminCities() {
               </span>
 
               <span className="cmsRowActions">
+                <button type="button" className="adIconButton" onClick={() => move(index, -1)} disabled={saving || index === 0} aria-label="Yukarı al"><ArrowUp aria-hidden="true" /></button>
+                <button type="button" className="adIconButton" onClick={() => move(index, 1)} disabled={saving || index === cities.length - 1} aria-label="Aşağı al"><ArrowDown aria-hidden="true" /></button>
                 <Link to={`/admin/cities/${city._id}`} className="cmsButton">Düzenle</Link>
                 <button type="button" className="cmsButton cmsButtonDanger" onClick={() => remove(city)}>Sil</button>
               </span>
