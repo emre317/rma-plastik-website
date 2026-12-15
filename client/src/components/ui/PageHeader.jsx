@@ -11,6 +11,9 @@ import StatValue from './StatValue';
 
   crumbs: [{ label, to? }] after "Ana Sayfa" (the last one is the current page)
   facts:  [{ value, label }]
+  lead:   a plain string (wrapped in one <p className="phLead"> here) or, for
+          more than one paragraph (e.g. CityDetail's admin-written text), a
+          node already built from <p className="phLead"> elements
   media:  [{ src, alt? }] – one to three product photos (mediaTone 'glass' for round cut-outs,
           'fill' for studio renders that cover the whole tile)
   side:   any content for the right column instead of photos (e.g. contact cards)
@@ -89,7 +92,7 @@ export default function PageHeader({
               {accent && <span>{accent}</span>}
             </h1>
 
-            {lead && <p className="phLead">{lead}</p>}
+            {lead && (typeof lead === 'string' ? <p className="phLead">{lead}</p> : lead)}
 
             {children}
 

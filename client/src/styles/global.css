@@ -17629,6 +17629,16 @@ button.contactChannel {
   line-height: 1.65;
 }
 
+.phLead a {
+  color: var(--accent-light);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.phLead a:hover {
+  text-decoration: none;
+}
+
 .phActions {
   margin-top: 32px;
   display: flex;
