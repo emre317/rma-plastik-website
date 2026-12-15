@@ -13,6 +13,20 @@ const cities = source.map((city) => ({
   slugTr: city.slugTr || '',
   image: city.image || '',
   i18n: city.i18n || {},
+  // Products featured on this city page (sectorProduct() in data/industries.js resolves group/family/image/link)
+  products: (city.products || []).map((entry) => {
+    const families = Array.isArray(entry.families) ? entry.families : [];
+    return {
+      group: entry.group || '',
+      families,
+      family: families[0] || '',
+      image: typeof entry.image === 'string' ? entry.image : '',
+      quote: !entry.group,
+      i18n: entry.i18n || {},
+    };
+  }),
+  // Titled sub-sections (Fiyatları/Modelleri/Özellikleri/Su Depoları etc.), in panel order
+  sections: (city.sections || []).map((section) => ({ i18n: section.i18n || {} })),
 }));
 
 export function findCity(slug) {

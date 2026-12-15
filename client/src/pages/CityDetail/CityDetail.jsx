@@ -60,6 +60,17 @@ export default function CityDetail() {
     name: entry.i18n?.[lang]?.name || entry.i18n?.tr?.name || '',
   })).filter((item) => item.name);
 
+  const sections = city.sections
+    .map((section) => {
+      const sectionText = section.i18n?.[lang] || {};
+      const sectionTr = section.i18n?.tr || {};
+      return {
+        title: sectionText.title || sectionTr.title || '',
+        body: sectionText.body || sectionTr.body || '',
+      };
+    })
+    .filter((section) => section.title || section.body);
+
   const cityQuote = () => openQuote(`${title} – ${t('nav.cities')}`);
 
   return (
@@ -101,6 +112,23 @@ export default function CityDetail() {
           ))}
         </div>
       </section>
+
+      {sections.length > 0 && (
+        <section className="cmBlock secPage cityExtraSections" aria-label={title}>
+          <div className="container">
+            <div className="cityExtraSectionsGrid">
+              {sections.map((section, index) => (
+                <article key={index} className="cityExtraSection">
+                  {section.title ? <h3>{section.title}</h3> : null}
+                  {section.body.split(/\n{2,}/).map((paragraph, i) => (
+                    paragraph.trim() ? <p key={i}>{paragraph.trim()}</p> : null
+                  ))}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="cmBlock secPage" aria-labelledby="city-capacities">
         <div className="container">
