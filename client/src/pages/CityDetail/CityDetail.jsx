@@ -98,6 +98,13 @@ export default function CityDetail() {
         eyebrow={p('eyebrow')}
         icon={MapPin}
         title={title}
+        lead={(
+          <>
+            {description.split(/\n{2,}/).map((paragraph, index) => (
+              paragraph.trim() ? <p key={index} className="phLead"><LinkedText text={paragraph.trim()} /></p> : null
+            ))}
+          </>
+        )}
         media={city.image ? [{ src: city.image }] : undefined}
         actions={(
           <>
@@ -112,31 +119,6 @@ export default function CityDetail() {
           </>
         )}
       />
-
-      <section className="cmBlock secPage" aria-labelledby="city-text">
-        <div className="container">
-          {description.split(/\n{2,}/).map((paragraph, index) => (
-            paragraph.trim() ? <p key={index} className="cmLead"><LinkedText text={paragraph.trim()} /></p> : null
-          ))}
-        </div>
-      </section>
-
-      {sections.length > 0 && (
-        <section className="cmBlock secPage cityExtraSections" aria-label={title}>
-          <div className="container">
-            <div className="cityExtraSectionsGrid">
-              {sections.map((section, index) => (
-                <article key={index} className="cityExtraSection">
-                  {section.title ? <h3>{section.title}</h3> : null}
-                  {section.body.split(/\n{2,}/).map((paragraph, i) => (
-                    paragraph.trim() ? <p key={i}><LinkedText text={paragraph.trim()} /></p> : null
-                  ))}
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className="cmBlock secPage" aria-labelledby="city-capacities">
         <div className="container">
@@ -214,6 +196,23 @@ export default function CityDetail() {
           )}
         </div>
       </section>
+
+      {sections.length > 0 && (
+        <section className="cmBlock secPage cityExtraSections" aria-label={title}>
+          <div className="container">
+            <div className="cityExtraSectionsGrid">
+              {sections.map((section, index) => (
+                <article key={index} className="cityExtraSection">
+                  {section.title ? <h3>{section.title}</h3> : null}
+                  {section.body.split(/\n{2,}/).map((paragraph, i) => (
+                    paragraph.trim() ? <p key={i}><LinkedText text={paragraph.trim()} /></p> : null
+                  ))}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {others.length > 0 && (
         <section className="cmBlock secOthers" aria-labelledby="other-cities">
