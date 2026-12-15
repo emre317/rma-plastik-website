@@ -6830,7 +6830,7 @@ button.contactChannel {
 
   object-fit: contain;
 
-  background: var(--ink-900);
+  background: var(--ink-100);
 }
 
 .cmsProductName > span {
