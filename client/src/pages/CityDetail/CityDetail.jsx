@@ -5,7 +5,7 @@ import { MapPin, MessageSquare } from 'lucide-react';
 import Seo from '../../seo/Seo';
 import PageHeader from '../../components/ui/PageHeader';
 import { LocalizedLink } from '../../components/i18n/LocalizedLink';
-import LinkedText from '../../components/i18n/LinkedText';
+import LinkedText, { stripLinks } from '../../components/i18n/LinkedText';
 import Arrow from '../../components/i18n/Arrow';
 import { useQuote } from '../../components/quote/QuoteContext';
 import useLanguage from '../../hooks/useLanguage';
@@ -85,7 +85,7 @@ export default function CityDetail() {
     <main className="internalPage industriesPage industryDetailPage">
       <Seo
         title={text.seoTitle || title}
-        description={text.seoDescription || description.slice(0, 160)}
+        description={text.seoDescription || stripLinks(description).slice(0, 160)}
         breadcrumbs={[
           { name: t('meta.titles.cities'), path: '/cities' },
           { name: title, path },
