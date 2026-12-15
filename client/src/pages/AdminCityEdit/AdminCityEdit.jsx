@@ -61,6 +61,7 @@ const emptyCity = {
   slugTr: '',
   order: 100,
   published: true,
+  footerFeatured: false,
   image: '',
   i18n: Object.fromEntries(LANGS.map(({ code }) => [code, emptyText()])),
   products: [],
@@ -435,6 +436,12 @@ export default function AdminCityEdit() {
                   <span>Sitede Göster</span>
                 </label>
               </div>
+
+              <label className="cmsCheck">
+                <input type="checkbox" checked={form.footerFeatured} onChange={(event) => set('footerFeatured', event.target.checked)} />
+                <span>Footer'da Göster (Lokasyonlar listesi)</span>
+              </label>
+              <small className="cmsMuted">Site altındaki "Lokasyonlar" bölümünde listelenir. Çok sayıda şehir işaretlemeyin — birkaç öncelikli şehri seçin.</small>
 
               <label className="cmsField">
                 <span>Türkçe adres</span>

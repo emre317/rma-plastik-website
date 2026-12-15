@@ -11,6 +11,8 @@ import {
 } from './icons/SocialIcons';
 import company from '../data/company';
 import portfolio from '../data/productPortfolio';
+import cities from '../data/cities';
+import useLanguage from '../hooks/useLanguage';
 import { CATALOG_PDF } from './ui/CatalogLink';
 import { useQuote } from './quote/QuoteContext';
 import { openConsentSettings } from '../analytics/consent';
@@ -54,6 +56,10 @@ const linkColumns = [
 export default function Footer() {
   const { t } = useTranslation();
   const { openQuote } = useQuote();
+  const { code: lang } = useLanguage();
+
+  // Admin picks which cities show here (Şehirler panelinde "Footer'da Göster")
+  const footerCities = cities.filter((city) => city.footerFeatured);
 
   const socials = [
     {
@@ -89,7 +95,7 @@ export default function Footer() {
     <footer className="siteFooter" data-track-area="footer">
       <div className="container">
 
-        <div className="footerGrid">
+        <div className={`footerGrid${footerCities.length > 0 ? ' footerGridWithLocations' : ''}`}>
 
           <div className="footerBrand">
 
@@ -151,6 +157,24 @@ export default function Footer() {
               </ul>
             </nav>
           ))}
+
+          {footerCities.length > 0 && (
+            <nav className="footerColumn" aria-label={t('footer.groups.locations')}>
+              <h3>
+                {t('footer.groups.locations')}
+              </h3>
+
+              <ul>
+                {footerCities.map((city) => (
+                  <li key={city.slug}>
+                    <LocalizedLink to={`/cities/${city.slug}`}>
+                      {city.i18n?.[lang]?.title || city.i18n?.tr?.title || city.slug}
+                    </LocalizedLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
 
           <div className="footerColumn footerContact">
             <h3>

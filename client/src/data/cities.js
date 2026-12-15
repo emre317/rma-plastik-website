@@ -11,6 +11,7 @@ const cities = source.map((city) => ({
   slug: city.id,
   // Turkish address (/tr/sehirler/<slugTr>): saved in the panel, else from the title (i18n/publicPaths.js)
   slugTr: city.slugTr || '',
+  footerFeatured: Boolean(city.footerFeatured),
   image: city.image || '',
   i18n: city.i18n || {},
   // Products featured on this city page (sectorProduct() in data/industries.js resolves group/family/image/link)

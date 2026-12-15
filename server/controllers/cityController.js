@@ -84,6 +84,7 @@ function cityPayload(body = {}) {
     ...addressPart(body),
     order: num(body.order, 0),
     published: body.published === undefined ? true : Boolean(body.published),
+    footerFeatured: Boolean(body.footerFeatured),
     image: cleanImage(body.image),
     i18n: texts(body.i18n, CITY_TEXT),
     products,
@@ -99,6 +100,7 @@ export async function publicCities() {
   return cities.map((city) => ({
     id: city.citySlug,
     ...(city.slugTr ? { slugTr: city.slugTr } : {}),
+    ...(city.footerFeatured ? { footerFeatured: true } : {}),
     image: city.image || '',
     i18n: texts(city.i18n, CITY_TEXT),
     products: city.products.map((product) => ({
