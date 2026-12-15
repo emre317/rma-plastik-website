@@ -21,6 +21,7 @@ export const PAGE_WORDS = {
     'product-tables': 'urun-tablolari',
     'custom-molding': 'ozel-uretim',
     industries: 'sektorler',
+    cities: 'sehirler',
     contact: 'iletisim',
     videos: 'videolar',
     certificates: 'sertifikalar',

@@ -20,7 +20,7 @@ const LANGUAGES = ['tr', 'en', 'ar'];
 // Pages under /:lang (the English route words of routes/AppRoutes.jsx)
 const PAGES = new Set([
   'company', 'products', 'water-tanks', 'delivery-regions', 'tank-finder', 'compare', 'product-tables', 'custom-molding',
-  'industries', 'contact', 'blog', 'videos', 'certificates', 'kvkk', 'cerez-politikasi',
+  'industries', 'cities', 'contact', 'blog', 'videos', 'certificates', 'kvkk', 'cerez-politikasi',
 ]);
 
 /*
@@ -75,7 +75,7 @@ function slugTable(items, builtIn = {}) {
   return words;
 }
 
-export function createPathTranslator({ families = [], groups = [], sectors = [], posts = [] } = {}) {
+export function createPathTranslator({ families = [], groups = [], sectors = [], cities = [], posts = [] } = {}) {
   const items = (list, key = 'id') => {
     const ids = new Set(list.map((item) => item[key]));
     return (word) => ids.has(word);
@@ -111,6 +111,13 @@ export function createPathTranslator({ families = [], groups = [], sectors = [],
     items(sectors, 'slug')
   );
 
+  const city = wordTranslator(
+    {
+      tr: slugTable(cities.map((item) => ({ id: item.slug, slug: item.slugTr, title: item.title }))),
+    },
+    items(cities, 'slug')
+  );
+
   // A post's own slug is its Turkish address; English and Arabic share the English one
   const postWords = slugTable(
     posts.map((item) => ({ id: item.slug, slug: item.slugEn, title: item.i18n?.en?.title }))
@@ -138,6 +145,7 @@ export function createPathTranslator({ families = [], groups = [], sectors = [],
     'product-tables': { 0: family, 2: subpages['product-tables'] },
     'custom-molding': { 0: subpages['custom-molding'] },
     industries: { 0: sector },
+    cities: { 0: city },
     blog: { 0: post },
   };
 

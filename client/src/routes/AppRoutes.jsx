@@ -24,6 +24,8 @@ const {
   CustomProject,
   Industries,
   IndustryDetail,
+  Cities,
+  CityDetail,
   Contact,
   Blog,
   BlogPost,
@@ -67,6 +69,8 @@ const AdminSectorEdit = lazy(() => import('../pages/AdminSectorEdit/AdminSectorE
 const AdminProjects = lazy(() => import('../pages/AdminProjects/AdminProjects'));
 const AdminCertificates = lazy(() => import('../pages/AdminCertificates/AdminCertificates'));
 const AdminGallery = lazy(() => import('../pages/AdminGallery/AdminGallery'));
+const AdminCities = lazy(() => import('../pages/AdminCities/AdminCities'));
+const AdminCityEdit = lazy(() => import('../pages/AdminCityEdit/AdminCityEdit'));
 
 export default function AppRoutes() {
   return (
@@ -100,6 +104,9 @@ export default function AppRoutes() {
           path="industries/:slug"
           element={<IndustryDetail />}
         />
+
+        <Route path="cities" element={<Cities />} />
+        <Route path="cities/:slug" element={<CityDetail />} />
 
         <Route path="contact" element={<Contact />} />
 
@@ -147,6 +154,8 @@ export default function AppRoutes() {
           <Route path="/admin/projects" element={<RequireArea area="content"><AdminProjects /></RequireArea>} />
           <Route path="/admin/certificates" element={<RequireArea area="content"><AdminCertificates /></RequireArea>} />
           <Route path="/admin/gallery" element={<RequireArea area="content"><AdminGallery /></RequireArea>} />
+          <Route path="/admin/cities" element={<RequireArea area="content"><AdminCities /></RequireArea>} />
+          <Route path="/admin/cities/:id" element={<RequireArea area="content"><AdminCityEdit /></RequireArea>} />
         </Route>
       </Route>
 

@@ -17,7 +17,7 @@ const TYPES = {
   'image/webp': '.webp',
 };
 
-const FOLDERS = ['products', 'posts', 'projects', 'gallery', 'certificates', 'drawings'];
+const FOLDERS = ['products', 'posts', 'projects', 'gallery', 'certificates', 'drawings', 'cities'];
 
 /*
   The declared type is not trusted: the first bytes must match it too
@@ -114,6 +114,7 @@ export const uploadPostImage = uploadHandler('posts');
 export const uploadProjectImage = uploadHandler('projects');
 export const uploadGalleryImage = uploadHandler('gallery');
 export const uploadCertificateImage = uploadHandler('certificates');
+export const uploadCityImage = uploadHandler('cities');
 
 /*
   Certificate PDF (Sertifikalar): stored under /uploads/certificates with a
