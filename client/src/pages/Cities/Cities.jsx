@@ -45,6 +45,20 @@ export default function Cities() {
         facts={[{ value: cities.length, label: p('citiesLabel') }]}
       />
 
+      {cities.length > 0 && (
+        <div className="citiesTicker" aria-hidden="true" style={{ '--count': cities.length }}>
+          <div className="citiesTickerTrack">
+            {[0, 1, 2, 3].map((copy) => (
+              <span key={copy} className="citiesTickerGroup">
+                {cities.map((city) => (
+                  <span key={city.slug}>{city.i18n?.[lang]?.title || city.i18n?.tr?.title || city.slug}</span>
+                ))}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       <section className="cmBlock secOverview">
         <div className="container">
           {cities.length === 0 ? (
