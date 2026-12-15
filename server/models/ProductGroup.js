@@ -23,7 +23,7 @@ const textSchema = new mongoose.Schema(
     application: { type: String, trim: true, default: '', maxlength: 80 },
     // "Standart özellikler" card shared by every model of the group: heading and one feature per line
     featuresTitle: { type: String, trim: true, default: '', maxlength: 80 },
-    features: { type: String, trim: true, default: '', maxlength: 2400 },
+    features: { type: String, trim: true, default: '' },
   },
   { _id: false }
 );
