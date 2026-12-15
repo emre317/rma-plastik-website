@@ -15,6 +15,8 @@ const IMAGE_PATTERN = /^\/(uploads|images)\/[\w./-]{1,280}$/;
 const CITY_TEXT = { title: 120, description: 4000, seoTitle: 70, seoDescription: 170 };
 const GROUP_ID = /^[A-Za-z0-9-]{2,60}$/;
 const MAX_PRODUCTS = 40;
+const MAX_SECTIONS = 12;
+const SECTION_TEXT = { title: 160, body: 3000 };
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
@@ -67,6 +69,11 @@ function cityPayload(body = {}) {
     }))
     .filter((product) => product.group);
 
+  const sections = (Array.isArray(body.sections) ? body.sections : [])
+    .slice(0, MAX_SECTIONS)
+    .map((section) => ({ i18n: texts(section?.i18n, SECTION_TEXT) }))
+    .filter((section) => Object.values(section.i18n).some((entry) => entry.title || entry.body));
+
   return {
     citySlug: str(body.citySlug, 60).toLowerCase(),
     ...addressPart(body),
@@ -75,6 +82,7 @@ function cityPayload(body = {}) {
     image: cleanImage(body.image),
     i18n: texts(body.i18n, CITY_TEXT),
     products,
+    sections,
   };
 }
 
@@ -94,6 +102,7 @@ export async function publicCities() {
       ...(product.image ? { image: product.image } : {}),
       i18n: texts(product.i18n, { name: 120 }),
     })),
+    sections: city.sections.map((section) => ({ i18n: texts(section.i18n, SECTION_TEXT) })),
   }));
 }
 
