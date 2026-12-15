@@ -4,6 +4,7 @@ import { MapPin, MessageSquare } from 'lucide-react';
 import Seo from '../../seo/Seo';
 import PageHeader from '../../components/ui/PageHeader';
 import { LocalizedLink } from '../../components/i18n/LocalizedLink';
+import { stripLinks } from '../../components/i18n/LinkedText';
 import Arrow from '../../components/i18n/Arrow';
 import { useQuote } from '../../components/quote/QuoteContext';
 import useLanguage from '../../hooks/useLanguage';
@@ -58,7 +59,7 @@ export default function Cities() {
             <ul className="secCards">
               {cities.map((city, index) => {
                 const title = city.i18n?.[lang]?.title || city.i18n?.tr?.title || '';
-                const description = city.i18n?.[lang]?.description || city.i18n?.tr?.description || '';
+                const description = stripLinks(city.i18n?.[lang]?.description || city.i18n?.tr?.description || '');
 
                 return (
                   <li key={city.slug}>

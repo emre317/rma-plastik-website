@@ -8,6 +8,11 @@ import { LocalizedLink } from './LocalizedLink';
 */
 const LINK_PATTERN = /\[([^\]]+)\]\(([^)]+)\)/g;
 
+/* Plain-text excerpts (card previews, SEO descriptions): [label](url) -> label */
+export function stripLinks(text) {
+  return text ? text.replace(LINK_PATTERN, '$1') : text;
+}
+
 export default function LinkedText({ text }) {
   if (!text) return null;
 
