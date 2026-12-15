@@ -338,6 +338,7 @@ const tr = {
     groups: {
       company: 'Kurumsal',
       products: 'Ürünler',
+      locations: 'Lokasyonlar',
       contact: 'İletişim',
     },
     links: {

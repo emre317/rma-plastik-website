@@ -4266,6 +4266,11 @@ html[dir="rtl"] .desktopNav a {
     gap: 48px;
   }
 
+  /* Five equal columns when the "Lokasyonlar" (cities) column is shown */
+  .footerGrid.footerGridWithLocations {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
 }
 
 /* =====================================================

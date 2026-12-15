@@ -339,6 +339,7 @@ const ar = {
     groups: {
       company: 'الشركة',
       products: 'المنتجات',
+      locations: 'المواقع',
       contact: 'التواصل',
     },
     links: {

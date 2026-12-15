@@ -339,6 +339,7 @@ const en = {
     groups: {
       company: 'Company',
       products: 'Products',
+      locations: 'Locations',
       contact: 'Contact',
     },
     links: {
