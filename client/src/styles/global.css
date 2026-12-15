@@ -14430,7 +14430,7 @@ button.contactChannel {
 .cmsCityRow {
   padding: 12px 18px;
   display: grid;
-  grid-template-columns: 60px 2.4fr 1.2fr 110px 190px;
+  grid-template-columns: 60px 2.3fr 1fr 100px 260px;
   gap: 16px;
   align-items: center;
   border-top: 1px solid var(--line);
