@@ -82,6 +82,14 @@ export const updateSector = (id, body, token) => request(`/admin/sectors/${encod
 export const deleteSector = (id, token) => request(`/admin/sectors/${encodeURIComponent(id)}`, { method: 'DELETE', token, fallbackMessage: 'Sektör silinemedi.' });
 export const importSectors = (token) => request('/admin/sectors/import-defaults', { method: 'POST', token, fallbackMessage: 'Broşür sektörleri aktarılamadı.' });
 
+/* Cities (Şehirler) */
+export const listCities = (token) => request('/admin/cities', { token, fallbackMessage: 'Şehirler yüklenemedi.' });
+export const getCity = (id, token) => request(`/admin/cities/${encodeURIComponent(id)}`, { token, fallbackMessage: 'Şehir yüklenemedi.' });
+export const createCity = (body, token) => request('/admin/cities', { method: 'POST', body, token, fallbackMessage: 'Şehir kaydedilemedi.' });
+export const updateCity = (id, body, token) => request(`/admin/cities/${encodeURIComponent(id)}`, { method: 'PUT', body, token, fallbackMessage: 'Şehir kaydedilemedi.' });
+export const deleteCity = (id, token) => request(`/admin/cities/${encodeURIComponent(id)}`, { method: 'DELETE', token, fallbackMessage: 'Şehir silinemedi.' });
+export const uploadCityImage = (file, token) => uploadImage('city-image', file, token);
+
 /* Reference projects (Referans projeler) */
 export const listProjects = (token) => request('/admin/projects', { token, fallbackMessage: 'Projeler yüklenemedi.' });
 export const createProject = (body, token) => request('/admin/projects', { method: 'POST', body, token, fallbackMessage: 'Proje kaydedilemedi.' });

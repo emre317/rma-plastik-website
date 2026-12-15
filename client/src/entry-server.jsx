@@ -11,6 +11,7 @@ import { PublicStaticRouter } from './routing/PublicRouter';
 import { capacityPath, capacityVolumes, modelPaths } from './data/productTables';
 import { postsForLanguage } from './data/posts';
 import INDUSTRIES from './data/industries';
+import CITIES from './data/cities';
 import DELIVERY_REGIONS from './data/deliveryRegions';
 import { SUPPORTED_LANGUAGES } from './i18n/languages';
 import { SeoCollectorContext, renderHeadTags } from './seo/Seo';
@@ -37,6 +38,8 @@ export function getPublicPaths(lang) {
     '/custom-molding/project',
     '/industries',
     ...INDUSTRIES.map(({ slug }) => `/industries/${slug}`),
+    // City pages target the Turkish market only (noindex elsewhere, so not prerendered there)
+    ...(lang === 'tr' && CITIES.length ? ['/cities', ...CITIES.map(({ slug }) => `/cities/${slug}`)] : []),
     '/contact',
     '/blog',
     // Articles only exist in the languages they were written in

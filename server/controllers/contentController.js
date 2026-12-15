@@ -5,6 +5,7 @@ import SiteText from '../models/SiteText.js';
 import { publicPosts, publicVideos } from './mediaController.js';
 import { publicFamilies } from './productFamilyController.js';
 import { publicProductGroups, publicSectors } from './catalogueController.js';
+import { publicCities } from './cityController.js';
 import { publicProjects } from './projectController.js';
 import { publicCertificates } from './certificateController.js';
 import { publicFaqs } from './faqController.js';
@@ -81,7 +82,7 @@ function toPublicSettings(settings) {
 
 export async function getPublicContent(req, res) {
   try {
-    const [texts, settings, posts, videos, productFamilies, projects, exportMarkets, faqs, gallery, productGroups, sectors, certificates] = await Promise.all([
+    const [texts, settings, posts, videos, productFamilies, projects, exportMarkets, faqs, gallery, productGroups, sectors, certificates, cities] = await Promise.all([
       SiteText.find(),
       SiteSettings.findOne({ singleton: 'site' }),
       publicPosts(),
@@ -94,6 +95,7 @@ export async function getPublicContent(req, res) {
       publicProductGroups(),
       publicSectors(),
       publicCertificates(),
+      publicCities(),
     ]);
 
     const textMap = Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, {}]));
@@ -121,6 +123,7 @@ export async function getPublicContent(req, res) {
       faqs,
       gallery,
       certificates,
+      cities,
     });
   } catch (error) {
     return handleError(res, error, 'Public content error');

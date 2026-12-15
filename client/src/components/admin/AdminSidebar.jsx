@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Award, BarChart3, Boxes, Briefcase, CalendarDays, ChevronDown, Camera, Factory, ExternalLink, FileText, Inbox, LayoutDashboard, LogOut, Menu, PlayCircle, Settings, Table2, Type, UserPlus, Users, X, History,
+  Award, BarChart3, Boxes, Briefcase, CalendarDays, ChevronDown, Camera, Factory, ExternalLink, FileText, Inbox, LayoutDashboard, LogOut, MapPin, Menu, PlayCircle, Settings, Table2, Type, UserPlus, Users, X, History,
 } from 'lucide-react';
 
 import { getMeetingSummary, getUnreadLeadCount, getUnreadQuoteCount } from '../../services/adminApi';
@@ -42,6 +42,7 @@ const NAV = [
       { to: '/admin/product-groups', label: 'Ürün Grupları', icon: Boxes, hint: 'Menüdeki ve Ürünler sayfasındaki gruplar', area: 'content' },
       { to: '/admin/product-families', label: 'Ürün Tabloları', icon: Table2, hint: 'Ürün ve su deposu modelleri', area: 'content' },
       { to: '/admin/sectors', label: 'Sektörler', icon: Factory, hint: 'Sektör sayfaları ve sektördeki ürünler', area: 'content' },
+      { to: '/admin/cities', label: 'Şehirler', icon: MapPin, hint: 'Şehir bazlı SEO sayfaları', area: 'content' },
     ],
   },
   {
