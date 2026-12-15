@@ -15,6 +15,12 @@ import { capacityPath, capacityVolumes } from '../../data/productTables';
 // A handful of commonly chosen capacities shown as a starting point (not a region-specific claim)
 const FEATURED_VOLUMES = capacityVolumes.slice(0, 6);
 
+// "Adana, Hatay ve Mersin" – Turkish list grammar (comma-separated, "ve" before the last item)
+function turkishList(items) {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`;
+}
+
 /*
   One delivery region (/delivery-regions/:region): the provinces it covers,
   commonly chosen capacities and the provinces of the other two regions.
@@ -118,6 +124,14 @@ export default function DeliveryRegionDetail() {
           <ul className="secCardTags" aria-label={p('provincesTitle')}>
             {region.provinces.map((province) => <li key={province}>{province}</li>)}
           </ul>
+
+          {lang === 'tr' && (
+            <p className="cmLead">
+              {p('provincesIntro', {
+                list: turkishList(region.provinces.slice(0, 4).map((province) => `${province} Su Deposu`)),
+              })}
+            </p>
+          )}
         </div>
       </section>
 
