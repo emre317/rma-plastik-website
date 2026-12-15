@@ -9,7 +9,7 @@ import { stripLinks } from '../../components/i18n/LinkedText';
 
 // Same default as the public site (client/src/data/cities.js): shown here too, so the
 // list preview matches what visitors actually see when a city has no image of its own.
-const DEFAULT_CITY_IMAGE = '/images/products/rma-plastik-dikey-su-tanki-rd-15000.webp';
+const DEFAULT_CITY_IMAGE = '/images/products/rma-plastik-su-tanki-kapak-1.webp';
 
 /* Cities (Şehirler): one local SEO landing page per city, each with its own text, image and SEO title/description */
 export default function AdminCities() {

@@ -7,7 +7,7 @@ import content from '@content';
 */
 
 // Same hero product photo for every city unless the panel sets its own image
-const DEFAULT_CITY_IMAGE = '/images/products/rma-plastik-dikey-su-tanki-rd-15000.webp';
+const DEFAULT_CITY_IMAGE = '/images/products/rma-plastik-su-tanki-kapak-1.webp';
 
 const source = Array.isArray(content.cities) ? content.cities : [];
 
