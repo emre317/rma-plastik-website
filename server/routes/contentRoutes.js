@@ -30,7 +30,7 @@ import {
 } from '../controllers/catalogueController.js';
 import { requireAdmin, requirePermission } from '../middleware/authMiddleware.js';
 import {
-  uploadGalleryImage, uploadPostImage, uploadProductDrawing, uploadProductImage, uploadProjectImage,
+  uploadCityImage, uploadGalleryImage, uploadPostImage, uploadProductDrawing, uploadProductImage, uploadProjectImage,
 } from '../middleware/upload.js';
 import { createFaq, deleteFaq, listFaqs, updateFaq } from '../controllers/faqController.js';
 import {
@@ -50,6 +50,9 @@ import {
   listExportMarkets,
   updateExportMarket,
 } from '../controllers/exportMarketController.js';
+import {
+  createCity, deleteCity, getCity, listCities, updateCity,
+} from '../controllers/cityController.js';
 import {
   createPost,
   createVideo,
@@ -73,6 +76,7 @@ import Faq from '../models/Faq.js';
 import GalleryPhoto from '../models/GalleryPhoto.js';
 import ExportMarket from '../models/ExportMarket.js';
 import Video from '../models/Video.js';
+import City from '../models/City.js';
 import { audit } from '../services/audit.js';
 import TranslationJob from '../models/TranslationJob.js';
 import Certificate from '../models/Certificate.js';
@@ -132,6 +136,13 @@ adminContentRouter.post('/sectors/import-defaults', content, audit({ area: 'cont
 adminContentRouter.get('/sectors/:id', getSector);
 adminContentRouter.put('/sectors/:id', content, audit({ area: 'content', type: 'sector', action: 'Sektör güncelledi', lookup: Sector }), autoTranslate(Sector, 'sector'), updateSector);
 adminContentRouter.delete('/sectors/:id', content, audit({ area: 'content', type: 'sector', action: 'Sektör sildi', lookup: Sector }), deleteSector);
+
+adminContentRouter.get('/cities', listCities);
+adminContentRouter.post('/cities', content, audit({ area: 'content', type: 'city', action: 'Şehir ekledi' }), autoTranslate(City, 'city'), createCity);
+adminContentRouter.get('/cities/:id', getCity);
+adminContentRouter.put('/cities/:id', content, audit({ area: 'content', type: 'city', action: 'Şehir güncelledi', lookup: City }), autoTranslate(City, 'city'), updateCity);
+adminContentRouter.delete('/cities/:id', content, audit({ area: 'content', type: 'city', action: 'Şehir sildi', lookup: City }), deleteCity);
+adminContentRouter.post('/uploads/city-image', content, uploadCityImage);
 
 adminContentRouter.post('/uploads/product-image', content, uploadProductImage);
 adminContentRouter.post('/uploads/product-drawing', content, uploadProductDrawing);

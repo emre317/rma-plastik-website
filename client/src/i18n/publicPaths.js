@@ -1,6 +1,7 @@
 import families from '../data/productTables';
 import groups from '../data/productPortfolio';
 import industries from '../data/industries';
+import cities from '../data/cities';
 import posts from '../data/posts';
 import { localizePath } from './languages';
 import { createPathTranslator } from './pathTranslator';
@@ -16,6 +17,7 @@ const translator = createPathTranslator({
   families,
   groups,
   sectors: industries.map((sector) => ({ slug: sector.slug, slugTr: sector.slugTr, title: sector.trTitle })),
+  cities: cities.map((city) => ({ slug: city.slug, slugTr: city.slugTr, title: city.i18n?.tr?.title || '' })),
   posts,
 });
 
