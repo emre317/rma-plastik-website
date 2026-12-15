@@ -5,6 +5,10 @@ import content from '@content';
   admin panel (Şehirler) — each city its own text, image and SEO title/description.
   No built-in/brochure fallback: the list is exactly what is published in the panel.
 */
+
+// Same hero product photo for every city unless the panel sets its own image
+const DEFAULT_CITY_IMAGE = '/images/products/rma-plastik-dikey-su-tanki-rd-15000.webp';
+
 const source = Array.isArray(content.cities) ? content.cities : [];
 
 const cities = source.map((city) => ({
@@ -12,7 +16,7 @@ const cities = source.map((city) => ({
   // Turkish address (/tr/sehirler/<slugTr>): saved in the panel, else from the title (i18n/publicPaths.js)
   slugTr: city.slugTr || '',
   footerFeatured: Boolean(city.footerFeatured),
-  image: city.image || '',
+  image: city.image || DEFAULT_CITY_IMAGE,
   i18n: city.i18n || {},
   // Products featured on this city page (sectorProduct() in data/industries.js resolves group/family/image/link)
   products: (city.products || []).map((entry) => {
