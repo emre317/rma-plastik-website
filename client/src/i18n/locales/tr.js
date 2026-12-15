@@ -916,6 +916,8 @@ const tr = {
     statModels: 'Model',
     statRange: 'Hacim Aralığı',
     statTypes: 'Tip',
+    popularCapacities: 'Popüler Hacimler',
+    allCapacities: 'Tüm Bölgeler ve Hacimler',
     filters: 'Filtreler',
     search: 'Ürün Kodu',
     searchPlaceholder: 'ör. RD 5000',

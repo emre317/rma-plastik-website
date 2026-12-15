@@ -13,7 +13,7 @@ import Arrow from '../../components/i18n/Arrow';
 import { useQuote } from '../../components/quote/QuoteContext';
 import useLanguage from '../../hooks/useLanguage';
 import formatNumber from '../../utils/formatNumber';
-import { modelPath, waterTanks, WATER_USES } from '../../data/productTables';
+import { capacityPath, capacityVolumes, modelPath, waterTanks, WATER_USES } from '../../data/productTables';
 import useModelQuote from '../../hooks/useModelQuote';
 import useRowLink from '../../hooks/useRowLink';
 import { ModelCodeLink, ModelDetailLink, ModelDocs } from '../../components/ui/ModelRowLinks';
@@ -21,6 +21,9 @@ import AddToCartButton from '../../components/quote/AddToCartButton';
 import CompareButton from '../../components/compare/CompareButton';
 import FinderCta from '../../components/ui/FinderCta';
 import ToleranceNote from '../../components/ui/ToleranceNote';
+
+// A spread across the real range, not just the smallest: /water-tanks -> /water-tanks/<volume> shortcuts
+const FEATURED_CAPACITIES = [500, 1000, 2000, 3000, 5000, 10000, 20000, 37500].filter((volume) => capacityVolumes.includes(volume));
 
 // Every distinct volume is a stop on the volume slider
 const VOLUME_STEPS = waterTanks.length ? [...new Set(waterTanks.map((tank) => tank.volume))].sort((a, b) => a - b) : [0];
@@ -287,6 +290,28 @@ export default function WaterTanks() {
           { value: TYPE_COUNT, label: w('statTypes') },
         ]}
       />
+
+      {/* Shortcut row: jump straight to a capacity's own landing page (/water-tanks/<volume>) */}
+      <section className="wtCapacityStrip" aria-labelledby="wt-capacity-title">
+        <div className="container">
+          <div className="wtCapacityStripInner">
+            <h2 id="wt-capacity-title">{w('popularCapacities')}</h2>
+            <ul className="wtCapacityChips">
+              {FEATURED_CAPACITIES.map((volume) => (
+                <li key={volume}>
+                  <LocalizedLink to={capacityPath(volume)}>{num(volume)} L</LocalizedLink>
+                </li>
+              ))}
+              <li>
+                <LocalizedLink to="/delivery-regions" className="wtCapacityChipMore">
+                  {w('allCapacities')}
+                  <Arrow />
+                </LocalizedLink>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
       {/* Step 1: what will be stored */}
       <section className="wtUseBar" aria-labelledby="wt-use-title">
