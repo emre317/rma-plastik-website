@@ -5,6 +5,7 @@ import { MapPin, MessageSquare } from 'lucide-react';
 import Seo from '../../seo/Seo';
 import PageHeader from '../../components/ui/PageHeader';
 import { LocalizedLink } from '../../components/i18n/LocalizedLink';
+import LinkedText from '../../components/i18n/LinkedText';
 import Arrow from '../../components/i18n/Arrow';
 import { useQuote } from '../../components/quote/QuoteContext';
 import useLanguage from '../../hooks/useLanguage';
@@ -108,7 +109,7 @@ export default function CityDetail() {
       <section className="cmBlock secPage" aria-labelledby="city-text">
         <div className="container">
           {description.split(/\n{2,}/).map((paragraph, index) => (
-            paragraph.trim() ? <p key={index} className="cmLead">{paragraph.trim()}</p> : null
+            paragraph.trim() ? <p key={index} className="cmLead"><LinkedText text={paragraph.trim()} /></p> : null
           ))}
         </div>
       </section>
@@ -121,7 +122,7 @@ export default function CityDetail() {
                 <article key={index} className="cityExtraSection">
                   {section.title ? <h3>{section.title}</h3> : null}
                   {section.body.split(/\n{2,}/).map((paragraph, i) => (
-                    paragraph.trim() ? <p key={i}>{paragraph.trim()}</p> : null
+                    paragraph.trim() ? <p key={i}><LinkedText text={paragraph.trim()} /></p> : null
                   ))}
                 </article>
               ))}
