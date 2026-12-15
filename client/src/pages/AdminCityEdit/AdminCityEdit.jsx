@@ -351,6 +351,7 @@ export default function AdminCityEdit() {
                   onChange={(event) => setText('description', event.target.value)}
                 />
                 <small>{text.description.length}/4000</small>
+                <small className="cmsMuted">İç bağlantı eklemek için: [Su Depoları](/water-tanks) gibi yazın; sayfada tıklanabilir link olur.</small>
               </label>
             </div>
 
@@ -578,6 +579,7 @@ export default function AdminCityEdit() {
                           onChange={(event) => setSectionText(index, 'body', event.target.value)}
                         />
                         <small>{sectionText.body.length}/3000</small>
+                        <small className="cmsMuted">İç bağlantı eklemek için: [Ürün Tabloları](/product-tables) gibi yazın; sayfada tıklanabilir link olur.</small>
                       </label>
                     </div>
 
