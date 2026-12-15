@@ -75,7 +75,7 @@ export default function AdminCityEdit() {
   const call = useAdminApi();
   const confirm = useConfirm();
 
-  usePageTitle(isNew ? 'Yeni şehir' : 'Şehri düzenle');
+  usePageTitle(isNew ? 'Yeni Şehir' : 'Şehri düzenle');
 
   const [form, setForm] = useState(emptyCity);
   const [originalSlugTr, setOriginalSlugTr] = useState('');
@@ -334,7 +334,7 @@ export default function AdminCityEdit() {
         <header className="adPageHead">
           <div>
             <span className="adEyebrow"><Link to="/admin/cities">Şehirler</Link></span>
-            <h1>{isNew ? 'Yeni şehir' : form.i18n.tr.title || 'Şehri düzenle'}</h1>
+            <h1>{isNew ? 'Yeni Şehir' : form.i18n.tr.title || 'Şehri düzenle'}</h1>
             <p>Gerçek ve bu şehre özel bilgi yazın (teslimat süresi, kullanım alanları vb.); genel bir metni şehir adını değiştirerek çoğaltmayın.</p>
           </div>
           <div className="cmsRowActions">

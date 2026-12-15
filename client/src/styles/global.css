@@ -14361,6 +14361,20 @@ button.contactChannel {
   border-top: 0;
 }
 
+/* City list (Şehirler): Sıra, Şehir, Adres, Durum, Aksiyonlar — one column fewer than cmsFamilyRow */
+.cmsCityRow {
+  padding: 12px 18px;
+  display: grid;
+  grid-template-columns: 60px 2.4fr 1.2fr 110px 190px;
+  gap: 16px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+
+.cmsTableHead.cmsCityRow {
+  border-top: 0;
+}
+
 .cmsBadge {
   margin-inline-start: 8px;
 

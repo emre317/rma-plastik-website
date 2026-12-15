@@ -63,7 +63,7 @@ export default function AdminCities() {
             Rakiplerin tek şablonla çoğalttığı sayfaların aksine, her şehir için gerçek ve farklı bir metin yazın.
           </p>
         </div>
-        <Link to="/admin/cities/new" className="cmsButton cmsButtonPrimary">+ Yeni şehir</Link>
+        <Link to="/admin/cities/new" className="cmsButton cmsButtonPrimary">+ Yeni Şehir</Link>
       </header>
 
       {message && <div className={`cmsMessage ${message.type}`}>{message.text}</div>}
@@ -72,11 +72,11 @@ export default function AdminCities() {
         <div className="adSkeletonList" aria-label="Yükleniyor">{[0, 1, 2].map((i) => <span key={i} />)}</div>
       ) : cities.length === 0 ? (
         <div className="cmsEmpty">
-          <p>Henüz şehir eklenmedi. “Yeni şehir” ile başlayın.</p>
+          <p>Henüz şehir eklenmedi. “Yeni Şehir” ile başlayın.</p>
         </div>
       ) : (
         <div className="cmsTable">
-          <div className="cmsTableHead cmsFamilyRow">
+          <div className="cmsTableHead cmsCityRow">
             <span>Sıra</span>
             <span>Şehir</span>
             <span>Adres</span>
@@ -85,7 +85,7 @@ export default function AdminCities() {
           </div>
 
           {cities.map((city) => (
-            <div key={city._id} className="cmsFamilyRow">
+            <div key={city._id} className="cmsCityRow">
               <span className="cmsMuted">{city.order}</span>
 
               <span className="cmsProductName">
