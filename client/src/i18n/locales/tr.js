@@ -335,6 +335,7 @@ const tr = {
   footer: {
     description:
       'Endüstriyel polietilen üretimi ve mühendislik odaklı ürün çözümleri.',
+    citySuffix: 'Su Deposu',
     groups: {
       company: 'Kurumsal',
       products: 'Ürünler',
