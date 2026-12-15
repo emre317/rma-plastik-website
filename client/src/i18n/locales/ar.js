@@ -1546,6 +1546,7 @@ const ar = {
       backToCities: 'العودة إلى جميع المدن',
       capacitiesTitle: 'خزانات المياه وجداول المنتجات',
       capacitiesText: 'تصفّحوا السعات والطرازات الأكثر طلباً في هذه المدينة مع مقاساتها.',
+      capacityLinkLabel: 'عرض المنتج',
       allCapacitiesLabel: 'جميع الطرازات',
       notFoundTitle: 'المدينة غير موجودة',
       notFoundText: 'لم نعثر على صفحة المدينة التي تبحثون عنها. تصفّحوا جميع مدننا أدناه.',

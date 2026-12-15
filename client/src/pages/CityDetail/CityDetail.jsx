@@ -9,6 +9,8 @@ import Arrow from '../../components/i18n/Arrow';
 import { useQuote } from '../../components/quote/QuoteContext';
 import useLanguage from '../../hooks/useLanguage';
 import cities, { findCity } from '../../data/cities';
+import { sectorProduct } from '../../data/industries';
+import { familyText } from '../../data/productTables';
 
 /*
   One city page (/cities/:slug, /tr/sehirler/<slugTr>): the text, image and
@@ -52,6 +54,11 @@ export default function CityDetail() {
   const description = text.description || trText.description || '';
   const others = cities.filter((item) => item.slug !== city.slug);
   const path = `/cities/${city.slug}`;
+
+  const products = city.products.map((entry) => ({
+    ...sectorProduct(entry),
+    name: entry.i18n?.[lang]?.name || entry.i18n?.tr?.name || '',
+  })).filter((item) => item.name);
 
   const cityQuote = () => openQuote(`${title} – ${t('nav.cities')}`);
 
@@ -105,26 +112,69 @@ export default function CityDetail() {
             <p className="cmLead">{p('capacitiesText')}</p>
           </div>
 
-          <ul className="secOtherList">
-            <li>
-              <LocalizedLink to="/water-tanks">
-                <span>
-                  <strong>{t('meta.titles.waterTanks')}</strong>
-                  <small>{p('allCapacitiesLabel')}</small>
-                </span>
-                <Arrow />
-              </LocalizedLink>
-            </li>
-            <li>
-              <LocalizedLink to="/product-tables">
-                <span>
-                  <strong>{t('meta.titles.productTables')}</strong>
-                  <small>{p('allCapacitiesLabel')}</small>
-                </span>
-                <Arrow />
-              </LocalizedLink>
-            </li>
-          </ul>
+          {products.length > 0 ? (
+            <ul className="pfGrid secGrid">
+              {products.map((item, i) => {
+                const description = item.familyData
+                  ? familyText(item.familyData, 'text', lang, t) || t(`productExplorer.items.${item.groupData?.id}.description`)
+                  : item.groupData ? t(`productExplorer.items.${item.groupData.id}.description`) : '';
+                const media = item.image
+                  ? <img src={item.image} alt={item.name} loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
+                  : null;
+
+                return (
+                  <li key={`${item.name}-${i}`} className="pfCard">
+                    {item.link ? (
+                      <LocalizedLink to={item.link} className="pfMedia" tabIndex={-1} aria-hidden="true">{media}</LocalizedLink>
+                    ) : (
+                      <span className="pfMedia" aria-hidden="true">{media}</span>
+                    )}
+
+                    <div className="pfBody">
+                      <h3>
+                        {item.link ? <LocalizedLink to={item.link}>{item.name}</LocalizedLink> : item.name}
+                      </h3>
+                      <p>{description}</p>
+
+                      <div className="pfActions">
+                        {item.link ? (
+                          <LocalizedLink to={item.link} className="pfPrimary" aria-label={`${p('capacityLinkLabel')}: ${item.name}`}>
+                            {p('capacityLinkLabel')}
+                            <Arrow />
+                          </LocalizedLink>
+                        ) : (
+                          <button type="button" className="pfPrimary" onClick={() => openQuote(`${item.name} – ${title}`)} aria-label={`${t('productExplorer.quote')}: ${item.name}`}>
+                            {t('productExplorer.quote')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <ul className="secOtherList">
+              <li>
+                <LocalizedLink to="/water-tanks">
+                  <span>
+                    <strong>{t('meta.titles.waterTanks')}</strong>
+                    <small>{p('allCapacitiesLabel')}</small>
+                  </span>
+                  <Arrow />
+                </LocalizedLink>
+              </li>
+              <li>
+                <LocalizedLink to="/product-tables">
+                  <span>
+                    <strong>{t('meta.titles.productTables')}</strong>
+                    <small>{p('allCapacitiesLabel')}</small>
+                  </span>
+                  <Arrow />
+                </LocalizedLink>
+              </li>
+            </ul>
+          )}
         </div>
       </section>
 

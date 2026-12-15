@@ -20,6 +20,23 @@ const textSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const nameSchema = new mongoose.Schema(
+  { name: { type: String, trim: true, default: '', maxlength: 120 } },
+  { _id: false }
+);
+
+// A product this city page features: a product group (optionally only some of its tables)
+const productSchema = new mongoose.Schema(
+  {
+    group: { type: String, trim: true, default: '', maxlength: 60 },
+    families: { type: [{ type: String, trim: true, maxlength: 80 }], default: [] },
+    // Own photo for this product on this city page; empty: the group's/table's photo
+    image: { type: String, trim: true, default: '', maxlength: 300 },
+    i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { type: nameSchema, default: () => ({}) }])),
+  },
+  { _id: false }
+);
+
 const citySchema = new mongoose.Schema(
   {
     // English/Arabic address (/en/cities/<citySlug>, /ar/cities/<citySlug>); also the panel's own key
@@ -37,6 +54,7 @@ const citySchema = new mongoose.Schema(
     published: { type: Boolean, default: true },
     image: { type: String, trim: true, default: '', maxlength: 300 },
     i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { type: textSchema, default: () => ({}) }])),
+    products: { type: [productSchema], default: [] },
   },
   { timestamps: true }
 );
