@@ -58,16 +58,21 @@ const addressPart = (body) => {
 function cityPayload(body = {}) {
   const products = (Array.isArray(body.products) ? body.products : [])
     .slice(0, MAX_PRODUCTS)
-    .map((product) => ({
-      group: GROUP_ID.test(str(product?.group, 60)) ? str(product.group, 60) : '',
-      families: (Array.isArray(product?.families) ? product.families : [])
-        .map((id) => str(id, 80))
-        .filter((id) => /^[a-z0-9-]{2,80}$/.test(id))
-        .slice(0, 20),
-      image: cleanImage(product?.image),
-      i18n: texts(product?.i18n, { name: 120 }),
-    }))
-    .filter((product) => product.group);
+    .map((product) => {
+      const volume = Math.max(0, Math.min(100000, Math.round(Number(product?.volume)) || 0));
+      return {
+        // A product is either a group/table pick, or a single litre volume — never both
+        group: volume > 0 ? '' : (GROUP_ID.test(str(product?.group, 60)) ? str(product.group, 60) : ''),
+        families: volume > 0 ? [] : (Array.isArray(product?.families) ? product.families : [])
+          .map((id) => str(id, 80))
+          .filter((id) => /^[a-z0-9-]{2,80}$/.test(id))
+          .slice(0, 20),
+        volume,
+        image: cleanImage(product?.image),
+        i18n: texts(product?.i18n, { name: 120 }),
+      };
+    })
+    .filter((product) => product.group || product.volume > 0);
 
   const sections = (Array.isArray(body.sections) ? body.sections : [])
     .slice(0, MAX_SECTIONS)
@@ -99,6 +104,7 @@ export async function publicCities() {
     products: city.products.map((product) => ({
       group: product.group,
       families: product.families,
+      ...(product.volume ? { volume: product.volume } : {}),
       ...(product.image ? { image: product.image } : {}),
       i18n: texts(product.i18n, { name: 120 }),
     })),
