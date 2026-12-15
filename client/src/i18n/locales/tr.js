@@ -1517,6 +1517,7 @@ const tr = {
       backToRegions: 'Tüm Bölgelere Dön',
       coverageEyebrow: 'Sevkiyat',
       provincesTitle: 'Bu bölgede kapsadığımız iller',
+      provincesIntro: '{{list}} başta olmak üzere bu bölgedeki tüm illere, Mersin’deki üretim tesisimizden düzenli olarak su deposu, kimyasal tank ve özel üretim polietilen ürün sevkiyatı yapıyoruz.',
       capacitiesEyebrow: 'Su Depoları',
       capacitiesTitle: 'Sık tercih edilen hacimler',
       capacitiesText: 'Bu kapasitelerde gerçek modelleri, ölçüleriyle birlikte inceleyin; farklı bir hacim için tüm su depolarına göz atın.',
