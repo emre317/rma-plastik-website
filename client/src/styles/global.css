@@ -10459,6 +10459,65 @@ button.contactChannel {
   background: rgba(0, 0, 0, 0.18);
 }
 
+/* Same scrolling name strip as .industriesTicker, standalone (not nested in a dark section) */
+.citiesTicker {
+  overflow: hidden;
+
+  background: var(--ink-900);
+}
+
+.citiesTickerTrack {
+  width: max-content;
+
+  display: flex;
+
+  animation: industriesTicker calc(var(--count, 7) * 6s) linear infinite;
+}
+
+.citiesTickerGroup {
+  display: flex;
+}
+
+.citiesTickerGroup span {
+  padding: 16px 0;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  color: rgba(255, 255, 255, 0.5);
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.16em;
+
+  text-transform: uppercase;
+
+  white-space: nowrap;
+}
+
+.citiesTickerGroup span::after {
+  content: "";
+
+  width: 5px;
+
+  height: 5px;
+
+  margin: 0 26px;
+
+  transform: rotate(45deg);
+
+  background: var(--accent-light);
+
+  opacity: 0.6;
+}
+
+[dir="rtl"] .citiesTickerTrack {
+  animation-name: industriesTickerRtl;
+}
+
 .industriesTickerTrack {
   width: max-content;
 
@@ -10598,7 +10657,8 @@ button.contactChannel {
 @media (prefers-reduced-motion: reduce) {
 
   .industriesRowTrack,
-  .industriesTickerTrack {
+  .industriesTickerTrack,
+  .citiesTickerTrack {
     animation: none;
   }
 
