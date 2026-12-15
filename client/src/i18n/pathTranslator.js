@@ -19,7 +19,7 @@ const LANGUAGES = ['tr', 'en', 'ar'];
 
 // Pages under /:lang (the English route words of routes/AppRoutes.jsx)
 const PAGES = new Set([
-  'company', 'products', 'water-tanks', 'tank-finder', 'compare', 'product-tables', 'custom-molding',
+  'company', 'products', 'water-tanks', 'delivery-regions', 'tank-finder', 'compare', 'product-tables', 'custom-molding',
   'industries', 'contact', 'blog', 'videos', 'certificates', 'kvkk', 'cerez-politikasi',
 ]);
 

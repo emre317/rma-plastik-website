@@ -20256,6 +20256,64 @@ html[lang="ar"] .pageHeader h1 {
    WATER TANKS – use tiles, faceted filters, cards
 ===================================================== */
 
+.wtCapacityStrip {
+  padding: 20px 0 0;
+}
+
+.wtCapacityStripInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.wtCapacityStripInner h2 {
+  margin: 0;
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.wtCapacityChips {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+
+.wtCapacityChips a {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+.wtCapacityChips a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--ink-050);
+}
+
+.wtCapacityChipMore {
+  gap: 6px;
+  color: var(--accent) !important;
+}
+
 .wtUseBar {
   padding: 34px 0 0;
 }
@@ -33842,6 +33900,33 @@ select:disabled {
   width: 42px;
   height: 42px;
   border-radius: 12px;
+}
+
+.faqList {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.faqItem {
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.faqItem dt {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 8px;
+}
+
+.faqItem dd {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
 }
 
 .secOtherList .secIcon svg {
