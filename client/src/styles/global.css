@@ -27427,6 +27427,11 @@ html.booting .heroWords .heroWord,
   width: 134px;
 }
 
+.adDateRange .dfField:last-child .dfPanel {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
 .dfTrigger {
   width: 100%;
   min-height: 44px;
