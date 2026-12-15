@@ -56,6 +56,14 @@ export function getRedirectRules() {
   add(`^${TR}custom-molding/project/?$`, toPublicPath('/tr/custom-molding/project'));
   add(`^${TR}products/([^/]+)/?$`, `/tr/${trWord('products')}/$1`);
 
+  // Legacy Google Ads / old-site links (su-deposu/10-ton, uretici) that used
+  // to dead-end at the homepage: send them to the matching current page
+  const LEGACY_TON_VOLUMES = { 1: 1000, 2: 2000, 5: 5000, 10: 10000, 15: 15000, 20: 20000, 25: 25000, 30: 30000, 40: 37500 };
+  Object.entries(LEGACY_TON_VOLUMES).forEach(([ton, volume]) => {
+    add(`^${TR}su-deposu/${ton}-ton/?$`, toPublicPath(`/tr/water-tanks/${volume}`));
+  });
+  add(`^${TR}uretici/?$`, toPublicPath('/tr/company'));
+
   // Turkish page names
   Object.entries(PAGE_WORDS.tr).forEach(([page, word]) => add(`^${TR}${escape(page)}/?$`, `/tr/${word}`));
 

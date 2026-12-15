@@ -131,3 +131,8 @@ export const waterTanks = families
         diameter: typeof row.diameter === 'number' ? row.diameter : Number.parseFloat(row.diameter) || 0,
       }))
   );
+
+/* Every distinct water tank volume, smallest first: one capacity landing page each (/water-tanks/<volume>) */
+export const capacityVolumes = [...new Set(waterTanks.map((tank) => tank.volume))].sort((a, b) => a - b);
+
+export const capacityPath = (volume) => `/water-tanks/${volume}`;
