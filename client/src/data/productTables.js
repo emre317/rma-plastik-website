@@ -136,3 +136,9 @@ export const waterTanks = families
 export const capacityVolumes = [...new Set(waterTanks.map((tank) => tank.volume))].sort((a, b) => a - b);
 
 export const capacityPath = (volume) => `/water-tanks/${volume}`;
+
+// A real model's photo for a given litre volume (e.g. for a hacim-bazlı city product card)
+export function capacityProduct(volume) {
+  const tank = waterTanks.find((item) => item.volume === volume);
+  return tank ? { volume, image: tank.image || '', link: capacityPath(volume) } : null;
+}

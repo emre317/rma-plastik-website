@@ -42,12 +42,15 @@ const sectionSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// A product this city page features: a product group (optionally only some of its tables)
+// A product this city page features: either a product group (optionally only some
+// of its tables), or a single litre volume (a real catalogue model of that capacity)
 const productSchema = new mongoose.Schema(
   {
     group: { type: String, trim: true, default: '', maxlength: 60 },
     families: { type: [{ type: String, trim: true, maxlength: 80 }], default: [] },
-    // Own photo for this product on this city page; empty: the group's/table's photo
+    // Litre volume (e.g. 1000): a card for that capacity's real model, links to /water-tanks/<volume>
+    volume: { type: Number, default: 0, min: 0, max: 100000 },
+    // Own photo for this product on this city page; empty: the group's/table's/model's photo
     image: { type: String, trim: true, default: '', maxlength: 300 },
     i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { type: nameSchema, default: () => ({}) }])),
   },
