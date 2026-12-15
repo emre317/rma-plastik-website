@@ -31,7 +31,6 @@ const linkColumns = [
       { key: 'facilities', path: '/company#machinery' },
       { key: 'certificates', path: '/certificates' },
       { key: 'industries', path: '/industries', label: 'nav.industries' },
-      { key: 'deliveryRegions', path: '/delivery-regions', label: 'nav.deliveryRegions' },
       { key: 'cities', path: '/cities', label: 'nav.cities' },
       { key: 'customMolding', path: '/custom-molding' },
       { key: 'customProject', path: '/custom-molding/project', label: 'project.footerLink' },

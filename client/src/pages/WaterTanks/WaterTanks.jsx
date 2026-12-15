@@ -302,12 +302,6 @@ export default function WaterTanks() {
                   <LocalizedLink to={capacityPath(volume)}>{num(volume)} L</LocalizedLink>
                 </li>
               ))}
-              <li>
-                <LocalizedLink to="/delivery-regions" className="wtCapacityChipMore">
-                  {w('allCapacities')}
-                  <Arrow />
-                </LocalizedLink>
-              </li>
             </ul>
           </div>
         </div>
