@@ -12,7 +12,6 @@ import { capacityPath, capacityVolumes, modelPaths } from './data/productTables'
 import { postsForLanguage } from './data/posts';
 import INDUSTRIES from './data/industries';
 import CITIES from './data/cities';
-import DELIVERY_REGIONS from './data/deliveryRegions';
 import { SUPPORTED_LANGUAGES } from './i18n/languages';
 import { SeoCollectorContext, renderHeadTags } from './seo/Seo';
 import { SITE_URL } from './seo/site';
@@ -28,9 +27,8 @@ export function getPublicPaths(lang) {
     '/company',
     '/products',
     '/water-tanks',
-    // Capacity and delivery-region landing pages target the Turkish market only (noindex elsewhere, so not prerendered there)
+    // Capacity landing pages target the Turkish market only (noindex elsewhere, so not prerendered there)
     ...(lang === 'tr' ? capacityVolumes.map((volume) => capacityPath(volume)) : []),
-    ...(lang === 'tr' ? ['/delivery-regions', ...DELIVERY_REGIONS.map(({ id }) => `/delivery-regions/${id}`)] : []),
     '/tank-finder',
     '/product-tables',
     ...modelPaths(),

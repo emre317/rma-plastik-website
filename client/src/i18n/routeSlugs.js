@@ -15,7 +15,6 @@ export const PAGE_WORDS = {
     company: 'kurumsal',
     products: 'urunler',
     'water-tanks': 'su-depolari',
-    'delivery-regions': 'teslimat-bolgeleri',
     'tank-finder': 'depo-secici',
     compare: 'karsilastir',
     'product-tables': 'urun-tablolari',

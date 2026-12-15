@@ -22,7 +22,6 @@ const en = {
       notFound: 'The page you are looking for could not be found. Explore RMA Plastik products and solutions from the home page.',
       customMolding: 'RMA Plastik custom molding: 25 years of mold manufacturing experience, CAD/CAM design, prototyping and 3D printing, CNC mold manufacturing and serial production with rotational, blow and injection molding.',
       waterTanks: 'RMA Plastik polyethylene water tanks: filter vertical, horizontal and two-layer models from 100 to 37,500 litres by volume, size and use, and request a quote.',
-      deliveryRegions: 'RMA Plastik water tank delivery from the Mersin facility across Turkey: coverage by Near Region, Central Region and Major Cities provinces.',
       productTables: 'RMA Plastik product tables: technical dimensions of vertical and horizontal tanks, silo tanks, textile trolleys, brine and pickle tanks, AdBlue tanks and road barriers.',
       tankFinder: 'Choose what you store, the volume and your space limits; we suggest the best matching RMA Plastik water and liquid storage tanks.',
       compare: 'Compare RMA Plastik products side by side with their dimensions.',
@@ -43,7 +42,6 @@ const en = {
       notFound: 'Page not found',
       customMolding: 'Custom Molding',
       waterTanks: 'Water Tanks',
-      deliveryRegions: 'Delivery Regions',
       productTables: 'Product Tables',
       tankFinder: 'Tank Finder',
       compare: 'Product Comparison',
@@ -58,7 +56,6 @@ const en = {
   nav: {
     finder: 'Tank Finder',
     waterTanks: 'Water Tanks',
-    deliveryRegions: 'Delivery Regions',
     customMolding: 'Custom Molding',
     blog: 'Blog',
     home: 'Home',
@@ -1302,22 +1299,6 @@ const en = {
     ctaLink: 'Talk to RMA',
   },
 
-  deliveryRegions: {
-    regions: {
-      'yakin-bolge': {
-        name: 'Near Region',
-        description: 'The provinces closest to our production facility in Mersin: direct delivery to Adana, Hatay, Karaman, Mersin, Niğde and Osmaniye.',
-      },
-      'orta-bolge': {
-        name: 'Central Region',
-        description: 'Our regular delivery coverage to Antalya, Batman, Diyarbakır, Gaziantep, Kahramanmaraş, Kayseri, Konya, Cyprus, Malatya and Şanlıurfa.',
-      },
-      buyuksehir: {
-        name: 'Major Cities',
-        description: 'Regular delivery to Ankara, Istanbul and Izmir, including large-volume and bulk orders.',
-      },
-    },
-  },
 
   customMolding: {
     index: 'CUSTOM MOLDING',
@@ -1509,40 +1490,6 @@ const en = {
       titleAccent: 'not found.',
       home: 'Return Home',
     },
-    deliveryRegions: {
-      eyebrow: 'Delivery Coverage',
-      title: 'Water tank delivery',
-      titleAccent: 'across Turkey.',
-      description: 'We ship water tanks from our production facility in Mersin to regions across Turkey. Choose your region to see the provinces we cover and our most requested volumes.',
-      regionsLabel: 'Region',
-      provincesLabel: 'Province',
-      viewRegion: 'View Region',
-      otherRegions: 'Other Regions',
-      backToRegions: 'Back to All Regions',
-      coverageEyebrow: 'Delivery',
-      provincesTitle: 'Provinces we cover in this region',
-      provincesIntro: '{{list}} and every other province in this region are served regularly from our production facility in Mersin: water tanks, chemical tanks and custom polyethylene products.',
-      capacitiesEyebrow: 'Water Tanks',
-      capacitiesTitle: 'Most requested volumes',
-      capacitiesText: 'Browse real models and their dimensions at these capacities, or see all water tanks for a different volume.',
-      capacityLinkLabel: 'View models',
-      allCapacitiesLabel: 'All volumes',
-      notFoundTitle: 'Region Not Found',
-      notFoundText: 'We couldn’t find the delivery region you were looking for. Browse all of our regions below.',
-      metaDescription: 'Water tank delivery for {{region}}: coverage to {{provinces}}, most requested volumes and a quote.',
-      ctaTitle: 'Request a quote for your region.',
-      ctaText: 'Share your need, the volume and your delivery address; our team will review the right model and shipping options with you.',
-      faq: {
-        leadTime: {
-          question: 'How long does delivery take?',
-          answer: 'Delivery time depends on the product, quantity and stock availability; we share an exact timeframe once you request a quote.',
-        },
-        coverage: {
-          question: 'Do you have a branch or dealer in this region?',
-          answer: 'RMA Plastik’s production facility is in Mersin; we ship directly to this region without a local branch.',
-        },
-      },
-    },
     cities: {
       eyebrow: 'For Your City',
       title: 'Water tank and polyethylene',
@@ -1573,9 +1520,6 @@ const en = {
       guideEyebrow: 'Guide',
       guideTitle: 'How to choose a {{volume}} liter water tank?',
       guideText: 'When choosing the right model, we look together at the intended use (drinking water, utility water, chemical or food), the dimensions of your installation site, and your vertical/horizontal placement preference. Pick a model above, or share your dimensions and ask us for a recommendation.',
-      regionsTitle: 'Delivery to your region',
-      regionsText: 'We ship from our production facility in Mersin to regions across Turkey.',
-      provincesLabel: 'Province',
       capacityLinkLabel: 'View models',
       otherCapacities: 'Nearby Volumes',
       quoteSubject: '{{volume}} L Water Tank',

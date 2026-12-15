@@ -21,7 +21,6 @@ const tr = {
       notFound: 'Aradığınız sayfa bulunamadı. RMA Plastik ürünlerini ve çözümlerini ana sayfadan inceleyebilirsiniz.',
       customMolding: 'RMA Plastik özel üretim (custom molding): 25 yıllık kalıp imalat tecrübesi, CAD/CAM tasarım, prototip ve 3D baskı, CNC kalıp imalatı ve rotasyonel, şişirme ve enjeksiyon ile seri üretim.',
       waterTanks: 'RMA Plastik polietilen su depoları: 100 – 37.500 litre dikey, yatay ve çift katmanlı modelleri hacim, ölçü ve kullanım alanına göre filtreleyin, teklif isteyin.',
-      deliveryRegions: 'RMA Plastik Mersin fabrikasından Türkiye geneline su deposu sevkiyatı: Yakın Bölge, Orta Bölge ve Büyükşehir illerine göre teslimat kapsamı.',
       productTables: 'RMA Plastik ürün tabloları: dikey ve yatay tanklar, silo tanklar, tekstil arabaları, salamura ve turşu tankları, AdBlue tankları ve yol bariyerlerinin teknik ölçüleri.',
       tankFinder: 'Ne depolayacağınızı, hacmi ve yer ölçülerinizi seçin; RMA Plastik su ve sıvı depolama tankları arasından size en uygun modelleri önerelim.',
       compare: 'RMA Plastik ürünlerini ölçüleriyle yan yana karşılaştırın.',
@@ -42,7 +41,6 @@ const tr = {
       notFound: 'Sayfa Bulunamadı',
       customMolding: 'Özel Üretim',
       waterTanks: 'Su Depoları',
-      deliveryRegions: 'Teslimat Bölgeleri',
       productTables: 'Ürün Tabloları',
       tankFinder: 'Depo Seçim Sihirbazı',
       compare: 'Ürün Karşılaştırma',
@@ -57,7 +55,6 @@ const tr = {
   nav: {
     finder: 'Sihirbazla Seçin',
     waterTanks: 'Su Depoları',
-    deliveryRegions: 'Teslimat Bölgeleri',
     customMolding: 'Özel Üretim',
     blog: 'Blog',
     home: 'Ana Sayfa',
@@ -922,7 +919,6 @@ const tr = {
     statRange: 'Hacim Aralığı',
     statTypes: 'Tip',
     popularCapacities: 'Popüler Hacimler',
-    allCapacities: 'Tüm Bölgeler ve Hacimler',
     filters: 'Filtreler',
     search: 'Ürün Kodu',
     searchPlaceholder: 'ör. RD 5000',
@@ -1303,23 +1299,6 @@ const tr = {
     ctaLink: 'RMA ile Görüşün',
   },
 
-  deliveryRegions: {
-    regions: {
-      'yakin-bolge': {
-        name: 'Yakın Bölge',
-        description: 'Mersin’deki üretim tesisimize en yakın iller: Adana, Hatay, Karaman, Mersin, Niğde ve Osmaniye’ye doğrudan sevkiyat.',
-      },
-      'orta-bolge': {
-        name: 'Orta Bölge',
-        description: 'Antalya, Batman, Diyarbakır, Gaziantep, Kahramanmaraş, Kayseri, Konya, Kıbrıs, Malatya ve Şanlıurfa’ya düzenli sevkiyat kapsamımız.',
-      },
-      buyuksehir: {
-        name: 'Büyükşehir',
-        description: 'Ankara, İstanbul ve İzmir’e, büyük hacimli ve toplu siparişler dahil, düzenli sevkiyat.',
-      },
-    },
-  },
-
   customMolding: {
     index: 'ÖZEL ÜRETİM',
     eyebrow: 'Custom Molding',
@@ -1510,40 +1489,6 @@ const tr = {
       titleAccent: 'bulunamadı.',
       home: 'Ana Sayfaya Dön',
     },
-    deliveryRegions: {
-      eyebrow: 'Sevkiyat Kapsamı',
-      title: 'Türkiye geneline',
-      titleAccent: 'su deposu teslimatı.',
-      description: 'Mersin’deki üretim tesisimizden Türkiye genelindeki bölgelere su deposu sevkiyatı yapıyoruz. Bölgenizi seçin; kapsadığımız illeri ve sık tercih edilen hacimleri görün.',
-      regionsLabel: 'Bölge',
-      provincesLabel: 'İl',
-      viewRegion: 'Bölgeyi İncele',
-      otherRegions: 'Diğer Bölgeler',
-      backToRegions: 'Tüm Bölgelere Dön',
-      coverageEyebrow: 'Sevkiyat',
-      provincesTitle: 'Bu bölgede kapsadığımız iller',
-      provincesIntro: '{{list}} başta olmak üzere bu bölgedeki tüm illere, Mersin’deki üretim tesisimizden düzenli olarak su deposu, kimyasal tank ve özel üretim polietilen ürün sevkiyatı yapıyoruz.',
-      capacitiesEyebrow: 'Su Depoları',
-      capacitiesTitle: 'Sık tercih edilen hacimler',
-      capacitiesText: 'Bu kapasitelerde gerçek modelleri, ölçüleriyle birlikte inceleyin; farklı bir hacim için tüm su depolarına göz atın.',
-      capacityLinkLabel: 'Modelleri gör',
-      allCapacitiesLabel: 'Tüm hacimler',
-      notFoundTitle: 'Bölge Bulunamadı',
-      notFoundText: 'Aradığınız teslimat bölgesi bulunamadı. Tüm bölgelerimizi aşağıdan inceleyebilirsiniz.',
-      metaDescription: '{{region}} için su deposu teslimatı: {{provinces}} illerine sevkiyat kapsamı, sık tercih edilen hacimler ve teklif.',
-      ctaTitle: 'Bölgeniz için teklif isteyin.',
-      ctaText: 'İhtiyacınızı, hacmi ve teslimat adresinizi paylaşın; ekibimiz size uygun modeli ve sevkiyat seçeneklerini birlikte değerlendirsin.',
-      faq: {
-        leadTime: {
-          question: 'Teslimat süresi ne kadar?',
-          answer: 'Teslimat süresi ürüne, adede ve stok durumuna göre değişir; teklif aşamasında size net bir süre paylaşırız.',
-        },
-        coverage: {
-          question: 'Bu bölgede şubeniz veya bayiniz var mı?',
-          answer: 'RMA Plastik’in üretim tesisi Mersin’dedir; bu bölgeye yerel bir şubemiz olmadan doğrudan sevkiyat yapıyoruz.',
-        },
-      },
-    },
     cities: {
       eyebrow: 'Şehrinize Özel',
       title: 'Şehrinize göre',
@@ -1574,9 +1519,6 @@ const tr = {
       guideEyebrow: 'Rehber',
       guideTitle: '{{volume}} litre su deposu nasıl seçilir?',
       guideText: 'Doğru modeli seçerken kullanım alanını (içme suyu, kullanma suyu, kimyasal veya gıda), kurulum yerinizin ölçülerini ve dikey/yatay yerleşim tercihinizi birlikte değerlendiriyoruz. Yukarıdaki modellerden size uygun olanı seçebilir ya da ölçülerinizi paylaşarak öneri isteyebilirsiniz.',
-      regionsTitle: 'Bölgenize teslimat',
-      regionsText: 'Mersin’deki üretim tesisimizden Türkiye genelindeki bölgelere sevkiyat yapıyoruz.',
-      provincesLabel: 'İl',
       capacityLinkLabel: 'Modelleri gör',
       otherCapacities: 'Yakın Hacimler',
       quoteSubject: '{{volume}} L Su Deposu',
