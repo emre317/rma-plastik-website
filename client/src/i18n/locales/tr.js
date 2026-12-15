@@ -1553,6 +1553,7 @@ const tr = {
       backToCities: 'Tüm Şehirlere Dön',
       capacitiesTitle: 'Su depoları ve ürün tabloları',
       capacitiesText: 'Bu şehirde en çok tercih edilen hacim ve modelleri, ölçüleriyle birlikte inceleyin.',
+      capacityLinkLabel: 'Ürünü gör',
       allCapacitiesLabel: 'Tüm modeller',
       notFoundTitle: 'Şehir Bulunamadı',
       notFoundText: 'Aradığınız şehir sayfası bulunamadı. Tüm şehirlerimizi aşağıdan inceleyebilirsiniz.',
