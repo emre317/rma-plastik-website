@@ -5,6 +5,11 @@ import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import { deleteCity, listCities, updateCity } from '../../services/adminContentApi';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
+import { stripLinks } from '../../components/i18n/LinkedText';
+
+// Same default as the public site (client/src/data/cities.js): shown here too, so the
+// list preview matches what visitors actually see when a city has no image of its own.
+const DEFAULT_CITY_IMAGE = '/images/products/rma-plastik-dikey-su-tanki-rd-15000.webp';
 
 /* Cities (Şehirler): one local SEO landing page per city, each with its own text, image and SEO title/description */
 export default function AdminCities() {
@@ -89,10 +94,10 @@ export default function AdminCities() {
               <span className="cmsMuted">{city.order}</span>
 
               <span className="cmsProductName">
-                {city.image ? <img src={city.image} alt="" className="cmsThumb" /> : <span className="adSectorIcon" aria-hidden="true" />}
+                <img src={city.image || DEFAULT_CITY_IMAGE} alt="" className="cmsThumb" />
                 <span>
                   <strong>{city.i18n?.tr?.title || city.citySlug}</strong>
-                  <small>{city.i18n?.tr?.description?.slice(0, 80)}</small>
+                  <small>{stripLinks(city.i18n?.tr?.description)?.slice(0, 80)}</small>
                 </span>
               </span>
 
