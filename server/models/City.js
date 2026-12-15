@@ -72,6 +72,8 @@ const citySchema = new mongoose.Schema(
     slugTr: addressField,
     order: { type: Number, default: 0 },
     published: { type: Boolean, default: true },
+    // Shown in the footer's "Lokasyonlar" list (admin picks which cities, usually a handful)
+    footerFeatured: { type: Boolean, default: false },
     image: { type: String, trim: true, default: '', maxlength: 300 },
     i18n: Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, { type: textSchema, default: () => ({}) }])),
     products: { type: [productSchema], default: [] },
