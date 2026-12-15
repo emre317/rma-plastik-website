@@ -10,7 +10,7 @@ test('feature lines: one per line, no blanks, bullets or repeats, capped', () =>
   assert.deepEqual(featureLines(['a', '', 5, 'b']), ['a', 'b']);
   assert.deepEqual(featureLines(undefined), []);
   assert.equal(featureLines(Array.from({ length: 40 }, (_, i) => `madde ${i}`)).length, 20);
-  assert.equal(featureLines('x'.repeat(500))[0].length, 160);
+  assert.equal(featureLines('x'.repeat(500))[0].length, 500);
 });
 
 test('published family carries its feature list and heading per language', () => {

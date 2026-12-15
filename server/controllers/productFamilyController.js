@@ -5,7 +5,6 @@ import ProductFamily, {
   DRAWING_PATH,
   MAX_FAMILY_IMAGES,
   MAX_FEATURES,
-  MAX_FEATURE_LENGTH,
   MAX_ROW_IMAGES,
   WATER_USES,
 } from '../models/ProductFamily.js';
@@ -39,7 +38,7 @@ const cleanImages = (value, max, cover = '') =>
 export const featureLines = (value) => [
   ...new Set(
     (Array.isArray(value) ? value : String(value ?? '').split(/\r?\n/))
-      .map((line) => (typeof line === 'string' ? line.replace(/^\s*[-•*✓]\s+/, '').trim().slice(0, MAX_FEATURE_LENGTH) : ''))
+      .map((line) => (typeof line === 'string' ? line.replace(/^\s*[-•*✓]\s+/, '').trim() : ''))
       .filter(Boolean)
   ),
 ].slice(0, MAX_FEATURES);
