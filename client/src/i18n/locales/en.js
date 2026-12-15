@@ -1552,6 +1552,7 @@ const en = {
       backToCities: 'Back to All Cities',
       capacitiesTitle: 'Water tanks and product tables',
       capacitiesText: 'Browse the volumes and models most requested in this city, with their dimensions.',
+      capacityLinkLabel: 'View product',
       allCapacitiesLabel: 'All models',
       notFoundTitle: 'City Not Found',
       notFoundText: 'We couldn’t find the city page you were looking for. Browse all of our cities below.',

@@ -1,16 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import slugifyAddress, { typingSlug } from '../../utils/slugify';
-import { createCity, getCity, updateCity, uploadCityImage } from '../../services/adminContentApi';
+import useProductGroupOptions, { tableGroup } from '../../hooks/useProductGroupOptions';
+import builtInFamilies from '../../data/productTables.builtin';
+import tr from '../../i18n/locales/tr';
+import Dropdown from '../../components/ui/Dropdown';
+import { createCity, getCity, listFamilies, updateCity, uploadCityImage, uploadProductImage } from '../../services/adminContentApi';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 
 const LANGS = [
   { code: 'tr', label: 'Türkçe' },
   { code: 'en', label: 'English' },
   { code: 'ar', label: 'العربية', dir: 'rtl' },
 ];
+
+const names = () => Object.fromEntries(LANGS.map(({ code }) => [code, { name: '' }]));
+const emptyProduct = () => ({ key: Math.random().toString(36).slice(2), group: '', families: [], image: '', i18n: names() });
+
+// Brochure tables while none are saved in the panel
+const BUILT_IN_TABLES = builtInFamilies.map((family) => ({
+  familyId: family.id,
+  group: family.group,
+  rows: family.rows,
+  i18n: { tr: { title: tr.productTables.families?.[family.id]?.title || family.id } },
+}));
 
 function slugify(value) {
   return value
@@ -31,6 +48,7 @@ const emptyCity = {
   published: true,
   image: '',
   i18n: Object.fromEntries(LANGS.map(({ code }) => [code, emptyText()])),
+  products: [],
 };
 
 /* One city page (/sehirler/<slugTr>): own text, image and SEO title/description */
@@ -39,17 +57,25 @@ export default function AdminCityEdit() {
   const isNew = id === 'new';
   const navigate = useNavigate();
   const call = useAdminApi();
+  const confirm = useConfirm();
 
   usePageTitle(isNew ? 'Yeni şehir' : 'Şehri düzenle');
 
   const [form, setForm] = useState(emptyCity);
   const [originalSlugTr, setOriginalSlugTr] = useState('');
+  const [families, setFamilies] = useState([]);
   const [lang, setLang] = useState('tr');
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState(null);
   const fileRef = useRef(null);
+
+  const { options: groupOptions, labelOf } = useProductGroupOptions();
+
+  useEffect(() => {
+    call(listFamilies).then(({ data }) => setFamilies(data || [])).catch(() => {});
+  }, [call]);
 
   useEffect(() => {
     if (isNew) return;
@@ -64,6 +90,13 @@ export default function AdminCityEdit() {
           ...data,
           slugTr,
           i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { ...emptyText(), ...data.i18n?.[code] }])),
+          products: (data.products || []).map((product) => ({
+            ...emptyProduct(),
+            group: product.group || '',
+            families: product.families || [],
+            image: product.image || '',
+            i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { name: product.i18n?.[code]?.name || '' }])),
+          })),
         });
       } catch (err) {
         setMessage({ type: 'error', text: err.message });
@@ -73,10 +106,84 @@ export default function AdminCityEdit() {
     })();
   }, [call, id, isNew]);
 
+  const tables = families.length ? families : BUILT_IN_TABLES;
+  const tablesOf = useMemo(
+    () => (groupId) => tables.filter((family) => tableGroup(family) === groupId),
+    [tables]
+  );
+
   const activeLanguage = LANGS.find((item) => item.code === lang);
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }));
   const setText = (field, value) =>
     setForm((current) => ({ ...current, i18n: { ...current.i18n, [lang]: { ...current.i18n[lang], [field]: value } } }));
+
+  const setProducts = (update) => setForm((current) => ({ ...current, products: update(current.products) }));
+  const setProduct = (index, patch) => setProducts((list) => list.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  const setName = (index, value) =>
+    setProducts((list) => list.map((item, i) => (i === index ? { ...item, i18n: { ...item.i18n, [lang]: { name: value } } } : item)));
+
+  const moveProduct = (index, delta) =>
+    setProducts((list) => {
+      const target = index + delta;
+      if (target < 0 || target >= list.length) return list;
+      const next = [...list];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+
+  function chooseGroup(index, value) {
+    const product = form.products[index];
+    const name = product.i18n.tr.name || labelOf(value);
+    setProducts((list) => list.map((item, i) => (i === index
+      ? { ...item, group: value, families: [], i18n: { ...item.i18n, tr: { name } } }
+      : item)));
+  }
+
+  function toggleTable(index, familyId) {
+    const product = form.products[index];
+    const next = product.families.includes(familyId)
+      ? product.families.filter((item) => item !== familyId)
+      : [...product.families, familyId];
+    setProduct(index, { families: next });
+  }
+
+  async function removeProduct(index, name) {
+    const ok = await confirm({
+      title: 'Ürün şehir sayfasından kaldırılsın mı?',
+      message: `${name?.trim() || 'Bu ürün'} şehir sayfasından kaldırılır. Değişiklik "Kaydet" ile kalıcı olur.`,
+      confirmLabel: 'Kaldır',
+      tone: 'danger',
+    });
+    if (ok) setProducts((list) => list.filter((_, i) => i !== index));
+  }
+
+  // Photo of one product: the file input is shared, `uploadFor` is the product's key
+  const productFileRef = useRef(null);
+  const uploadFor = useRef('');
+  const [uploadingProduct, setUploadingProduct] = useState('');
+
+  function pickProductImage(key) {
+    uploadFor.current = key;
+    productFileRef.current?.click();
+  }
+
+  async function uploadProductPhoto(event) {
+    const file = event.target.files?.[0];
+    const key = uploadFor.current;
+    event.target.value = '';
+    if (!file || !key) return;
+
+    try {
+      setUploadingProduct(key);
+      setMessage(null);
+      const { data } = await call(uploadProductImage, file);
+      setProducts((list) => list.map((item) => (item.key === key ? { ...item, image: data.url } : item)));
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setUploadingProduct('');
+    }
+  }
 
   async function uploadImage(event) {
     const file = event.target.files?.[0];
@@ -105,10 +212,17 @@ export default function AdminCityEdit() {
       return;
     }
 
+    const missingGroup = form.products.findIndex((product) => !product.group);
+    if (missingGroup >= 0) {
+      setMessage({ type: 'error', text: `${missingGroup + 1}. ürün için bir ürün grubu seçin.` });
+      return;
+    }
+
     const body = {
       ...form,
       citySlug: form.citySlug || slugify(form.i18n.en.title || form.i18n.tr.title),
       slugTr: slugifyAddress(form.slugTr),
+      products: form.products.map(({ group, families: list, image, i18n }) => ({ group, families: list, image, i18n })),
     };
 
     try {
@@ -188,7 +302,8 @@ export default function AdminCityEdit() {
 
             <div className="cmsCard">
               <h2>SEO</h2>
-              <div className="cmsSerpPreview">
+              <div className="cmsSerp">
+                <span className="cmsSerpUrl">rmaplastik.com › {lang} › sehirler › {(form.slugTr || form.citySlug) || '…'}</span>
                 <span className="cmsSerpTitle">{(seoTitle || 'Başlık').slice(0, 60)} | RMA Plastik</span>
                 <span className="cmsSerpText">{(seoDescription || 'Açıklama…').slice(0, 160)}</span>
               </div>
@@ -257,6 +372,101 @@ export default function AdminCityEdit() {
               </label>
             </div>
           </div>
+        </div>
+
+        <div className="cmsCard adSectorProducts">
+          <div className="adSectorProductsHead">
+            <div>
+              <h2>Bu Şehirde Öne Çıkan Ürünler ({form.products.length})</h2>
+              <p className="cmsMuted">
+                Ürün grubunu seçin; grubun yalnızca bazı tabloları bu şehre uyuyorsa onları işaretleyin, hiçbiri işaretli değilse grubun tamamı kullanılır.
+                Bu şehre özel bir ad yazmak isterseniz (ör. “Mersin’de En Çok Tercih Edilen Dikey Tanklar”) adı değiştirebilirsiniz.
+              </p>
+            </div>
+            <button type="button" className="cmsButton" onClick={() => setProducts((list) => [...list, emptyProduct()])}>
+              <Plus aria-hidden="true" /> Ürün ekle
+            </button>
+          </div>
+
+          <input ref={productFileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={uploadProductPhoto} />
+
+          {form.products.length === 0 ? (
+            <p className="cmsEmpty">Henüz ürün seçilmedi. “Ürün ekle” ile başlayın.</p>
+          ) : (
+            <ol className="adSectorProductList">
+              {form.products.map((product, index) => {
+                const groupTables = product.group ? tablesOf(product.group) : [];
+
+                return (
+                  <li key={product.key}>
+                    <span className="adSectorProductIndex">{index + 1}</span>
+
+                    <div className="adSectorProductFields">
+                      <div className="cmsInline cmsInlineEven">
+                        <div className="cmsField">
+                          <span>Ürün grubu</span>
+                          <Dropdown
+                            value={product.group}
+                            onChange={(value) => chooseGroup(index, value)}
+                            label="Ürün grubu"
+                            searchable
+                            options={groupOptions}
+                          />
+                        </div>
+
+                        <label className="cmsField">
+                          <span>Bu şehirdeki adı ({activeLanguage.label}){lang === 'tr' ? ' *' : ''}</span>
+                          <input
+                            dir={activeLanguage.dir}
+                            value={product.i18n[lang].name}
+                            maxLength={120}
+                            placeholder={lang === 'tr' ? 'ör. Dikey Su Tankları' : product.i18n.tr.name}
+                            onChange={(event) => setName(index, event.target.value)}
+                          />
+                        </label>
+                      </div>
+
+                      {groupTables.length > 1 && (
+                        <div className="adSectorTables">
+                          <span>Tablolar:</span>
+                          {groupTables.map((family) => (
+                            <label key={family.familyId} className={`cmsColumnChip ${product.families.includes(family.familyId) ? 'on' : ''}`}>
+                              <input type="checkbox" checked={product.families.includes(family.familyId)} onChange={() => toggleTable(index, family.familyId)} />
+                              {family.i18n?.tr?.title || family.familyId}
+                            </label>
+                          ))}
+                          <small className="cmsMuted">{product.families.length ? `${product.families.length} tablo seçili` : 'Grubun tamamı'}</small>
+                        </div>
+                      )}
+
+                      <div className="adSectorImage">
+                        <span className="adSectorImageThumb">
+                          {product.image ? <img src={product.image} alt="" /> : <span>Görsel yok</span>}
+                        </span>
+                        <div>
+                          <div className="cmsRowActions">
+                            <button type="button" className="cmsButton" onClick={() => pickProductImage(product.key)} disabled={Boolean(uploadingProduct)}>
+                              {uploadingProduct === product.key ? 'Yükleniyor…' : product.image ? 'Görseli değiştir' : 'Görsel yükle'}
+                            </button>
+                            {product.image && (
+                              <button type="button" className="cmsButton cmsButtonDanger" onClick={() => setProduct(index, { image: '' })}>Kaldır</button>
+                            )}
+                          </div>
+                          <small className="cmsMuted">İsteğe bağlı. Boş bırakılırsa ürün grubunun / tablonun görseli kullanılır.</small>
+                        </div>
+                      </div>
+                    </div>
+
+                    <span className="cmsRowTools adSectorProductActions">
+                      <button type="button" onClick={() => moveProduct(index, -1)} disabled={index === 0} aria-label="Yukarı taşı"><ArrowUp aria-hidden="true" /></button>
+                      <button type="button" onClick={() => moveProduct(index, 1)} disabled={index === form.products.length - 1} aria-label="Aşağı taşı"><ArrowDown aria-hidden="true" /></button>
+                      <button type="button" className="danger" onClick={() => removeProduct(index, product.i18n?.tr?.name)} aria-label="Ürünü kaldır"><Trash2 aria-hidden="true" /></button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </div>
 
         <div className="cmsRowActions adSectorSave">

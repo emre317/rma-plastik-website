@@ -13,6 +13,8 @@ import { addressConflict, cleanAddress, freeAddress } from '../services/addressS
 
 const IMAGE_PATTERN = /^\/(uploads|images)\/[\w./-]{1,280}$/;
 const CITY_TEXT = { title: 120, description: 4000, seoTitle: 70, seoDescription: 170 };
+const GROUP_ID = /^[A-Za-z0-9-]{2,60}$/;
+const MAX_PRODUCTS = 40;
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
@@ -52,6 +54,19 @@ const addressPart = (body) => {
 };
 
 function cityPayload(body = {}) {
+  const products = (Array.isArray(body.products) ? body.products : [])
+    .slice(0, MAX_PRODUCTS)
+    .map((product) => ({
+      group: GROUP_ID.test(str(product?.group, 60)) ? str(product.group, 60) : '',
+      families: (Array.isArray(product?.families) ? product.families : [])
+        .map((id) => str(id, 80))
+        .filter((id) => /^[a-z0-9-]{2,80}$/.test(id))
+        .slice(0, 20),
+      image: cleanImage(product?.image),
+      i18n: texts(product?.i18n, { name: 120 }),
+    }))
+    .filter((product) => product.group);
+
   return {
     citySlug: str(body.citySlug, 60).toLowerCase(),
     ...addressPart(body),
@@ -59,6 +74,7 @@ function cityPayload(body = {}) {
     published: body.published === undefined ? true : Boolean(body.published),
     image: cleanImage(body.image),
     i18n: texts(body.i18n, CITY_TEXT),
+    products,
   };
 }
 
@@ -72,6 +88,12 @@ export async function publicCities() {
     ...(city.slugTr ? { slugTr: city.slugTr } : {}),
     image: city.image || '',
     i18n: texts(city.i18n, CITY_TEXT),
+    products: city.products.map((product) => ({
+      group: product.group,
+      families: product.families,
+      ...(product.image ? { image: product.image } : {}),
+      i18n: texts(product.i18n, { name: 120 }),
+    })),
   }));
 }
 
