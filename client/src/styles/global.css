@@ -18846,31 +18846,35 @@ html[lang="ar"] .pageHeader h1 {
   line-height: 1.25;
 }
 
-/* A lone last card (custom production) becomes a wide banner */
+/* A lone last card (custom production) becomes a wide banner. Scoped to the plain
+   3-column .pfGrid (Products page): .secGrid overrides the column count (2/3/4
+   depending on width), so this 3-column-only orphan formula doesn't apply there
+   — otherwise a city/sector page with an unlucky product count got a last card
+   oddly stretched into a banner layout it was never designed for. */
 @media (min-width: 1101px) {
-  .pfCard:last-child:nth-child(3n + 1) {
+  .pfGrid:not(.secGrid) > .pfCard:last-child:nth-child(3n + 1) {
     grid-column: 1 / -1;
     flex-direction: row;
   }
 
-  .pfCard:last-child:nth-child(3n + 1) .pfMedia {
+  .pfGrid:not(.secGrid) > .pfCard:last-child:nth-child(3n + 1) .pfMedia {
     flex: 0 0 33.333%;
     aspect-ratio: auto;
     min-height: 300px;
   }
 
-  .pfCard:last-child:nth-child(3n + 1) .pfMedia img.round {
+  .pfGrid:not(.secGrid) > .pfCard:last-child:nth-child(3n + 1) .pfMedia img.round {
     height: 74%;
     margin-top: 13%;
   }
 
-  .pfCard:last-child:nth-child(3n + 1) .pfBody {
+  .pfGrid:not(.secGrid) > .pfCard:last-child:nth-child(3n + 1) .pfBody {
     padding: 36px 40px;
     justify-content: center;
   }
 
-  .pfCard:last-child:nth-child(3n + 1) .pfMeta,
-  .pfCard:last-child:nth-child(3n + 1) .pfBody > p {
+  .pfGrid:not(.secGrid) > .pfCard:last-child:nth-child(3n + 1) .pfMeta,
+  .pfGrid:not(.secGrid) > .pfCard:last-child:nth-child(3n + 1) .pfBody > p {
     max-width: 620px;
   }
 }

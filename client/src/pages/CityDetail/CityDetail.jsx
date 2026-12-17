@@ -11,7 +11,7 @@ import { useQuote } from '../../components/quote/QuoteContext';
 import useLanguage from '../../hooks/useLanguage';
 import cities, { findCity } from '../../data/cities';
 import { sectorProduct } from '../../data/industries';
-import { capacityProduct, familyText } from '../../data/productTables';
+import { capacityProduct, familyText, groupCapacityProduct } from '../../data/productTables';
 import formatNumber from '../../utils/formatNumber';
 
 /*
@@ -60,11 +60,26 @@ export default function CityDetail() {
 
   const products = city.products.map((entry) => {
     const name = entry.i18n?.[lang]?.name || entry.i18n?.tr?.name || '';
+
+    // Group + volume together (e.g. "Yatay Tanklar" + 1.000 L): the real model of
+    // that volume within that group, not a generic group card or an unrelated
+    // model of that volume from a different group. If that group has no model
+    // of the exact chosen volume, falls back to the plain group card (never to
+    // an unrelated group's model of that volume).
+    if (entry.volume > 0 && entry.group) {
+      const match = groupCapacityProduct(entry.group, entry.families, entry.volume);
+      if (match) {
+        return { ...sectorProduct(entry), ...match, image: entry.image || match.image, name: name || `${num(entry.volume)} Litre Su Deposu` };
+      }
+      return { ...sectorProduct(entry), name };
+    }
+
     if (entry.volume > 0) {
       const capacity = capacityProduct(entry.volume);
       if (!capacity) return null;
       return { ...capacity, image: entry.image || capacity.image, name: name || `${num(entry.volume)} Litre Su Deposu` };
     }
+
     return { ...sectorProduct(entry), name };
   }).filter((item) => item && item.name);
 
