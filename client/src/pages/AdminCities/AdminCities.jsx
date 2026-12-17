@@ -30,7 +30,6 @@ export default function AdminCities() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
-  const [copyingId, setCopyingId] = useState('');
   const [excelBusy, setExcelBusy] = useState('');
   const [preview, setPreview] = useState(null);
   const fileInput = useRef(null);
@@ -91,38 +90,34 @@ export default function AdminCities() {
     }
   }
 
-  // Satır kopyalama: ürünleri/bölümleri hazır olan yeni bir şehir oluşturur (gizli),
-  // böylece çok sayıda benzer şehir eklerken her şeyi sıfırdan kurmak gerekmez.
-  async function duplicate(city) {
-    const baseTitle = city.i18n?.tr?.title || city.citySlug;
-    const suffix = (text) => (text ? `${text} (Kopya)` : text);
+  // Satır kopyalama: "Yeni Şehir" formunu bu şehrin ürün/bölüm/görseliyle dolu açar.
+  // Hiçbir şey hemen kaydedilmez — Türkçe adres ve İngilizce/Arapça adres (kayıttan
+  // sonra değiştirilemez) admin yeni şehrin adını yazdıktan sonra kendisi belirler.
+  function duplicate(city) {
     const maxOrder = cities.reduce((max, item) => Math.max(max, item.order || 0), 0);
 
-    const i18n = Object.fromEntries(Object.entries(city.i18n || {}).map(([langCode, text]) => [langCode, { ...text, title: suffix(text?.title) }]));
+    // Only the Turkish title is carried over (suffixed, so it's obviously a draft);
+    // English/Arabic titles start blank. Otherwise the stale copied English title
+    // would both show the wrong name and be what the address auto-generates from,
+    // even after the admin renames the Turkish title.
+    const i18n = Object.fromEntries(Object.entries(city.i18n || {}).map(([langCode, text]) => [
+      langCode,
+      { ...text, title: langCode === 'tr' ? (text?.title ? `${text.title} (Kopya)` : text.title) : '' },
+    ]));
 
-    const body = {
-      citySlug: citySlugOf(i18n),
-      slugTr: '',
-      order: maxOrder + 10,
-      published: false,
-      footerFeatured: false,
-      image: city.image || '',
-      i18n,
-      products: city.products || [],
-      sections: city.sections || [],
-    };
-
-    try {
-      setCopyingId(city._id);
-      setMessage(null);
-      const { data } = await call(createCity, body);
-      setMessage({ type: 'success', text: `"${baseTitle}" kopyalandı. Yeni şehrin adını ve metnini güncelleyip kaydedin.` });
-      navigate(`/admin/cities/${data._id}`);
-    } catch (err) {
-      setMessage({ type: 'error', text: err.message });
-    } finally {
-      setCopyingId('');
-    }
+    navigate('/admin/cities/new', {
+      state: {
+        duplicateFrom: {
+          order: maxOrder + 10,
+          published: false,
+          footerFeatured: false,
+          image: city.image || '',
+          i18n,
+          products: city.products || [],
+          sections: city.sections || [],
+        },
+      },
+    });
   }
 
   async function downloadTemplate() {
@@ -348,8 +343,7 @@ export default function AdminCities() {
                   type="button"
                   className="adIconButton"
                   onClick={() => duplicate(city)}
-                  disabled={Boolean(copyingId)}
-                  title="Şehri kopyala (ürün ve bölümleriyle birlikte yeni bir şehir oluşturur)"
+                  title="Şehri kopyala (ürün ve bölümleriyle dolu bir 'Yeni Şehir' formu açar)"
                   aria-label="Şehri kopyala"
                 >
                   <Copy aria-hidden="true" />
