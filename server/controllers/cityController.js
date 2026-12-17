@@ -60,10 +60,12 @@ function cityPayload(body = {}) {
     .slice(0, MAX_PRODUCTS)
     .map((product) => {
       const volume = Math.max(0, Math.min(100000, Math.round(Number(product?.volume)) || 0));
+      // A product may pick a group/table, a single litre volume, or both — when both
+      // are set, the site shows the model of that volume within that group (e.g. a
+      // specific "yatay" tank at 1.000 L), falling back to the group if none matches.
       return {
-        // A product is either a group/table pick, or a single litre volume — never both
-        group: volume > 0 ? '' : (GROUP_ID.test(str(product?.group, 60)) ? str(product.group, 60) : ''),
-        families: volume > 0 ? [] : (Array.isArray(product?.families) ? product.families : [])
+        group: GROUP_ID.test(str(product?.group, 60)) ? str(product.group, 60) : '',
+        families: (Array.isArray(product?.families) ? product.families : [])
           .map((id) => str(id, 80))
           .filter((id) => /^[a-z0-9-]{2,80}$/.test(id))
           .slice(0, 20),

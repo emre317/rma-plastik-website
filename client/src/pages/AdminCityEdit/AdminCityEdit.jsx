@@ -21,9 +21,10 @@ const LANGS = [
 ];
 
 const names = () => Object.fromEntries(LANGS.map(({ code }) => [code, { name: '' }]));
-const emptyProduct = () => ({ key: Math.random().toString(36).slice(2), kind: 'group', group: '', families: [], volume: 0, image: '', i18n: names() });
+const emptyProduct = () => ({ key: Math.random().toString(36).slice(2), group: '', families: [], volume: 0, image: '', i18n: names() });
 
-const volumeOptions = capacityVolumes.map((volume) => ({ value: String(volume), label: `${formatNumber(volume, 'tr')} L` }));
+const NONE_OPTION = { value: '', label: '— Seçilmedi —' };
+const volumeOptions = [NONE_OPTION, ...capacityVolumes.map((volume) => ({ value: String(volume), label: `${formatNumber(volume, 'tr')} L` }))];
 
 const sectionTexts = () => Object.fromEntries(LANGS.map(({ code }) => [code, { title: '', body: '' }]));
 const emptySection = () => ({ key: Math.random().toString(36).slice(2), i18n: sectionTexts() });
@@ -69,7 +70,7 @@ const emptyCity = {
 };
 
 // Shapes a saved/duplicated city into the editable form shape (adds the UI-only
-// `key`/`kind` fields products and sections need). `keepAddress`: false for a
+// `key` fields products and sections need). `keepAddress`: false for a
 // duplicate draft — the English/Arabic address is permanent once saved, so a
 // copy must not silently inherit the source city's address.
 function cityToForm(data, { keepAddress } = { keepAddress: true }) {
@@ -81,7 +82,6 @@ function cityToForm(data, { keepAddress } = { keepAddress: true }) {
     i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { ...emptyText(), ...data.i18n?.[code] }])),
     products: (data.products || []).map((product) => ({
       ...emptyProduct(),
-      kind: product.volume > 0 ? 'capacity' : 'group',
       group: product.group || '',
       families: product.families || [],
       volume: product.volume || 0,
@@ -125,6 +125,7 @@ export default function AdminCityEdit() {
   const fileRef = useRef(null);
 
   const { options: groupOptions, labelOf } = useProductGroupOptions();
+  const groupOptionsWithClear = useMemo(() => [NONE_OPTION, ...groupOptions], [groupOptions]);
 
   useEffect(() => {
     call(listFamilies).then(({ data }) => setFamilies(data || [])).catch(() => {});
@@ -172,9 +173,11 @@ export default function AdminCityEdit() {
       return next;
     });
 
+  // Ürün grubu ve hacim bağımsız seçilir — ikisi birlikte, o grup içindeki o
+  // hacimdeki modeli gösterir (ör. "Yatay Tanklar" + 1.000 L).
   function chooseGroup(index, value) {
     const product = form.products[index];
-    const name = product.i18n.tr.name || labelOf(value);
+    const name = product.i18n.tr.name || (value ? labelOf(value) : '');
     setProducts((list) => list.map((item, i) => (i === index
       ? { ...item, group: value, families: [], i18n: { ...item.i18n, tr: { name } } }
       : item)));
@@ -187,16 +190,6 @@ export default function AdminCityEdit() {
     setProducts((list) => list.map((item, i) => (i === index
       ? { ...item, volume, i18n: { ...item.i18n, tr: { name } } }
       : item)));
-  }
-
-  // 'group' (ürün grubu/tablo) veya 'capacity' (tek bir hacim/litre): ikisi aynı anda olamaz
-  function setProductKind(index, kind) {
-    setProducts((list) => list.map((item, i) => {
-      if (i !== index) return item;
-      return kind === 'capacity'
-        ? { ...item, kind, group: '', families: [] }
-        : { ...item, kind, volume: 0 };
-    }));
   }
 
   function toggleTable(index, familyId) {
@@ -481,8 +474,10 @@ export default function AdminCityEdit() {
             <div>
               <h2>Bu Şehirde Öne Çıkan Ürünler ({form.products.length})</h2>
               <p className="cmsMuted">
-                İki tür kart ekleyebilirsiniz: <strong>Ürün grubu</strong> (grubun tamamı veya yalnızca işaretlediğiniz tablolar) ya da <strong>Hacim</strong>
-                (tek bir litre değeri — ör. 1.000 L — için gerçek modelin görseliyle kart, su depoları kapasite sayfasına bağlanır).
+                Her ürün için <strong>Ürün grubu</strong>, <strong>Hacim</strong> ya da ikisini birden seçebilirsiniz:
+                yalnızca grup seçilirse grubun tamamı (veya işaretlediğiniz tablolar) gösterilir; yalnızca hacim seçilirse
+                o litredeki gerçek model (su depoları kapasite sayfasına bağlanır); <strong>ikisi birlikte seçilirse</strong> o grup
+                içindeki o hacimdeki gerçek model gösterilir (ör. “Yatay Tanklar” + 1.000 L → o grubun 1.000 litrelik modeli).
                 Bu şehre özel bir ad yazmak isterseniz (ör. “Mersin’de En Çok Tercih Edilen Dikey Tanklar”) adı değiştirebilirsiniz.
               </p>
             </div>
@@ -499,58 +494,49 @@ export default function AdminCityEdit() {
             <ol className="adSectorProductList">
               {form.products.map((product, index) => {
                 const groupTables = product.group ? tablesOf(product.group) : [];
-                const kind = product.kind || (product.volume ? 'capacity' : 'group');
+                const both = Boolean(product.group) && Boolean(product.volume);
 
                 return (
                   <li key={product.key}>
                     <span className="adSectorProductIndex">{index + 1}</span>
 
                     <div className="adSectorProductFields">
-                      <div className="cmsInline">
-                        <button type="button" className={`cmsColumnChip ${kind === 'group' ? 'on' : ''}`} onClick={() => setProductKind(index, 'group')}>Ürün grubu</button>
-                        <button type="button" className={`cmsColumnChip ${kind === 'capacity' ? 'on' : ''}`} onClick={() => setProductKind(index, 'capacity')}>Hacim (Litre)</button>
-                      </div>
-
                       <div className="cmsInline cmsInlineEven">
                         <div className="cmsField">
-                          {kind === 'capacity' ? (
-                            <>
-                              <span>Hacim</span>
-                              <Dropdown
-                                value={product.volume ? String(product.volume) : ''}
-                                onChange={(value) => chooseVolume(index, value)}
-                                label="Hacim"
-                                searchable
-                                options={volumeOptions}
-                              />
-                            </>
-                          ) : (
-                            <>
-                              <span>Ürün grubu</span>
-                              <Dropdown
-                                value={product.group}
-                                onChange={(value) => chooseGroup(index, value)}
-                                label="Ürün grubu"
-                                searchable
-                                options={groupOptions}
-                              />
-                            </>
-                          )}
+                          <span>Ürün grubu</span>
+                          <Dropdown
+                            value={product.group}
+                            onChange={(value) => chooseGroup(index, value)}
+                            label="Ürün grubu"
+                            searchable
+                            options={groupOptionsWithClear}
+                          />
                         </div>
 
-                        <label className="cmsField">
-                          <span>Bu şehirdeki adı ({activeLanguage.label}){lang === 'tr' ? ' *' : ''}</span>
-                          <input
-                            dir={activeLanguage.dir}
-                            value={product.i18n[lang].name}
-                            maxLength={120}
-                            placeholder={lang === 'tr' ? (kind === 'capacity' ? 'ör. 1.000 Litre Su Deposu' : 'ör. Dikey Su Tankları') : product.i18n.tr.name}
-                            onChange={(event) => setName(index, event.target.value)}
+                        <div className="cmsField">
+                          <span>Hacim</span>
+                          <Dropdown
+                            value={product.volume ? String(product.volume) : ''}
+                            onChange={(value) => chooseVolume(index, value)}
+                            label="Hacim"
+                            searchable
+                            options={volumeOptions}
                           />
-                        </label>
+                        </div>
                       </div>
 
-                      {kind === 'group' && groupTables.length > 1 && (
+                      <label className="cmsField">
+                        <span>Bu şehirdeki adı ({activeLanguage.label}){lang === 'tr' ? ' *' : ''}</span>
+                        <input
+                          dir={activeLanguage.dir}
+                          value={product.i18n[lang].name}
+                          maxLength={120}
+                          placeholder={lang === 'tr' ? (product.volume ? 'ör. 1.000 Litre Su Deposu' : 'ör. Dikey Su Tankları') : product.i18n.tr.name}
+                          onChange={(event) => setName(index, event.target.value)}
+                        />
+                      </label>
+
+                      {product.group && groupTables.length > 1 && (
                         <div className="adSectorTables">
                           <span>Tablolar:</span>
                           {groupTables.map((family) => (
@@ -563,8 +549,14 @@ export default function AdminCityEdit() {
                         </div>
                       )}
 
-                      {kind === 'capacity' && (
-                        <small className="cmsMuted">Bu kart, seçilen hacimdeki gerçek modele ve /water-tanks/{product.volume || '…'} sayfasına bağlanır.</small>
+                      {both && (
+                        <small className="cmsMuted">
+                          Bu kart, <strong>{labelOf(product.group)}</strong> grubu içindeki {formatNumber(product.volume, 'tr')} litrelik gerçek modele bağlanır.
+                          O grupta bu hacimde model yoksa, grubun genel kartı gösterilir.
+                        </small>
+                      )}
+                      {!both && product.volume > 0 && (
+                        <small className="cmsMuted">Bu kart, seçilen hacimdeki gerçek modele ve /water-tanks/{product.volume} sayfasına bağlanır.</small>
                       )}
 
                       <div className="adSectorImage">

@@ -142,3 +142,22 @@ export function capacityProduct(volume) {
   const tank = waterTanks.find((item) => item.volume === volume);
   return tank ? { volume, image: tank.image || '', link: capacityPath(volume) } : null;
 }
+
+/*
+  A city product card can pick a group AND a volume together (e.g. "Yatay Tanklar"
+  + 1.000 L): the real model of that volume within that group (optionally narrowed
+  to specific tables), rather than the group's generic card or any arbitrary model
+  of that volume from an unrelated group. null when that group has no model of
+  that exact volume — the caller then falls back to the plain group card.
+*/
+export function groupCapacityProduct(groupId, familyIds, volume) {
+  const narrowed = Array.isArray(familyIds) && familyIds.length;
+  const candidates = families.filter((family) => family.group === groupId && (!narrowed || familyIds.includes(family.id)));
+
+  for (const family of candidates) {
+    const row = family.rows.find((item) => item.volume === volume);
+    if (row) return { volume, image: row.image || family.image || '', link: modelPath(family, row), familyData: family };
+  }
+
+  return null;
+}
