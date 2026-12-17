@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Copy } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
-import { deleteCity, listCities, updateCity } from '../../services/adminContentApi';
+import { createCity, deleteCity, listCities, updateCity } from '../../services/adminContentApi';
 import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { stripLinks } from '../../components/i18n/LinkedText';
+import slugify from '../../utils/slugify';
+import { exportCities, exportCitiesTemplate, readCitiesFile } from './cityExcel';
+
+// citySlug (/en/cities/<slug>, /ar/cities/<slug>) is required by the server and not
+// auto-filled there — generated here the same way AdminCityEdit does when saving.
+const citySlugOf = (i18n) => slugify(i18n?.en?.title || i18n?.tr?.title || '', 60);
 
 // Same default as the public site (client/src/data/cities.js): shown here too, so the
 // list preview matches what visitors actually see when a city has no image of its own.
@@ -18,11 +24,16 @@ export default function AdminCities() {
 
   const call = useAdminApi();
   const confirm = useConfirm();
+  const navigate = useNavigate();
 
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
+  const [copyingId, setCopyingId] = useState('');
+  const [excelBusy, setExcelBusy] = useState('');
+  const [preview, setPreview] = useState(null);
+  const fileInput = useRef(null);
 
   async function load() {
     try {
@@ -80,6 +91,113 @@ export default function AdminCities() {
     }
   }
 
+  // Satır kopyalama: ürünleri/bölümleri hazır olan yeni bir şehir oluşturur (gizli),
+  // böylece çok sayıda benzer şehir eklerken her şeyi sıfırdan kurmak gerekmez.
+  async function duplicate(city) {
+    const baseTitle = city.i18n?.tr?.title || city.citySlug;
+    const suffix = (text) => (text ? `${text} (Kopya)` : text);
+    const maxOrder = cities.reduce((max, item) => Math.max(max, item.order || 0), 0);
+
+    const i18n = Object.fromEntries(Object.entries(city.i18n || {}).map(([langCode, text]) => [langCode, { ...text, title: suffix(text?.title) }]));
+
+    const body = {
+      citySlug: citySlugOf(i18n),
+      slugTr: '',
+      order: maxOrder + 10,
+      published: false,
+      footerFeatured: false,
+      image: city.image || '',
+      i18n,
+      products: city.products || [],
+      sections: city.sections || [],
+    };
+
+    try {
+      setCopyingId(city._id);
+      setMessage(null);
+      const { data } = await call(createCity, body);
+      setMessage({ type: 'success', text: `"${baseTitle}" kopyalandı. Yeni şehrin adını ve metnini güncelleyip kaydedin.` });
+      navigate(`/admin/cities/${data._id}`);
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setCopyingId('');
+    }
+  }
+
+  async function downloadTemplate() {
+    try {
+      setExcelBusy('template');
+      setMessage(null);
+      await exportCitiesTemplate();
+    } catch (err) {
+      setMessage({ type: 'error', text: `Şablon oluşturulamadı: ${err.message}` });
+    } finally {
+      setExcelBusy('');
+    }
+  }
+
+  async function downloadExcel() {
+    try {
+      setExcelBusy('export');
+      setMessage(null);
+      const count = await exportCities(cities);
+      setMessage({ type: 'success', text: `${count} şehir Excel dosyasına aktarıldı.` });
+    } catch (err) {
+      setMessage({ type: 'error', text: `Excel dosyası oluşturulamadı: ${err.message}` });
+    } finally {
+      setExcelBusy('');
+    }
+  }
+
+  async function readExcel(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    try {
+      setExcelBusy('read');
+      setMessage(null);
+      setPreview(await readCitiesFile(file, cities));
+    } catch (err) {
+      setMessage({ type: 'error', text: `Dosya okunamadı: ${err.message}` });
+    } finally {
+      setExcelBusy('');
+    }
+  }
+
+  async function applyExcel() {
+    const steps = preview.plan.filter((item) => !item.unchanged);
+    let done = 0;
+
+    try {
+      setExcelBusy('apply');
+      setMessage(null);
+
+      for (const item of steps) {
+        const payload = { i18n: item.i18n, order: item.order, published: item.published, footerFeatured: item.footerFeatured, slugTr: item.slugTr };
+
+        if (item.existing) {
+          // eslint-disable-next-line no-await-in-loop
+          await call(updateCity, item.existing._id, { ...item.existing, ...payload });
+        } else {
+          // eslint-disable-next-line no-await-in-loop
+          await call(createCity, { ...payload, citySlug: citySlugOf(item.i18n), image: '', products: [], sections: [] });
+        }
+        done += 1;
+      }
+
+      setPreview(null);
+      setMessage({ type: 'success', text: `${done} şehir Excel'den güncellendi. Yeni şehirler "Gizli" eklendi; kontrol edip yayına alın. Sitede görünmesi için "Yayınla"ya basın.` });
+      await load();
+    } catch (err) {
+      setMessage({ type: 'error', text: `${done}/${steps.length} şehir güncellendi, sonra hata oluştu: ${err.message}` });
+      await load();
+    } finally {
+      setExcelBusy('');
+    }
+  }
+
   return (
     <section className="adminContent">
       <header className="adPageHead">
@@ -95,6 +213,91 @@ export default function AdminCities() {
       </header>
 
       {message && <div className={`cmsMessage ${message.type}`}>{message.text}</div>}
+
+      <div className="cmsExcelBar">
+        <div>
+          <strong>Excel ile toplu şehir ekleme/güncelleme</strong>
+          <small>
+            Çok sayıda şehir ekleyecekseniz: önce boş şablonu indirin (veya mevcutları dışa aktarıp altına yeni satırlar ekleyin),
+            Excel'de doldurun, sonra geri yükleyin. Her satırdan önce değişiklikler önizlenir, hiçbir şey otomatik kaydedilmez.
+          </small>
+        </div>
+        <div className="cmsRowActions">
+          <button type="button" className="cmsButton" onClick={downloadTemplate} disabled={Boolean(excelBusy)}>
+            {excelBusy === 'template' ? 'Hazırlanıyor…' : 'Boş şablon indir'}
+          </button>
+          {cities.length > 0 && (
+            <button type="button" className="cmsButton cmsButtonInfo" onClick={downloadExcel} disabled={Boolean(excelBusy)}>
+              {excelBusy === 'export' ? 'Hazırlanıyor…' : 'Mevcutları Excel’e aktar'}
+            </button>
+          )}
+          <button type="button" className="cmsButton cmsButtonInfo" onClick={() => fileInput.current?.click()} disabled={Boolean(excelBusy)}>
+            {excelBusy === 'read' ? 'Okunuyor…' : 'Excel’den içe aktar'}
+          </button>
+          <input ref={fileInput} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={readExcel} />
+        </div>
+      </div>
+
+      {preview && (
+        <div className="cmsExcelPreview">
+          <h2>İçe aktarma önizlemesi</h2>
+
+          {preview.errors.length > 0 && (
+            <ul className="cmsExcelErrors">
+              {preview.errors.slice(0, 12).map((msg) => <li key={msg}>{msg}</li>)}
+              {preview.errors.length > 12 && <li>… ve {preview.errors.length - 12} uyarı daha</li>}
+            </ul>
+          )}
+
+          {preview.plan.length > 0 && (
+            <div className="cmsRowsTableWrap">
+              <table className="cmsRowsTable">
+                <thead>
+                  <tr>
+                    <th>Şehir</th>
+                    <th>Durum</th>
+                    <th>Sıra</th>
+                    <th>Yayın</th>
+                    <th>Footer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.plan.filter((item) => !item.unchanged).map((item) => (
+                    <tr key={item.existing?._id || item.rowTitle}>
+                      <td><strong>{item.i18n.tr.title}</strong></td>
+                      <td>{item.existing ? 'Güncellenecek' : 'Yeni şehir (gizli)'}</td>
+                      <td>{item.order}</td>
+                      <td>{item.published ? 'Yayında' : 'Gizli'}</td>
+                      <td>{item.footerFeatured ? 'Evet' : 'Hayır'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {preview.plan.some((item) => item.unchanged) && (
+            <p className="cmsMuted">{preview.plan.filter((item) => item.unchanged).length} şehirde değişiklik yok.</p>
+          )}
+
+          <p className="cmsHint">
+            Yeni şehirlerin "Öne Çıkan Ürünler" ve "Sayfa Bölümleri" boş gelir; panelden ekleyin veya önce bir şehri "Kopyala" ile çoğaltıp
+            Excel'de yalnızca adını/metnini değiştirin. Mevcut şehirlerin ürünleri, bölümleri ve görseli korunur.
+          </p>
+
+          <div className="cmsRowActions">
+            <button
+              type="button"
+              className="cmsButton cmsButtonPrimary"
+              onClick={applyExcel}
+              disabled={Boolean(excelBusy) || preview.plan.every((item) => item.unchanged)}
+            >
+              {excelBusy === 'apply' ? 'Uygulanıyor…' : 'Uygula'}
+            </button>
+            <button type="button" className="cmsButton" onClick={() => setPreview(null)} disabled={excelBusy === 'apply'}>Vazgeç</button>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="adSkeletonList" aria-label="Yükleniyor">{[0, 1, 2].map((i) => <span key={i} />)}</div>
@@ -141,6 +344,16 @@ export default function AdminCities() {
                 <button type="button" className="adIconButton" onClick={() => move(index, -1)} disabled={saving || index === 0} aria-label="Yukarı al"><ArrowUp aria-hidden="true" /></button>
                 <button type="button" className="adIconButton" onClick={() => move(index, 1)} disabled={saving || index === cities.length - 1} aria-label="Aşağı al"><ArrowDown aria-hidden="true" /></button>
                 <Link to={`/admin/cities/${city._id}`} className="cmsButton">Düzenle</Link>
+                <button
+                  type="button"
+                  className="adIconButton"
+                  onClick={() => duplicate(city)}
+                  disabled={Boolean(copyingId)}
+                  title="Şehri kopyala (ürün ve bölümleriyle birlikte yeni bir şehir oluşturur)"
+                  aria-label="Şehri kopyala"
+                >
+                  <Copy aria-hidden="true" />
+                </button>
                 <button type="button" className="cmsButton cmsButtonDanger" onClick={() => remove(city)}>Sil</button>
               </span>
             </div>
