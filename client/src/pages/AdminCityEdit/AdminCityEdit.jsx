@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import useAdminApi from '../../hooks/useAdminApi';
@@ -68,17 +68,53 @@ const emptyCity = {
   sections: [],
 };
 
+// Shapes a saved/duplicated city into the editable form shape (adds the UI-only
+// `key`/`kind` fields products and sections need). `keepAddress`: false for a
+// duplicate draft — the English/Arabic address is permanent once saved, so a
+// copy must not silently inherit the source city's address.
+function cityToForm(data, { keepAddress } = { keepAddress: true }) {
+  return {
+    ...emptyCity,
+    ...data,
+    citySlug: keepAddress ? (data.citySlug || '') : '',
+    slugTr: keepAddress ? (data.slugTr || '') : '',
+    i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { ...emptyText(), ...data.i18n?.[code] }])),
+    products: (data.products || []).map((product) => ({
+      ...emptyProduct(),
+      kind: product.volume > 0 ? 'capacity' : 'group',
+      group: product.group || '',
+      families: product.families || [],
+      volume: product.volume || 0,
+      image: product.image || '',
+      i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { name: product.i18n?.[code]?.name || '' }])),
+    })),
+    sections: (data.sections || []).map((section) => ({
+      ...emptySection(),
+      i18n: Object.fromEntries(LANGS.map(({ code }) => [code, {
+        title: section.i18n?.[code]?.title || '',
+        body: section.i18n?.[code]?.body || '',
+      }])),
+    })),
+  };
+}
+
 /* One city page (/sehirler/<slugTr>): own text, image and SEO title/description */
 export default function AdminCityEdit() {
   const { id } = useParams();
   const isNew = id === 'new';
   const navigate = useNavigate();
+  const location = useLocation();
   const call = useAdminApi();
   const confirm = useConfirm();
 
+  // "Kopyala" (AdminCities list): pre-fills this "new" form with another city's
+  // products/sections/image — nothing is saved until the admin presses Kaydet,
+  // so they set the new city's own name and address first.
+  const duplicateFrom = isNew ? location.state?.duplicateFrom : null;
+
   usePageTitle(isNew ? 'Yeni Şehir' : 'Şehri düzenle');
 
-  const [form, setForm] = useState(emptyCity);
+  const [form, setForm] = useState(() => (duplicateFrom ? cityToForm(duplicateFrom, { keepAddress: false }) : emptyCity));
   const [originalSlugTr, setOriginalSlugTr] = useState('');
   const [families, setFamilies] = useState([]);
   const [lang, setLang] = useState('tr');
@@ -102,28 +138,7 @@ export default function AdminCityEdit() {
         const { data } = await call(getCity, id);
         const slugTr = data.slugTr || slugifyAddress(data.i18n?.tr?.title || '');
         setOriginalSlugTr(slugTr);
-        setForm({
-          ...emptyCity,
-          ...data,
-          slugTr,
-          i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { ...emptyText(), ...data.i18n?.[code] }])),
-          products: (data.products || []).map((product) => ({
-            ...emptyProduct(),
-            kind: product.volume > 0 ? 'capacity' : 'group',
-            group: product.group || '',
-            families: product.families || [],
-            volume: product.volume || 0,
-            image: product.image || '',
-            i18n: Object.fromEntries(LANGS.map(({ code }) => [code, { name: product.i18n?.[code]?.name || '' }])),
-          })),
-          sections: (data.sections || []).map((section) => ({
-            ...emptySection(),
-            i18n: Object.fromEntries(LANGS.map(({ code }) => [code, {
-              title: section.i18n?.[code]?.title || '',
-              body: section.i18n?.[code]?.body || '',
-            }])),
-          })),
-        });
+        setForm({ ...cityToForm(data), slugTr });
       } catch (err) {
         setMessage({ type: 'error', text: err.message });
       } finally {
