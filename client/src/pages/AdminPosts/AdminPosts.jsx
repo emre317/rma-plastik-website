@@ -31,6 +31,7 @@ const SORTS = {
   newest: { label: 'Eklenme: Yeniden Eskiye', key: (post) => time(post.createdAt), dir: -1 },
   oldest: { label: 'Eklenme: Eskiden Yeniye', key: (post) => time(post.createdAt), dir: 1 },
   published: { label: 'Yayın Tarihi: Yeniden Eskiye', key: (post) => time(post.publishedAt), dir: -1 },
+  publishedOld: { label: 'Yayın Tarihi: Eskiden Yeniye', key: (post) => time(post.publishedAt), dir: 1 },
   updated: { label: 'Son Düzenleme', key: (post) => time(post.updatedAt), dir: -1 },
 };
 
@@ -172,8 +173,9 @@ export default function AdminPosts() {
   const clearFilters = () => { setQuery(''); setStatus(''); setCategory(''); setLang(''); };
 
   // The date column follows the chosen order
-  const dateColumn = sort === 'published' ? 'Yayın' : sort === 'updated' ? 'Düzenleme' : 'Eklenme';
-  const dateOf = (post) => (sort === 'published' ? post.publishedAt : sort === 'updated' ? post.updatedAt : post.createdAt);
+  const order = SORTS[sort] || SORTS.newest;
+  const dateColumn = sort === 'published' || sort === 'publishedOld' ? 'Yayın' : sort === 'updated' ? 'Düzenleme' : 'Eklenme';
+  const dateOf = (post) => (sort === 'published' || sort === 'publishedOld' ? post.publishedAt : sort === 'updated' ? post.updatedAt : post.createdAt);
 
   async function remove(post) {
     if (!(await confirm({ title: 'Blog yazısı silinsin mi?', message: `"${post.i18n?.tr?.title || post.slug}" kalıcı olarak silinir; bu işlem geri alınamaz.`, confirmLabel: 'Yazıyı Sil', tone: 'danger' }))) return;
@@ -370,7 +372,7 @@ export default function AdminPosts() {
                 onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
                 title="Eklenme tarihine göre sırala"
               >
-                {dateColumn} {sort === 'oldest' ? '↑' : '↓'}
+                {dateColumn} {order.dir === 1 ? '↑' : '↓'}
               </button>
             </span>
             <span>Durum</span>
@@ -404,7 +406,7 @@ export default function AdminPosts() {
 
                 <span className="cmsPostStatus">
                   <span className={`cmsStatus ${state.cls}`}>{state.label}</span>
-                  {state.key !== 'draft' && post.publishedAt && sort !== 'published' && <small>{formatDate(post.publishedAt)}</small>}
+                  {state.key !== 'draft' && post.publishedAt && sort !== 'published' && sort !== 'publishedOld' && <small>{formatDate(post.publishedAt)}</small>}
                 </span>
 
                 <span className="cmsRowActions">
