@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, Banknote, Clock3, Download, Flag, Flame, FlaskConical, FileCheck2, Globe2, Inbox,
-  LogIn, MapPin, Megaphone, Package, Radio, Target, TrendingUp, Trophy, UserRound, XCircle,
+  ArrowLeft, Banknote, Clock3, Crown, Download, Flag, Flame, FlaskConical, FileCheck2, Globe2, Inbox,
+  LogIn, MapPin, Megaphone, Package, Radio, TrendingUp, Trophy, UserRound, XCircle,
 } from 'lucide-react';
 
-import { getQuoteReport } from '../../services/adminApi';
+import { getQuoteAssignees, getQuoteReport } from '../../services/adminApi';
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
+import { useAdminSession } from '../../components/admin/AdminSession';
 import { LANGUAGE_LABELS, QUOTE_STATUSES, lossReasonLabel, todayValue } from '../../components/admin/quoteStatus';
 import { formatMoney } from '../../data/offerText';
 import { exportReportFile } from '../AdminQuotes/quoteExcel';
-import SalesTargets from '../../components/admin/SalesTargets';
 import DateField from '../../components/ui/DateField';
+import Dropdown from '../../components/ui/Dropdown';
 
 const nf = new Intl.NumberFormat('tr-TR');
 const pf = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 0 });
@@ -38,6 +39,8 @@ const shiftMonths = (months) => {
 const year = Number(todayValue().slice(0, 4));
 
 const RANGES = [
+  { id: 'month', label: 'Bu Ay', from: () => `${todayValue().slice(0, 7)}-01` },
+  { id: '1m', label: 'Son 1 Ay', from: () => shiftMonths(1) },
   { id: '3m', label: 'Son 3 ay', from: () => shiftMonths(3) },
   { id: '6m', label: 'Son 6 ay', from: () => shiftMonths(6) },
   { id: '12m', label: 'Son 12 ay', from: () => shiftMonths(12) },
@@ -100,19 +103,103 @@ function RankList({ rows, label, value, suffix, link, limit = 10 }) {
   );
 }
 
+/*
+  Top-of-page personal scorecard: the signed-in rep sees their own standing
+  first (rank, requests, win rate), with the whole team's board underneath so
+  it reads as a real leaderboard, not just a private stat — a nudge, not a
+  lecture. The dropdown switches whose card is shown (a manager checking on
+  someone, or a rep sizing up the competition).
+*/
+function PerformanceCard({ leaderboard, ownName, selected, onSelect }) {
+  const sorted = useMemo(() => [...leaderboard].sort((a, b) => b.won - a.won || b.count - a.count), [leaderboard]);
+  const maxWon = Math.max(1, ...sorted.map((row) => row.won));
+  const me = sorted.find((row) => row.assignee === selected);
+  const rank = me ? sorted.indexOf(me) + 1 : null;
+  const decided = me ? me.won + me.lost : 0;
+  const winRate = decided ? me.won / decided : null;
+
+  const nameOf = (assignee) => (assignee === ownName ? `${assignee} (Siz)` : assignee);
+
+  return (
+    <div className="adCard adPerf">
+      <div className="adCardHead">
+        <h2><Trophy aria-hidden="true" />Performans</h2>
+        {sorted.length > 0 && (
+          <Dropdown
+            className="adDd"
+            icon={UserRound}
+            value={selected}
+            onChange={onSelect}
+            label="Satışçı seç"
+            options={sorted.map((row) => ({ value: row.assignee, label: nameOf(row.assignee) }))}
+          />
+        )}
+      </div>
+
+      {!sorted.length ? (
+        <p className="adEmpty">Bu dönemde atanmış talep yok.</p>
+      ) : !me ? (
+        <p className="adEmpty">Seçilen satışçının bu dönemde talebi yok.</p>
+      ) : (
+        <>
+          <div className="adPerfHero">
+            <div className="adPerfRank">
+              <span className="adPerfRankIcon" aria-hidden="true">{rank === 1 ? <Crown /> : rank}</span>
+              <div>
+                <strong>{rank === 1 ? 'Zirvedesiniz' : `${sorted.length} satışçı arasında ${rank}.`}</strong>
+                <span>{nameOf(me.assignee)}</span>
+              </div>
+            </div>
+            <div className="adPerfStats">
+              <div><strong>{nf.format(me.count)}</strong><span>Talep</span></div>
+              <div><strong>{nf.format(me.quoted)}</strong><span>Teklif Verildi</span></div>
+              <div className="good"><strong>{nf.format(me.won)}</strong><span>Kazanılan</span></div>
+              <div className={winRate != null && winRate < 0.3 ? 'bad' : ''}>
+                <strong>{winRate != null ? pf.format(winRate) : '—'}</strong><span>Kazanma Oranı</span>
+              </div>
+            </div>
+          </div>
+
+          <ol className="adRank adPerfBoard">
+            {sorted.map((row, index) => (
+              <li key={row.assignee} className={row.assignee === selected ? 'me' : ''}>
+                <div>
+                  <span className="adPerfPos" aria-hidden="true">{index === 0 ? <Crown /> : index + 1}</span>
+                  <span className="adRankName" title={row.assignee}>{nameOf(row.assignee)}</span>
+                  <span className="adRankTrack" aria-hidden="true"><span style={{ width: `${(row.won / maxWon) * 100}%` }} /></span>
+                  <span className="adRankValue">{nf.format(row.won)}<small>kazanıldı</small></span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}
+
 /* Sales report: requests by month, country, product, status and assignee */
 export default function AdminQuoteReports() {
   usePageTitle('Satış Raporu');
 
   const call = useAdminApi();
+  const { admin } = useAdminSession();
 
-  const [range, setRange] = useState('12m');
+  const [range, setRange] = useState('month');
   const [custom, setCustom] = useState({ from: '', to: '' });
+  const [assignee, setAssignee] = useState('');
+  const [assignees, setAssignees] = useState([]);
+  const [perfSelected, setPerfSelected] = useState('');
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [hover, setHover] = useState(null);
+
+  useEffect(() => {
+    call(getQuoteAssignees).then((response) => setAssignees(Array.isArray(response.data) ? response.data : [])).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const period = useMemo(() => {
     if (range === 'custom') return { from: custom.from, to: custom.to };
@@ -127,7 +214,7 @@ export default function AdminQuoteReports() {
       try {
         setLoading(true);
         setError('');
-        const response = await call(getQuoteReport, period);
+        const response = await call(getQuoteReport, { ...period, assignee });
         if (!cancelled) setReport(response.data);
       } catch (err) {
         if (!cancelled) setError(err.message);
@@ -139,7 +226,22 @@ export default function AdminQuoteReports() {
     return () => {
       cancelled = true;
     };
-  }, [call, period.from, period.to]);
+  }, [call, period.from, period.to, assignee]);
+
+  // Whose scorecard the performance card shows: the signed-in rep's own by
+  // default; falls back to the top performer once their own name has no rows
+  // left in the period (e.g. a manager account, or no requests yet)
+  useEffect(() => {
+    const board = report?.leaderboard || [];
+    if (!board.length) {
+      if (perfSelected) setPerfSelected('');
+      return;
+    }
+    if (board.some((row) => row.assignee === perfSelected)) return;
+    const own = board.find((row) => row.assignee === admin?.name);
+    setPerfSelected(own ? own.assignee : board[0].assignee);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report]);
 
   // Months with no requests are shown as empty columns
   const months = useMemo(() => {
@@ -193,7 +295,14 @@ export default function AdminQuoteReports() {
         </button>
       </header>
 
-      <SalesTargets />
+      {report && (
+        <PerformanceCard
+          leaderboard={report.leaderboard}
+          ownName={admin?.name}
+          selected={perfSelected}
+          onSelect={setPerfSelected}
+        />
+      )}
 
       <div className="adReportFilters">
         <div className="adSegment" role="group" aria-label="Dönem">
@@ -208,6 +317,14 @@ export default function AdminQuoteReports() {
           <span aria-hidden="true">–</span>
           <DateField value={range === 'custom' ? custom.to : period.to} min={custom.from || undefined} aria-label="Bitiş tarihi" onChange={(event) => { setCustom({ from: range === 'custom' ? custom.from : period.from, to: event.target.value }); setRange('custom'); }} />
         </div>
+        <Dropdown
+          className="adDd"
+          icon={UserRound}
+          value={assignee}
+          onChange={setAssignee}
+          label="Satışçıya göre filtrele"
+          options={[{ value: '', label: 'Tüm Satışçılar' }, ...assignees.map((name) => ({ value: name, label: name }))]}
+        />
       </div>
 
       {error && <div className="adminInlineError" role="alert">{error}</div>}
@@ -274,7 +391,7 @@ export default function AdminQuoteReports() {
           <div className="adCard">
             <div className="adCardHead">
               <h2><Banknote aria-hidden="true" />Proforma Tutarları</h2>
-              <span className="adHint">KDV hariç · para birimine göre</span>
+              <span className="adHint">KDV hariç · para birimine göre{assignee ? ` · ${assignee}` : ''}</span>
             </div>
             {report.byCurrency.length ? (
               <div className="adMoneyTable" role="table" aria-label="Proforma tutarları">
@@ -472,23 +589,6 @@ export default function AdminQuoteReports() {
                 value={(row) => row.count}
                 suffix={(row) => pf.format(row.count / Math.max(1, lost))}
               />
-            </div>
-
-            <div className="adCard">
-              <div className="adCardHead">
-                <h2><Target aria-hidden="true" />Kampanyalar</h2>
-                <span className="adHint">utm_campaign · talep</span>
-              </div>
-              {report.byCampaign.length ? (
-                <RankList
-                  rows={report.byCampaign}
-                  label={(row) => (row.source ? `${row.campaign} (${row.source})` : row.campaign)}
-                  value={(row) => row.count}
-                  suffix={(row) => `${nf.format(row.won)} kazanıldı`}
-                />
-              ) : (
-                <p className="adEmpty">Kampanya etiketli talep yok. Reklam ve e-posta bağlantılarına utm_campaign eklendiğinde burada görünür.</p>
-              )}
             </div>
 
             <div className="adCard">

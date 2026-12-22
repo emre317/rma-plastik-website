@@ -790,156 +790,177 @@ const UNKNOWN = 'Belirtilmemiş';
 /* Counts by month, country, product, status and assignee for a date range */
 export async function getQuoteReport(req, res) {
   try {
-    const { filter, error } = buildFilter({ from: req.query.from, to: req.query.to });
+    const { filter, error } = buildFilter({ from: req.query.from, to: req.query.to, assignee: req.query.assignee });
 
     if (error) {
       return res.status(400).json({ success: false, message: error });
     }
 
-    const [result] = await QuoteRequest.aggregate([
-      { $match: filter },
-      {
-        $facet: {
-          total: [{ $count: 'count' }],
+    // Team ranking: every rep's standing in the period, regardless of the assignee filter above
+    // (so picking one rep above does not collapse the "who's ahead" leaderboard to just them)
+    const { filter: periodFilter } = buildFilter({ from: req.query.from, to: req.query.to });
 
-          byMonth: [
-            {
-              $group: {
-                _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'Europe/Istanbul' } },
-                count: { $sum: 1 },
-                quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
-              },
-            },
-            { $sort: { _id: 1 } },
-          ],
+    const [[result], leaderboardRaw] = await Promise.all([
+      QuoteRequest.aggregate([
+        { $match: filter },
+        {
+          $facet: {
+            total: [{ $count: 'count' }],
 
-          byCountry: [
-            { $group: { _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$country', ''] } }, 0] }, '$country', UNKNOWN] }, count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-          ],
-
-          // Stored product type: the part before " – " ("Asit – Sülfürik asit %98" -> "Asit")
-          byStored: [
-            { $match: { storedProduct: { $nin: ['', null] } } },
-            { $group: { _id: { $trim: { input: { $arrayElemAt: [{ $split: ['$storedProduct', ' – '] }, 0] } } }, count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-          ],
-
-          byCity: [
-            { $match: { deliveryCity: { $nin: ['', null] } } },
-            { $group: { _id: { $trim: { input: '$deliveryCity' } }, count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-            { $limit: 50 },
-          ],
-
-          // Cart items; a request without items counts its product / subject once
-          byProduct: [
-            {
-              $project: {
-                lines: {
-                  $cond: [
-                    { $gt: [{ $size: { $ifNull: ['$items', []] } }, 0] },
-                    '$items',
-                    [{
-                      name: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$product', ''] } }, 0] }, '$product', 'Genel Talep'] },
-                      quantity: { $ifNull: ['$quantity', 1] },
-                    }],
-                  ],
+            byMonth: [
+              {
+                $group: {
+                  _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'Europe/Istanbul' } },
+                  count: { $sum: 1 },
+                  quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
                 },
               },
-            },
-            { $unwind: '$lines' },
-            {
-              $group: {
-                _id: '$lines.name',
-                requests: { $sum: 1 },
-                pieces: { $sum: { $ifNull: ['$lines.quantity', 1] } },
+              { $sort: { _id: 1 } },
+            ],
+
+            byCountry: [
+              { $group: { _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$country', ''] } }, 0] }, '$country', UNKNOWN] }, count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+            ],
+
+            // Stored product type: the part before " – " ("Asit – Sülfürik asit %98" -> "Asit")
+            byStored: [
+              { $match: { storedProduct: { $nin: ['', null] } } },
+              { $group: { _id: { $trim: { input: { $arrayElemAt: [{ $split: ['$storedProduct', ' – '] }, 0] } } }, count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+            ],
+
+            byCity: [
+              { $match: { deliveryCity: { $nin: ['', null] } } },
+              { $group: { _id: { $trim: { input: '$deliveryCity' } }, count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+              { $limit: 50 },
+            ],
+
+            // Cart items; a request without items counts its product / subject once
+            byProduct: [
+              {
+                $project: {
+                  lines: {
+                    $cond: [
+                      { $gt: [{ $size: { $ifNull: ['$items', []] } }, 0] },
+                      '$items',
+                      [{
+                        name: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$product', ''] } }, 0] }, '$product', 'Genel Talep'] },
+                        quantity: { $ifNull: ['$quantity', 1] },
+                      }],
+                    ],
+                  },
+                },
               },
-            },
-            { $sort: { requests: -1, pieces: -1, _id: 1 } },
-          ],
-
-          byStatus: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
-
-          byAssignee: [
-            {
-              $group: {
-                _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$assignee', ''] } }, 0] }, '$assignee', ''] },
-                count: { $sum: 1 },
-                open: { $sum: { $cond: [{ $ne: ['$status', 'closed'] }, 1, 0] } },
+              { $unwind: '$lines' },
+              {
+                $group: {
+                  _id: '$lines.name',
+                  requests: { $sum: 1 },
+                  pieces: { $sum: { $ifNull: ['$lines.quantity', 1] } },
+                },
               },
-            },
-            { $sort: { count: -1 } },
-          ],
+              { $sort: { requests: -1, pieces: -1, _id: 1 } },
+            ],
 
-          byLanguage: [{ $group: { _id: '$language', count: { $sum: 1 } } }, { $sort: { count: -1 } }],
+            byStatus: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
 
-          byOutcome: [{ $group: { _id: { $ifNull: ['$outcome', ''] }, count: { $sum: 1 } } }],
-
-          byLossReason: [
-            { $match: { outcome: 'lost' } },
-            { $group: { _id: { $ifNull: ['$lossReason', ''] }, count: { $sum: 1 } } },
-            { $sort: { count: -1 } },
-          ],
-
-          // Requests saved before the source was recorded count as "Doğrudan";
-          // requests entered by hand in the panel had no site visit, so they are left out
-          byChannel: [
-            { $match: { source: { $nin: MANUAL_SOURCE_IDS } } },
-            {
-              $group: {
-                _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$attribution.channel', ''] } }, 0] }, '$attribution.channel', CHANNELS.direct] },
-                count: { $sum: 1 },
-                quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
-                won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+            byAssignee: [
+              {
+                $group: {
+                  _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$assignee', ''] } }, 0] }, '$assignee', ''] },
+                  count: { $sum: 1 },
+                  open: { $sum: { $cond: [{ $ne: ['$status', 'closed'] }, 1, 0] } },
+                },
               },
-            },
-            { $sort: { count: -1, _id: 1 } },
-          ],
+              { $sort: { count: -1 } },
+            ],
 
-          // Site form, project wizard, meeting or a source chosen by sales
-          bySource: [
-            {
-              $group: {
-                _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$source', ''] } }, 0] }, '$source', 'website'] },
-                count: { $sum: 1 },
-                quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
-                won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+            byLanguage: [{ $group: { _id: '$language', count: { $sum: 1 } } }, { $sort: { count: -1 } }],
+
+            byOutcome: [{ $group: { _id: { $ifNull: ['$outcome', ''] }, count: { $sum: 1 } } }],
+
+            byLossReason: [
+              { $match: { outcome: 'lost' } },
+              { $group: { _id: { $ifNull: ['$lossReason', ''] }, count: { $sum: 1 } } },
+              { $sort: { count: -1 } },
+            ],
+
+            // Requests saved before the source was recorded count as "Doğrudan";
+            // requests entered by hand in the panel had no site visit, so they are left out
+            byChannel: [
+              { $match: { source: { $nin: MANUAL_SOURCE_IDS } } },
+              {
+                $group: {
+                  _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$attribution.channel', ''] } }, 0] }, '$attribution.channel', CHANNELS.direct] },
+                  count: { $sum: 1 },
+                  quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                },
               },
-            },
-            { $sort: { count: -1, _id: 1 } },
-          ],
+              { $sort: { count: -1, _id: 1 } },
+            ],
 
-          byCampaign: [
-            { $match: { 'attribution.utmCampaign': { $nin: ['', null] } } },
-            {
-              $group: {
-                _id: { campaign: '$attribution.utmCampaign', source: { $ifNull: ['$attribution.utmSource', ''] } },
-                count: { $sum: 1 },
-                won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+            // Site form, project wizard, meeting or a source chosen by sales
+            bySource: [
+              {
+                $group: {
+                  _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$source', ''] } }, 0] }, '$source', 'website'] },
+                  count: { $sum: 1 },
+                  quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                },
               },
-            },
-            { $sort: { count: -1 } },
-            { $limit: 50 },
-          ],
+              { $sort: { count: -1, _id: 1 } },
+            ],
 
-          byLanding: [
-            { $match: { 'attribution.landingPage': { $nin: ['', null] } } },
-            { $group: { _id: '$attribution.landingPage', count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-            { $limit: 50 },
-          ],
+            byCampaign: [
+              { $match: { 'attribution.utmCampaign': { $nin: ['', null] } } },
+              {
+                $group: {
+                  _id: { campaign: '$attribution.utmCampaign', source: { $ifNull: ['$attribution.utmSource', ''] } },
+                  count: { $sum: 1 },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                },
+              },
+              { $sort: { count: -1 } },
+              { $limit: 50 },
+            ],
 
-          // Proforma lines: the amounts are added up below
-          offers: [
-            { $match: { 'offer.lines.0': { $exists: true } } },
-            { $project: { _id: 0, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
-          ],
+            byLanding: [
+              { $match: { 'attribution.landingPage': { $nin: ['', null] } } },
+              { $group: { _id: '$attribution.landingPage', count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+              { $limit: 50 },
+            ],
+
+            // Proforma lines: the amounts are added up below
+            offers: [
+              { $match: { 'offer.lines.0': { $exists: true } } },
+              { $project: { _id: 0, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
+            ],
+          },
         },
-      },
+      ]),
+
+      QuoteRequest.aggregate([
+        { $match: { ...periodFilter, assignee: { $nin: ['', null] } } },
+        {
+          $group: {
+            _id: '$assignee',
+            count: { $sum: 1 },
+            quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+            won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+            lost: { $sum: { $cond: [{ $eq: ['$outcome', 'lost'] }, 1, 0] } },
+          },
+        },
+        { $sort: { won: -1, count: -1 } },
+      ]),
     ]);
 
     const rename = (list, map) => list.map(({ _id, ...rest }) => ({ ...map(_id), ...rest }));
+    const leaderboard = rename(leaderboardRaw, (assignee) => ({ assignee }));
 
     // Offered / won amounts per currency, without VAT (VAT rates differ between offers)
     const { offerTotals } = await import('../../client/src/data/offerText.js');
@@ -996,6 +1017,7 @@ export async function getQuoteReport(req, res) {
         byCampaign: rename(result.byCampaign, ({ campaign, source }) => ({ campaign, source })),
         byLanding: rename(result.byLanding, (page) => ({ page })),
         byCurrency,
+        leaderboard,
       },
     });
   } catch (error) {
