@@ -817,13 +817,34 @@ export async function getQuoteReport(req, res) {
     // (so picking one rep above does not collapse the "who's ahead" leaderboard to just them)
     const { filter: periodFilter } = buildFilter({ from: req.query.from, to: req.query.to });
     const prevWindow = previousPeriodWindow({ from: req.query.from, to: req.query.to });
+    // Same scope as the page's own filter (assignee included), just shifted to the previous window
+    const prevFilter = prevWindow ? { ...filter, ...prevWindow } : null;
+    const NOW = endOfTodayIstanbul();
 
-    const [[result], leaderboardRaw, prevLeaderboardRaw, lossReasonByAssigneeRaw] = await Promise.all([
+    const [[result], leaderboardRaw, prevLeaderboardRaw, lossReasonByAssigneeRaw, prevTotalsRaw, prevOffersRaw] = await Promise.all([
       QuoteRequest.aggregate([
         { $match: filter },
         {
           $facet: {
             total: [{ $count: 'count' }],
+
+            followUps: [
+              {
+                $group: {
+                  _id: null,
+                  pending: { $sum: { $cond: [{ $and: [{ $ne: ['$followUpAt', null] }, { $ne: ['$status', 'closed'] }] }, 1, 0] } },
+                  overdue: {
+                    $sum: {
+                      $cond: [
+                        { $and: [{ $ne: ['$followUpAt', null] }, { $lte: ['$followUpAt', NOW] }, { $ne: ['$status', 'closed'] }] },
+                        1,
+                        0,
+                      ],
+                    },
+                  },
+                },
+              },
+            ],
 
             byMonth: [
               {
@@ -831,6 +852,8 @@ export async function getQuoteReport(req, res) {
                   _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'Europe/Istanbul' } },
                   count: { $sum: 1 },
                   quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                  lost: { $sum: { $cond: [{ $eq: ['$outcome', 'lost'] }, 1, 0] } },
                 },
               },
               { $sort: { _id: 1 } },
@@ -890,6 +913,16 @@ export async function getQuoteReport(req, res) {
                   _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$assignee', ''] } }, 0] }, '$assignee', ''] },
                   count: { $sum: 1 },
                   open: { $sum: { $cond: [{ $ne: ['$status', 'closed'] }, 1, 0] } },
+                  followUpPending: { $sum: { $cond: [{ $and: [{ $ne: ['$followUpAt', null] }, { $ne: ['$status', 'closed'] }] }, 1, 0] } },
+                  followUpOverdue: {
+                    $sum: {
+                      $cond: [
+                        { $and: [{ $ne: ['$followUpAt', null] }, { $lte: ['$followUpAt', NOW] }, { $ne: ['$status', 'closed'] }] },
+                        1,
+                        0,
+                      ],
+                    },
+                  },
                 },
               },
               { $sort: { count: -1 } },
@@ -990,6 +1023,30 @@ export async function getQuoteReport(req, res) {
         { $group: { _id: { assignee: '$assignee', reason: { $ifNull: ['$lossReason', 'other'] } }, count: { $sum: 1 } } },
         { $sort: { count: -1 } },
       ]),
+
+      // Previous period's totals (same filter, shifted window), for the top KPIs' "vs. last period" arrows
+      prevFilter
+        ? QuoteRequest.aggregate([
+          { $match: prevFilter },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+              won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+              lost: { $sum: { $cond: [{ $eq: ['$outcome', 'lost'] }, 1, 0] } },
+            },
+          },
+        ])
+        : Promise.resolve([]),
+
+      // Previous period's proforma lines, for the "Ortalama" trend on the Proforma Tutarları card
+      prevFilter
+        ? QuoteRequest.aggregate([
+          { $match: { ...prevFilter, 'offer.lines.0': { $exists: true } } },
+          { $project: { _id: 0, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
+        ])
+        : Promise.resolve([]),
     ]);
 
     const rename = (list, map) => list.map(({ _id, ...rest }) => ({ ...map(_id), ...rest }));
@@ -1038,23 +1095,50 @@ export async function getQuoteReport(req, res) {
       money.set(currency, row);
     }
 
+    // Previous period's average proforma per currency, for the "Ortalama" trend on the Proforma Tutarları card
+    const prevMoney = new Map();
+    for (const { offer } of prevOffersRaw) {
+      const currency = offer.currency || 'TRY';
+      const row = prevMoney.get(currency) || { offers: 0, offered: 0 };
+      row.offers += 1;
+      row.offered += offerTotals(offer).subtotal;
+      prevMoney.set(currency, row);
+    }
+
     const round = (value) => Math.round(value * 100) / 100;
     const byCurrency = [...money.values()]
-      .map((row) => ({
-        ...row,
-        offered: round(row.offered),
-        wonValue: round(row.wonValue),
-        lostValue: round(row.lostValue),
-        average: round(row.offered / row.offers),
-      }))
+      .map((row) => {
+        const prevRow = prevMoney.get(row.currency);
+        const prevAverage = prevRow ? round(prevRow.offered / prevRow.offers) : null;
+        const average = round(row.offered / row.offers);
+        return {
+          ...row,
+          offered: round(row.offered),
+          wonValue: round(row.wonValue),
+          lostValue: round(row.lostValue),
+          average,
+          avgDelta: prevWindow && prevAverage != null ? round(average - prevAverage) : null,
+        };
+      })
       .sort((a, b) => b.offers - a.offers);
 
     const outcomeCount = (id) => result.byOutcome.find((row) => (row._id || '') === id)?.count || 0;
+
+    // Whole-report totals for the previous period, for the top KPIs' "vs. last period" arrows
+    const previousTotals = prevWindow
+      ? {
+        total: prevTotalsRaw[0]?.total || 0,
+        quoted: prevTotalsRaw[0]?.quoted || 0,
+        won: prevTotalsRaw[0]?.won || 0,
+        lost: prevTotalsRaw[0]?.lost || 0,
+      }
+      : null;
 
     return res.json({
       success: true,
       data: {
         total: result.total[0]?.count || 0,
+        followUps: { pending: result.followUps[0]?.pending || 0, overdue: result.followUps[0]?.overdue || 0 },
         byMonth: rename(result.byMonth, (month) => ({ month })),
         byCountry: rename(result.byCountry, (country) => ({ country })),
         byStored: rename(result.byStored, (stored) => ({ stored })),
@@ -1071,6 +1155,7 @@ export async function getQuoteReport(req, res) {
         byLanding: rename(result.byLanding, (page) => ({ page })),
         byCurrency,
         leaderboard,
+        previousTotals,
       },
     });
   } catch (error) {

@@ -4,7 +4,7 @@ import {
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, Banknote, Clock3, Crown, Download, Flag, Flame, FlaskConical, FileCheck2, Globe2, Inbox,
-  LogIn, MapPin, Megaphone, Package, Radio, TrendingUp, Trophy, UserRound, XCircle,
+  MapPin, Megaphone, Package, Radio, TrendingUp, Trophy, UserRound, XCircle,
 } from 'lucide-react';
 
 import { getQuoteAssignees, getQuoteReport } from '../../services/adminApi';
@@ -144,15 +144,19 @@ function useCountUp(value, duration = 700) {
   return display;
 }
 
-// "▲3" / "▼1 geçen döneme göre": null delta (no comparable previous period) renders nothing
-function TrendBadge({ delta, compact = false }) {
+// "▲3" / "▼1 geçen döneme göre": null delta (no comparable previous period) renders nothing.
+// `invert` is for metrics where more is bad (e.g. kaybedilen): the arrow still points at the
+// real direction, only the color swaps, so a rise there reads red, not a misleading green.
+function TrendBadge({ delta, compact = false, unit = '', invert = false }) {
   if (delta == null) return null;
   const up = delta > 0;
   const down = delta < 0;
+  const good = invert ? down : up;
+  const bad = invert ? up : down;
 
   return (
-    <span className={`adPerfTrend ${up ? 'up' : down ? 'down' : 'flat'}`}>
-      {up ? '▲' : down ? '▼' : '–'}{Math.abs(delta)}
+    <span className={`adPerfTrend ${good ? 'up' : bad ? 'down' : 'flat'}`}>
+      {up ? '▲' : down ? '▼' : '–'}{Math.abs(delta)}{unit}
       {!compact && <small>geçen döneme göre</small>}
     </span>
   );
@@ -361,7 +365,7 @@ export default function AdminQuoteReports() {
     const first = period.from ? period.from.slice(0, 7) : report.byMonth[0]?.month;
     const last = period.to ? period.to.slice(0, 7) : todayValue().slice(0, 7);
     if (!first) return [];
-    return monthsBetween(first, last).map((month) => found.get(month) || { month, count: 0, quoted: 0 });
+    return monthsBetween(first, last).map((month) => found.get(month) || { month, count: 0, quoted: 0, won: 0, lost: 0 });
   }, [report, period.from, period.to]);
 
   const quotedTotal = report ? report.byMonth.reduce((sum, row) => sum + row.quoted, 0) : 0;
@@ -373,6 +377,25 @@ export default function AdminQuoteReports() {
   const won = report?.outcomes?.won || 0;
   const lost = report?.outcomes?.lost || 0;
   const decided = won + lost;
+
+  // "vs. last period" arrows for the top KPIs: null (no arrow) when the range has no fixed start
+  const prevTotals = report?.previousTotals || null;
+  const totalDelta = prevTotals ? report.total - prevTotals.total : null;
+  const wonDelta = prevTotals ? won - prevTotals.won : null;
+  const lostDelta = prevTotals ? lost - prevTotals.lost : null;
+  const prevDecided = prevTotals ? prevTotals.won + prevTotals.lost : 0;
+  const winRateDelta = prevTotals && decided && prevDecided
+    ? Math.round((won / decided - prevTotals.won / prevDecided) * 100)
+    : null;
+
+  // Funnel: how many requests have reached at least this stage (current status is forward-only
+  // in normal use, so a request further along counts for every earlier stage too)
+  const funnelStages = QUOTE_STATUSES.map((status, index) => ({
+    ...status,
+    count: QUOTE_STATUSES.slice(index).reduce((sum, item) => sum + statusCount(item.id), 0),
+  }));
+
+  const followUps = report?.followUps || { pending: 0, overdue: 0 };
 
   const rangeLabel = range === 'custom'
     ? [custom.from || 'başlangıç', custom.to || 'bugün'].join(' – ')
@@ -449,6 +472,7 @@ export default function AdminQuoteReports() {
               <span className="adRepKpiIcon" aria-hidden="true"><Inbox /></span>
               <span>Toplam Talep</span>
               <strong>{nf.format(report.total)}</strong>
+              <TrendBadge delta={totalDelta} compact />
               <small>{rangeLabel}</small>
             </div>
             <div className="adRepKpi">
@@ -471,23 +495,26 @@ export default function AdminQuoteReports() {
             </div>
           </div>
 
-          <div className="adRepKpis">
+          <div className="adRepKpis adRepKpisFive">
             <div className="adRepKpi accent">
               <span className="adRepKpiIcon" aria-hidden="true"><TrendingUp /></span>
               <span>Kazanma Oranı</span>
               <strong>{decided ? pf.format(won / decided) : '—'}</strong>
+              <TrendBadge delta={winRateDelta} compact unit=" puan" />
               <small>{decided ? `Sonuçlanan ${nf.format(decided)} talepten` : 'Henüz sonuçlanan talep yok'}</small>
             </div>
             <div className="adRepKpi good">
               <span className="adRepKpiIcon" aria-hidden="true"><Trophy /></span>
               <span>Kazanılan</span>
               <strong>{nf.format(won)}</strong>
+              <TrendBadge delta={wonDelta} compact />
               <small><Link to="/admin/quotes?outcome=won">Talepleri gör</Link></small>
             </div>
             <div className="adRepKpi bad">
               <span className="adRepKpiIcon" aria-hidden="true"><XCircle /></span>
               <span>Kaybedilen</span>
               <strong>{nf.format(lost)}</strong>
+              <TrendBadge delta={lostDelta} compact invert />
               <small>{report.byLossReason[0] ? `En sık neden: ${lossReasonLabel(report.byLossReason[0].reason)}` : <Link to="/admin/quotes?outcome=lost">Talepleri gör</Link>}</small>
             </div>
             <div className="adRepKpi">
@@ -495,6 +522,12 @@ export default function AdminQuoteReports() {
               <span>Sonuçlanmamış</span>
               <strong>{nf.format(Math.max(0, report.total - decided))}</strong>
               <small><Link to="/admin/quotes?outcome=open">Açık talepleri gör</Link></small>
+            </div>
+            <div className={`adRepKpi ${followUps.overdue ? 'bad' : ''}`}>
+              <span className="adRepKpiIcon" aria-hidden="true"><Clock3 /></span>
+              <span>Takip Bekleyen</span>
+              <strong>{nf.format(followUps.pending)}</strong>
+              <small>{followUps.overdue ? `${nf.format(followUps.overdue)} gecikmiş` : 'Gecikmiş takip yok'}</small>
             </div>
           </div>
 
@@ -519,7 +552,14 @@ export default function AdminQuoteReports() {
                     <span role="cell"><strong>{row.currency}</strong></span>
                     <span role="cell">{nf.format(row.offers)}<small>{nf.format(row.sent)} gönderildi</small></span>
                     <span role="cell" dir="ltr">{formatMoney(row.offered, row.currency, 'tr')}</span>
-                    <span role="cell" dir="ltr">{formatMoney(row.average, row.currency, 'tr')}</span>
+                    <span role="cell">
+                      <span dir="ltr">{formatMoney(row.average, row.currency, 'tr')}</span>
+                      {row.avgDelta != null && row.avgDelta !== 0 && (
+                        <span className={`adPerfTrend ${row.avgDelta > 0 ? 'up' : 'down'}`}>
+                          {row.avgDelta > 0 ? '▲' : '▼'}<span dir="ltr">{formatMoney(Math.abs(row.avgDelta), row.currency, 'tr')}</span>
+                        </span>
+                      )}
+                    </span>
                     <span role="cell" className="won">
                       <span dir="ltr">{formatMoney(row.wonValue, row.currency, 'tr')}</span>
                       <small>{nf.format(row.won)} proforma{row.offered ? ` · tutarın ${pf.format(row.wonValue / row.offered)}’i` : ''}</small>
@@ -540,7 +580,7 @@ export default function AdminQuoteReports() {
           <div className="adCard">
             <div className="adCardHead">
               <h2>Aylık teklif talepleri</h2>
-              <span className="adHint">Sütunun üzerine gelince ayrıntı görünür</span>
+              <span className="adHint"><i className="adLineSwatch" aria-hidden="true" />Çizgi: kazanma oranı · Sütunun üzerine gelince ayrıntı görünür</span>
             </div>
 
             {months.length ? (
@@ -550,6 +590,23 @@ export default function AdminQuoteReports() {
                 </div>
                 <div className="adColumnsPlot" onMouseLeave={() => setHover(null)}>
                   {ticks.map((tick) => <i key={tick} className="adColumnsGrid" style={{ bottom: `${(tick / maxMonth) * 100}%` }} aria-hidden="true" />)}
+                  {months.some((row) => row.won + row.lost > 0) && (
+                    <svg className="adColumnsLine" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                      <polyline
+                        vectorEffect="non-scaling-stroke"
+                        points={months
+                          .map((row, index) => {
+                            const decidedMonth = row.won + row.lost;
+                            if (!decidedMonth) return null;
+                            const x = ((index + 0.5) / months.length) * 100;
+                            const y = 100 - (row.won / decidedMonth) * 100;
+                            return `${x},${y}`;
+                          })
+                          .filter(Boolean)
+                          .join(' ')}
+                      />
+                    </svg>
+                  )}
                   {months.map((row, index) => (
                     <div
                       key={row.month}
@@ -571,7 +628,8 @@ export default function AdminQuoteReports() {
                           <strong>{monthLabel(row.month, 'long')}</strong>
                           <span><em>Talep</em>{nf.format(row.count)}</span>
                           <span><em>Teklif verildi / kapandı</em>{nf.format(row.quoted)}</span>
-                          {row.count > 0 && <span><em>Oran</em>{pf.format(row.quoted / row.count)}</span>}
+                          {row.count > 0 && <span><em>Teklif oranı</em>{pf.format(row.quoted / row.count)}</span>}
+                          {row.won + row.lost > 0 && <span><em>Kazanma oranı</em>{pf.format(row.won / (row.won + row.lost))}</span>}
                         </span>
                       )}
                     </div>
@@ -641,22 +699,31 @@ export default function AdminQuoteReports() {
             </div>
 
             <div className="adCard">
-              <div className="adCardHead"><h2>Durumlar</h2></div>
-              <ul className="adStatusBreak">
-                {QUOTE_STATUSES.map((status) => {
-                  const count = statusCount(status.id);
+              <div className="adCardHead">
+                <h2>Durumlar</h2>
+                <span className="adHint">Huni: aşamaya ulaşan talepler</span>
+              </div>
+              <ol className="adFunnel">
+                {funnelStages.map((stage, index) => {
+                  const base = funnelStages[0].count || 1;
+                  const share = stage.count / base;
+                  const widthPct = funnelStages[0].count ? Math.max(30, share * 100) : 100;
+                  const prevStage = funnelStages[index - 1];
+                  const dropPct = prevStage && prevStage.count ? Math.round((1 - stage.count / prevStage.count) * 100) : null;
                   return (
-                    <li key={status.id} className={`tone-${status.tone}`}>
-                      <Link to={`/admin/quotes?status=${status.id}`}>
+                    <li key={stage.id} className={`tone-${stage.tone}`}>
+                      {dropPct != null && (
+                        <span className="adFunnelDrop">{dropPct > 0 ? `▼ bir önceki aşamadan %${dropPct} eksik` : 'kayıp yok'}</span>
+                      )}
+                      <Link to={`/admin/quotes?status=${stage.id}`} style={{ width: `${widthPct}%` }}>
                         <span className="adStatusDot" aria-hidden="true" />
-                        <span className="adRankName">{status.label}</span>
-                        <span className="adRankTrack" aria-hidden="true"><span style={{ width: `${report.total ? (count / report.total) * 100 : 0}%` }} /></span>
-                        <span className="adRankValue">{nf.format(count)}</span>
+                        <span className="adRankName">{stage.label}</span>
+                        <span className="adRankValue">{nf.format(stage.count)}<small>%{Math.round(share * 100)}</small></span>
                       </Link>
                     </li>
                   );
                 })}
-              </ul>
+              </ol>
             </div>
 
             <div className="adCard">
@@ -704,22 +771,14 @@ export default function AdminQuoteReports() {
 
             <div className="adCard">
               <div className="adCardHead">
-                <h2><LogIn aria-hidden="true" />Giriş Sayfaları</h2>
-                <span className="adHint">Ziyaretin ilk sayfası · talep</span>
-              </div>
-              <RankList rows={report.byLanding} label={(row) => row.page} value={(row) => row.count} />
-            </div>
-
-            <div className="adCard">
-              <div className="adCardHead">
                 <h2><UserRound aria-hidden="true" />Sorumlular</h2>
-                <span className="adHint">Talep · açık</span>
+                <span className="adHint">Talep · açık · gecikmiş takip</span>
               </div>
               <RankList
                 rows={report.byAssignee}
                 label={(row) => row.assignee || 'Atanmamış'}
                 value={(row) => row.count}
-                suffix={(row) => `${nf.format(row.open)} açık`}
+                suffix={(row) => `${nf.format(row.open)} açık${row.followUpOverdue ? ` · ${nf.format(row.followUpOverdue)} gecikmiş takip` : ''}`}
                 link={(row) => `/admin/quotes?assignee=${encodeURIComponent(row.assignee || '-')}`}
               />
               {report.byLanguage.length > 0 && (

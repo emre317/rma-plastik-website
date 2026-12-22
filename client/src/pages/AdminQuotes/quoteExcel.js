@@ -164,9 +164,19 @@ export async function exportReportFile(report, { rangeLabel, monthLabel }) {
       ['Kazanma oranı (sonuçlananlar)', percent(report.won, report.won + report.lost)],
       ['Ülke sayısı', number(report.byCountry.filter((row) => row.country !== 'Belirtilmemiş').length)],
     ], [32, 24]),
-    sheet('Aylık', ['Ay', 'Talep', 'Teklif verilen / kapanan', 'Oran'], report.byMonth.map((row) => [
-      monthLabel(row.month), number(row.count), number(row.quoted), percent(row.quoted, row.count),
-    ]), [18, 10, 24, 10]),
+    ...(report.leaderboard?.length ? [sheet(
+      'Performans',
+      ['Satışçı', 'Talep', 'Teklif Verildi', 'Kazanılan', 'Kaybedilen', 'Kazanma Oranı', 'Kazanılan Tutar (₺)', 'Önceki Döneme Göre (kazanılan)'],
+      report.leaderboard.map((row) => [
+        row.assignee, number(row.count), number(row.quoted), number(row.won), number(row.lost),
+        percent(row.won, row.won + row.lost), money(row.wonValue),
+        row.prevWon != null ? { value: row.won - row.prevWon, type: Number } : text('—'),
+      ]),
+      [20, 10, 14, 12, 12, 14, 18, 24]
+    )] : []),
+    sheet('Aylık', ['Ay', 'Talep', 'Teklif verilen / kapanan', 'Kazanılan', 'Kaybedilen', 'Oran'], report.byMonth.map((row) => [
+      monthLabel(row.month), number(row.count), number(row.quoted), number(row.won), number(row.lost), percent(row.quoted, row.count),
+    ]), [18, 10, 24, 12, 12, 10]),
     sheet('Ülkeler', ['Ülke', 'Talep', 'Pay'], report.byCountry.map((row) => [
       row.country, number(row.count), percent(row.count, report.total),
     ]), [26, 10, 10]),
