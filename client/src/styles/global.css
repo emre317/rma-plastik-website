@@ -25166,6 +25166,19 @@ html[lang="ar"] .ecoBandEyebrow {
   gap: 10px;
 }
 
+/* A rep paid in more than one currency: the TRY figure stays the sort metric,
+   the rest wrap onto their own line instead of being silently left out */
+.adPerfBoard .adRankValue {
+  flex-wrap: wrap;
+  white-space: normal;
+  text-align: end;
+}
+
+.adRankValueExtra {
+  display: block;
+  width: 100%;
+}
+
 .adPerfBoard li.me > div {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   border-radius: 6px;

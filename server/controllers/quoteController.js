@@ -932,9 +932,12 @@ export async function getQuoteReport(req, res) {
 
             byOutcome: [{ $group: { _id: { $ifNull: ['$outcome', ''] }, count: { $sum: 1 } } }],
 
+            // No reason recorded merges into "other", the same bucket a sales rep's own
+            // explicit "Diğer" choice falls into — otherwise the two show up as two separate
+            // "Diğer" rows with split counts instead of one correct total
             byLossReason: [
               { $match: { outcome: 'lost' } },
-              { $group: { _id: { $ifNull: ['$lossReason', ''] }, count: { $sum: 1 } } },
+              { $group: { _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$lossReason', ''] } }, 0] }, '$lossReason', 'other'] }, count: { $sum: 1 } } },
               { $sort: { count: -1 } },
             ],
 
@@ -1060,19 +1063,29 @@ export async function getQuoteReport(req, res) {
       if (!topLossReasonByAssignee.has(assignee)) topLossReasonByAssignee.set(assignee, reason);
     }
 
-    // Won proforma value in TRY per rep, for the "ciro" (amount) ranking toggle
+    // Won proforma value per rep, by currency (TRY is the ranking toggle's main number;
+    // a rep paid in another currency is not just dropped, it is shown alongside it)
     const revenueByAssignee = new Map();
     for (const { assignee, outcome, offer } of result.offers) {
-      if (outcome !== 'won' || !assignee || (offer.currency || 'TRY') !== 'TRY') continue;
-      revenueByAssignee.set(assignee, (revenueByAssignee.get(assignee) || 0) + offerTotals(offer).subtotal);
+      if (outcome !== 'won' || !assignee) continue;
+      const currency = offer.currency || 'TRY';
+      if (!revenueByAssignee.has(assignee)) revenueByAssignee.set(assignee, new Map());
+      const byCurrency = revenueByAssignee.get(assignee);
+      byCurrency.set(currency, (byCurrency.get(currency) || 0) + offerTotals(offer).subtotal);
     }
 
-    const leaderboard = rename(leaderboardRaw, (assignee) => ({ assignee })).map((row) => ({
-      ...row,
-      wonValue: Math.round((revenueByAssignee.get(row.assignee) || 0) * 100) / 100,
-      prevWon: prevWindow ? (prevWonByAssignee.get(row.assignee) ?? 0) : null,
-      topLossReason: topLossReasonByAssignee.get(row.assignee) || null,
-    }));
+    const leaderboard = rename(leaderboardRaw, (assignee) => ({ assignee })).map((row) => {
+      const byCurrency = revenueByAssignee.get(row.assignee);
+      return {
+        ...row,
+        wonValue: Math.round((byCurrency?.get('TRY') || 0) * 100) / 100,
+        wonByCurrency: byCurrency
+          ? [...byCurrency.entries()].filter(([currency]) => currency !== 'TRY').map(([currency, value]) => ({ currency, value: Math.round(value * 100) / 100 }))
+          : [],
+        prevWon: prevWindow ? (prevWonByAssignee.get(row.assignee) ?? 0) : null,
+        topLossReason: topLossReasonByAssignee.get(row.assignee) || null,
+      };
+    });
 
     const money = new Map();
 
@@ -1148,7 +1161,7 @@ export async function getQuoteReport(req, res) {
         byAssignee: rename(result.byAssignee, (assignee) => ({ assignee })),
         byLanguage: rename(result.byLanguage, (language) => ({ language: language || '' })),
         outcomes: { won: outcomeCount('won'), lost: outcomeCount('lost') },
-        byLossReason: rename(result.byLossReason, (reason) => ({ reason: reason || 'other' })),
+        byLossReason: rename(result.byLossReason, (reason) => ({ reason })),
         byChannel: rename(result.byChannel, (channel) => ({ channel })),
         bySource: rename(result.bySource || [], (source) => ({ source: source || 'website', label: quoteSourceLabel(source || 'website') })),
         byCampaign: rename(result.byCampaign, ({ campaign, source }) => ({ campaign, source })),

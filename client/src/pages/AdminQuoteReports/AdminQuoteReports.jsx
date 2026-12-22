@@ -194,7 +194,10 @@ function PerformanceCard({
     return best.delta > 0 ? best.assignee : null;
   }, [leaderboard]);
 
-  const nameOf = (assignee) => (assignee === ownName ? `${assignee} (Siz)` : assignee);
+  // Case-insensitive (Turkish locale): a profile's display name and the assignee string
+  // saved on its older requests do not always match letter-for-letter.
+  const ownNameLower = String(ownName || '').toLocaleLowerCase('tr');
+  const nameOf = (assignee) => (assignee.toLocaleLowerCase('tr') === ownNameLower ? `${assignee} (Siz)` : assignee);
 
   const countDisplay = nf.format(useCountUp(me?.count || 0));
   const quotedDisplay = nf.format(useCountUp(me?.quoted || 0));
@@ -286,6 +289,9 @@ function PerformanceCard({
                     <span className="adRankValue">
                       {mode === 'value' ? formatMoney(row.wonValue, 'TRY', 'tr') : nf.format(row.won)}
                       <small>{mode === 'value' ? 'ciro' : 'kazanıldı'}</small>
+                      {mode === 'value' && row.wonByCurrency?.map((c) => (
+                        <small key={c.currency} className="adRankValueExtra" dir="ltr">+ {formatMoney(c.value, c.currency, 'tr')}</small>
+                      ))}
                       <TrendBadge delta={delta} compact />
                     </span>
                   </div>
@@ -379,7 +385,10 @@ export default function AdminQuoteReports() {
       return;
     }
     if (board.some((row) => row.assignee === perfSelected)) return;
-    const own = board.find((row) => row.assignee === admin?.name);
+    // Names are matched case-insensitively (Turkish locale): a profile's display name and
+    // the assignee string saved on its older requests do not always match letter-for-letter.
+    const ownName = String(admin?.name || '').toLocaleLowerCase('tr');
+    const own = board.find((row) => row.assignee.toLocaleLowerCase('tr') === ownName);
     setPerfSelected(own ? own.assignee : board[0].assignee);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perfReport]);
