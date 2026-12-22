@@ -106,8 +106,8 @@ export function exportQuotes(filters, token) {
   });
 }
 
-export function getQuoteReport({ from, to } = {}, token) {
-  return request(`/quote/report?${quoteParams({ from, to }).toString()}`, {
+export function getQuoteReport({ from, to, assignee } = {}, token) {
+  return request(`/quote/report?${quoteParams({ from, to, assignee }).toString()}`, {
     token,
     fallbackMessage: 'Rapor yüklenemedi.',
   });

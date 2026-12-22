@@ -608,6 +608,23 @@ function dueFilter() {
   };
 }
 
+/*
+  The same-length window immediately before a report's date range, for a
+  "vs. last period" comparison. Null when the range is open-ended ("Tümü" or
+  a range with no start date): there is no sensible "previous" window then.
+*/
+function previousPeriodWindow(query = {}) {
+  const to = query.to ? parseDay(query.to, true) : endOfTodayIstanbul();
+  const from = parseDay(query.from);
+  if (!from || !to) return null;
+
+  const days = Math.max(1, Math.round((to - from) / 86400000) + 1);
+  const prevTo = new Date(from.getTime() - 1);
+  const prevFrom = new Date(prevTo.getTime() - (days - 1) * 86400000);
+
+  return { createdAt: { $gte: prevFrom, $lte: prevTo } };
+}
+
 /* Filters shared by the list, the Excel export and the report */
 export function buildFilter(query = {}) {
   const filter = {};
@@ -790,159 +807,273 @@ const UNKNOWN = 'Belirtilmemiş';
 /* Counts by month, country, product, status and assignee for a date range */
 export async function getQuoteReport(req, res) {
   try {
-    const { filter, error } = buildFilter({ from: req.query.from, to: req.query.to });
+    const { filter, error } = buildFilter({ from: req.query.from, to: req.query.to, assignee: req.query.assignee });
 
     if (error) {
       return res.status(400).json({ success: false, message: error });
     }
 
-    const [result] = await QuoteRequest.aggregate([
-      { $match: filter },
-      {
-        $facet: {
-          total: [{ $count: 'count' }],
+    // Team ranking: every rep's standing in the period, regardless of the assignee filter above
+    // (so picking one rep above does not collapse the "who's ahead" leaderboard to just them)
+    const { filter: periodFilter } = buildFilter({ from: req.query.from, to: req.query.to });
+    const prevWindow = previousPeriodWindow({ from: req.query.from, to: req.query.to });
+    // Same scope as the page's own filter (assignee included), just shifted to the previous window
+    const prevFilter = prevWindow ? { ...filter, ...prevWindow } : null;
+    const NOW = endOfTodayIstanbul();
 
-          byMonth: [
-            {
-              $group: {
-                _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'Europe/Istanbul' } },
-                count: { $sum: 1 },
-                quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
-              },
-            },
-            { $sort: { _id: 1 } },
-          ],
+    const [[result], leaderboardRaw, prevLeaderboardRaw, lossReasonByAssigneeRaw, prevTotalsRaw, prevOffersRaw] = await Promise.all([
+      QuoteRequest.aggregate([
+        { $match: filter },
+        {
+          $facet: {
+            total: [{ $count: 'count' }],
 
-          byCountry: [
-            { $group: { _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$country', ''] } }, 0] }, '$country', UNKNOWN] }, count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-          ],
-
-          // Stored product type: the part before " – " ("Asit – Sülfürik asit %98" -> "Asit")
-          byStored: [
-            { $match: { storedProduct: { $nin: ['', null] } } },
-            { $group: { _id: { $trim: { input: { $arrayElemAt: [{ $split: ['$storedProduct', ' – '] }, 0] } } }, count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-          ],
-
-          byCity: [
-            { $match: { deliveryCity: { $nin: ['', null] } } },
-            { $group: { _id: { $trim: { input: '$deliveryCity' } }, count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-            { $limit: 50 },
-          ],
-
-          // Cart items; a request without items counts its product / subject once
-          byProduct: [
-            {
-              $project: {
-                lines: {
-                  $cond: [
-                    { $gt: [{ $size: { $ifNull: ['$items', []] } }, 0] },
-                    '$items',
-                    [{
-                      name: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$product', ''] } }, 0] }, '$product', 'Genel Talep'] },
-                      quantity: { $ifNull: ['$quantity', 1] },
-                    }],
-                  ],
+            followUps: [
+              {
+                $group: {
+                  _id: null,
+                  pending: { $sum: { $cond: [{ $and: [{ $ne: ['$followUpAt', null] }, { $ne: ['$status', 'closed'] }] }, 1, 0] } },
+                  overdue: {
+                    $sum: {
+                      $cond: [
+                        { $and: [{ $ne: ['$followUpAt', null] }, { $lte: ['$followUpAt', NOW] }, { $ne: ['$status', 'closed'] }] },
+                        1,
+                        0,
+                      ],
+                    },
+                  },
                 },
               },
-            },
-            { $unwind: '$lines' },
-            {
-              $group: {
-                _id: '$lines.name',
-                requests: { $sum: 1 },
-                pieces: { $sum: { $ifNull: ['$lines.quantity', 1] } },
+            ],
+
+            byMonth: [
+              {
+                $group: {
+                  _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'Europe/Istanbul' } },
+                  count: { $sum: 1 },
+                  quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                  lost: { $sum: { $cond: [{ $eq: ['$outcome', 'lost'] }, 1, 0] } },
+                },
               },
-            },
-            { $sort: { requests: -1, pieces: -1, _id: 1 } },
-          ],
+              { $sort: { _id: 1 } },
+            ],
 
-          byStatus: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
+            byCountry: [
+              { $group: { _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$country', ''] } }, 0] }, '$country', UNKNOWN] }, count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+            ],
 
-          byAssignee: [
-            {
-              $group: {
-                _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$assignee', ''] } }, 0] }, '$assignee', ''] },
-                count: { $sum: 1 },
-                open: { $sum: { $cond: [{ $ne: ['$status', 'closed'] }, 1, 0] } },
+            // Stored product type: the part before " – " ("Asit – Sülfürik asit %98" -> "Asit")
+            byStored: [
+              { $match: { storedProduct: { $nin: ['', null] } } },
+              { $group: { _id: { $trim: { input: { $arrayElemAt: [{ $split: ['$storedProduct', ' – '] }, 0] } } }, count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+            ],
+
+            byCity: [
+              { $match: { deliveryCity: { $nin: ['', null] } } },
+              { $group: { _id: { $trim: { input: '$deliveryCity' } }, count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+              { $limit: 50 },
+            ],
+
+            // Cart items; a request without items counts its product / subject once
+            byProduct: [
+              {
+                $project: {
+                  lines: {
+                    $cond: [
+                      { $gt: [{ $size: { $ifNull: ['$items', []] } }, 0] },
+                      '$items',
+                      [{
+                        name: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$product', ''] } }, 0] }, '$product', 'Genel Talep'] },
+                        quantity: { $ifNull: ['$quantity', 1] },
+                      }],
+                    ],
+                  },
+                },
               },
-            },
-            { $sort: { count: -1 } },
-          ],
-
-          byLanguage: [{ $group: { _id: '$language', count: { $sum: 1 } } }, { $sort: { count: -1 } }],
-
-          byOutcome: [{ $group: { _id: { $ifNull: ['$outcome', ''] }, count: { $sum: 1 } } }],
-
-          byLossReason: [
-            { $match: { outcome: 'lost' } },
-            { $group: { _id: { $ifNull: ['$lossReason', ''] }, count: { $sum: 1 } } },
-            { $sort: { count: -1 } },
-          ],
-
-          // Requests saved before the source was recorded count as "Doğrudan";
-          // requests entered by hand in the panel had no site visit, so they are left out
-          byChannel: [
-            { $match: { source: { $nin: MANUAL_SOURCE_IDS } } },
-            {
-              $group: {
-                _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$attribution.channel', ''] } }, 0] }, '$attribution.channel', CHANNELS.direct] },
-                count: { $sum: 1 },
-                quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
-                won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+              { $unwind: '$lines' },
+              {
+                $group: {
+                  _id: '$lines.name',
+                  requests: { $sum: 1 },
+                  pieces: { $sum: { $ifNull: ['$lines.quantity', 1] } },
+                },
               },
-            },
-            { $sort: { count: -1, _id: 1 } },
-          ],
+              { $sort: { requests: -1, pieces: -1, _id: 1 } },
+            ],
 
-          // Site form, project wizard, meeting or a source chosen by sales
-          bySource: [
-            {
-              $group: {
-                _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$source', ''] } }, 0] }, '$source', 'website'] },
-                count: { $sum: 1 },
-                quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
-                won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+            byStatus: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
+
+            byAssignee: [
+              {
+                $group: {
+                  _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$assignee', ''] } }, 0] }, '$assignee', ''] },
+                  count: { $sum: 1 },
+                  open: { $sum: { $cond: [{ $ne: ['$status', 'closed'] }, 1, 0] } },
+                  followUpPending: { $sum: { $cond: [{ $and: [{ $ne: ['$followUpAt', null] }, { $ne: ['$status', 'closed'] }] }, 1, 0] } },
+                  followUpOverdue: {
+                    $sum: {
+                      $cond: [
+                        { $and: [{ $ne: ['$followUpAt', null] }, { $lte: ['$followUpAt', NOW] }, { $ne: ['$status', 'closed'] }] },
+                        1,
+                        0,
+                      ],
+                    },
+                  },
+                },
               },
-            },
-            { $sort: { count: -1, _id: 1 } },
-          ],
+              { $sort: { count: -1 } },
+            ],
 
-          byCampaign: [
-            { $match: { 'attribution.utmCampaign': { $nin: ['', null] } } },
-            {
-              $group: {
-                _id: { campaign: '$attribution.utmCampaign', source: { $ifNull: ['$attribution.utmSource', ''] } },
-                count: { $sum: 1 },
-                won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+            byLanguage: [{ $group: { _id: '$language', count: { $sum: 1 } } }, { $sort: { count: -1 } }],
+
+            byOutcome: [{ $group: { _id: { $ifNull: ['$outcome', ''] }, count: { $sum: 1 } } }],
+
+            byLossReason: [
+              { $match: { outcome: 'lost' } },
+              { $group: { _id: { $ifNull: ['$lossReason', ''] }, count: { $sum: 1 } } },
+              { $sort: { count: -1 } },
+            ],
+
+            // Requests saved before the source was recorded count as "Doğrudan";
+            // requests entered by hand in the panel had no site visit, so they are left out
+            byChannel: [
+              { $match: { source: { $nin: MANUAL_SOURCE_IDS } } },
+              {
+                $group: {
+                  _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$attribution.channel', ''] } }, 0] }, '$attribution.channel', CHANNELS.direct] },
+                  count: { $sum: 1 },
+                  quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                },
               },
-            },
-            { $sort: { count: -1 } },
-            { $limit: 50 },
-          ],
+              { $sort: { count: -1, _id: 1 } },
+            ],
 
-          byLanding: [
-            { $match: { 'attribution.landingPage': { $nin: ['', null] } } },
-            { $group: { _id: '$attribution.landingPage', count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
-            { $limit: 50 },
-          ],
+            // Site form, project wizard, meeting or a source chosen by sales
+            bySource: [
+              {
+                $group: {
+                  _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$source', ''] } }, 0] }, '$source', 'website'] },
+                  count: { $sum: 1 },
+                  quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                },
+              },
+              { $sort: { count: -1, _id: 1 } },
+            ],
 
-          // Proforma lines: the amounts are added up below
-          offers: [
-            { $match: { 'offer.lines.0': { $exists: true } } },
-            { $project: { _id: 0, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
-          ],
+            byCampaign: [
+              { $match: { 'attribution.utmCampaign': { $nin: ['', null] } } },
+              {
+                $group: {
+                  _id: { campaign: '$attribution.utmCampaign', source: { $ifNull: ['$attribution.utmSource', ''] } },
+                  count: { $sum: 1 },
+                  won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+                },
+              },
+              { $sort: { count: -1 } },
+              { $limit: 50 },
+            ],
+
+            byLanding: [
+              { $match: { 'attribution.landingPage': { $nin: ['', null] } } },
+              { $group: { _id: '$attribution.landingPage', count: { $sum: 1 } } },
+              { $sort: { count: -1, _id: 1 } },
+              { $limit: 50 },
+            ],
+
+            // Proforma lines: the amounts are added up below
+            offers: [
+              { $match: { 'offer.lines.0': { $exists: true } } },
+              { $project: { _id: 0, assignee: 1, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
+            ],
+          },
         },
-      },
+      ]),
+
+      QuoteRequest.aggregate([
+        { $match: { ...periodFilter, assignee: { $nin: ['', null] } } },
+        {
+          $group: {
+            _id: '$assignee',
+            count: { $sum: 1 },
+            quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+            won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+            lost: { $sum: { $cond: [{ $eq: ['$outcome', 'lost'] }, 1, 0] } },
+          },
+        },
+        { $sort: { won: -1, count: -1 } },
+      ]),
+
+      // Last period's wins per rep, for the "vs. last period" trend arrow
+      prevWindow
+        ? QuoteRequest.aggregate([
+          { $match: { ...prevWindow, assignee: { $nin: ['', null] } } },
+          { $group: { _id: '$assignee', won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } } } },
+        ])
+        : Promise.resolve([]),
+
+      // Each rep's single most common loss reason, for a coaching note on their card
+      QuoteRequest.aggregate([
+        { $match: { ...periodFilter, assignee: { $nin: ['', null] }, outcome: 'lost' } },
+        { $group: { _id: { assignee: '$assignee', reason: { $ifNull: ['$lossReason', 'other'] } }, count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+
+      // Previous period's totals (same filter, shifted window), for the top KPIs' "vs. last period" arrows
+      prevFilter
+        ? QuoteRequest.aggregate([
+          { $match: prevFilter },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              quoted: { $sum: { $cond: [{ $in: ['$status', ['quoted', 'closed']] }, 1, 0] } },
+              won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } },
+              lost: { $sum: { $cond: [{ $eq: ['$outcome', 'lost'] }, 1, 0] } },
+            },
+          },
+        ])
+        : Promise.resolve([]),
+
+      // Previous period's proforma lines, for the "Ortalama" trend on the Proforma Tutarları card
+      prevFilter
+        ? QuoteRequest.aggregate([
+          { $match: { ...prevFilter, 'offer.lines.0': { $exists: true } } },
+          { $project: { _id: 0, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
+        ])
+        : Promise.resolve([]),
     ]);
 
     const rename = (list, map) => list.map(({ _id, ...rest }) => ({ ...map(_id), ...rest }));
 
     // Offered / won amounts per currency, without VAT (VAT rates differ between offers)
     const { offerTotals } = await import('../../client/src/data/offerText.js');
+
+    const prevWonByAssignee = new Map(prevLeaderboardRaw.map((row) => [row._id, row.won]));
+    const topLossReasonByAssignee = new Map();
+    for (const { _id: { assignee, reason } } of lossReasonByAssigneeRaw) {
+      if (!topLossReasonByAssignee.has(assignee)) topLossReasonByAssignee.set(assignee, reason);
+    }
+
+    // Won proforma value in TRY per rep, for the "ciro" (amount) ranking toggle
+    const revenueByAssignee = new Map();
+    for (const { assignee, outcome, offer } of result.offers) {
+      if (outcome !== 'won' || !assignee || (offer.currency || 'TRY') !== 'TRY') continue;
+      revenueByAssignee.set(assignee, (revenueByAssignee.get(assignee) || 0) + offerTotals(offer).subtotal);
+    }
+
+    const leaderboard = rename(leaderboardRaw, (assignee) => ({ assignee })).map((row) => ({
+      ...row,
+      wonValue: Math.round((revenueByAssignee.get(row.assignee) || 0) * 100) / 100,
+      prevWon: prevWindow ? (prevWonByAssignee.get(row.assignee) ?? 0) : null,
+      topLossReason: topLossReasonByAssignee.get(row.assignee) || null,
+    }));
+
     const money = new Map();
 
     for (const { outcome, offer } of result.offers) {
@@ -964,23 +1095,50 @@ export async function getQuoteReport(req, res) {
       money.set(currency, row);
     }
 
+    // Previous period's average proforma per currency, for the "Ortalama" trend on the Proforma Tutarları card
+    const prevMoney = new Map();
+    for (const { offer } of prevOffersRaw) {
+      const currency = offer.currency || 'TRY';
+      const row = prevMoney.get(currency) || { offers: 0, offered: 0 };
+      row.offers += 1;
+      row.offered += offerTotals(offer).subtotal;
+      prevMoney.set(currency, row);
+    }
+
     const round = (value) => Math.round(value * 100) / 100;
     const byCurrency = [...money.values()]
-      .map((row) => ({
-        ...row,
-        offered: round(row.offered),
-        wonValue: round(row.wonValue),
-        lostValue: round(row.lostValue),
-        average: round(row.offered / row.offers),
-      }))
+      .map((row) => {
+        const prevRow = prevMoney.get(row.currency);
+        const prevAverage = prevRow ? round(prevRow.offered / prevRow.offers) : null;
+        const average = round(row.offered / row.offers);
+        return {
+          ...row,
+          offered: round(row.offered),
+          wonValue: round(row.wonValue),
+          lostValue: round(row.lostValue),
+          average,
+          avgDelta: prevWindow && prevAverage != null ? round(average - prevAverage) : null,
+        };
+      })
       .sort((a, b) => b.offers - a.offers);
 
     const outcomeCount = (id) => result.byOutcome.find((row) => (row._id || '') === id)?.count || 0;
+
+    // Whole-report totals for the previous period, for the top KPIs' "vs. last period" arrows
+    const previousTotals = prevWindow
+      ? {
+        total: prevTotalsRaw[0]?.total || 0,
+        quoted: prevTotalsRaw[0]?.quoted || 0,
+        won: prevTotalsRaw[0]?.won || 0,
+        lost: prevTotalsRaw[0]?.lost || 0,
+      }
+      : null;
 
     return res.json({
       success: true,
       data: {
         total: result.total[0]?.count || 0,
+        followUps: { pending: result.followUps[0]?.pending || 0, overdue: result.followUps[0]?.overdue || 0 },
         byMonth: rename(result.byMonth, (month) => ({ month })),
         byCountry: rename(result.byCountry, (country) => ({ country })),
         byStored: rename(result.byStored, (stored) => ({ stored })),
@@ -996,6 +1154,8 @@ export async function getQuoteReport(req, res) {
         byCampaign: rename(result.byCampaign, ({ campaign, source }) => ({ campaign, source })),
         byLanding: rename(result.byLanding, (page) => ({ page })),
         byCurrency,
+        leaderboard,
+        previousTotals,
       },
     });
   } catch (error) {
