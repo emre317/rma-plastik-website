@@ -204,6 +204,10 @@ function PerformanceCard({
   const wonDisplay = nf.format(useCountUp(me?.won || 0));
   const winRateDisplay = useCountUp(winRate != null ? Math.round(winRate * 100) : 0);
 
+  // A manager/admin with no row of their own sees the leader's card by default (see effect
+  // above) — the hero text only speaks in 2nd person ("Zirvedesiniz", "...bırakıyorsunuz")
+  // when the card shown really is the viewer's own, not whenever any card happens to show.
+  const isOwn = !!me && me.assignee.toLocaleLowerCase('tr') === ownNameLower;
   const leadMargin = me && rank === 1 && sorted.length > 1 ? metricOf(me) - metricOf(sorted[1]) : null;
   const gapToLead = me && leader && rank > 1
     ? (mode === 'value' ? Math.max(0, metricOf(leader) - metricOf(me)) : metricOf(leader) - metricOf(me) + 1)
@@ -248,9 +252,13 @@ function PerformanceCard({
             <div className="adPerfRank">
               <span className="adPerfRankIcon" aria-hidden="true">{rank === 1 ? <Crown /> : rank}</span>
               <div>
-                <strong>{rank === 1 ? 'Zirvedesiniz' : `${sorted.length} satışçı arasında ${rank}.`}</strong>
+                <strong>{rank === 1 ? (isOwn ? 'Zirvedesiniz' : 'Zirvede') : `${sorted.length} satışçı arasında ${rank}.`}</strong>
                 <span>{nameOf(me.assignee)}</span>
-                {leadMargin != null && <small className="adPerfSub">2. sıradaki {nameOf(sorted[1].assignee)}’yı {formatMetric(leadMargin)} farkla geride bırakıyorsunuz</small>}
+                {leadMargin != null && (
+                  <small className="adPerfSub">
+                    2. sıradaki {nameOf(sorted[1].assignee)}’yı {formatMetric(leadMargin)} farkla {isOwn ? 'geride bırakıyorsunuz' : 'geride bırakıyor'}
+                  </small>
+                )}
                 {gapToLead != null && <small className="adPerfSub">1. sıraya çıkmak için {formatMetric(gapToLead)} daha gerekiyor</small>}
               </div>
             </div>
