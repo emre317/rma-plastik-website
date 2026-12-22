@@ -608,6 +608,23 @@ function dueFilter() {
   };
 }
 
+/*
+  The same-length window immediately before a report's date range, for a
+  "vs. last period" comparison. Null when the range is open-ended ("Tümü" or
+  a range with no start date): there is no sensible "previous" window then.
+*/
+function previousPeriodWindow(query = {}) {
+  const to = query.to ? parseDay(query.to, true) : endOfTodayIstanbul();
+  const from = parseDay(query.from);
+  if (!from || !to) return null;
+
+  const days = Math.max(1, Math.round((to - from) / 86400000) + 1);
+  const prevTo = new Date(from.getTime() - 1);
+  const prevFrom = new Date(prevTo.getTime() - (days - 1) * 86400000);
+
+  return { createdAt: { $gte: prevFrom, $lte: prevTo } };
+}
+
 /* Filters shared by the list, the Excel export and the report */
 export function buildFilter(query = {}) {
   const filter = {};
@@ -799,8 +816,9 @@ export async function getQuoteReport(req, res) {
     // Team ranking: every rep's standing in the period, regardless of the assignee filter above
     // (so picking one rep above does not collapse the "who's ahead" leaderboard to just them)
     const { filter: periodFilter } = buildFilter({ from: req.query.from, to: req.query.to });
+    const prevWindow = previousPeriodWindow({ from: req.query.from, to: req.query.to });
 
-    const [[result], leaderboardRaw] = await Promise.all([
+    const [[result], leaderboardRaw, prevLeaderboardRaw, lossReasonByAssigneeRaw] = await Promise.all([
       QuoteRequest.aggregate([
         { $match: filter },
         {
@@ -938,7 +956,7 @@ export async function getQuoteReport(req, res) {
             // Proforma lines: the amounts are added up below
             offers: [
               { $match: { 'offer.lines.0': { $exists: true } } },
-              { $project: { _id: 0, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
+              { $project: { _id: 0, assignee: 1, outcome: 1, 'offer.currency': 1, 'offer.lines': 1, 'offer.vatRate': 1, 'offer.sentAt': 1 } },
             ],
           },
         },
@@ -957,13 +975,48 @@ export async function getQuoteReport(req, res) {
         },
         { $sort: { won: -1, count: -1 } },
       ]),
+
+      // Last period's wins per rep, for the "vs. last period" trend arrow
+      prevWindow
+        ? QuoteRequest.aggregate([
+          { $match: { ...prevWindow, assignee: { $nin: ['', null] } } },
+          { $group: { _id: '$assignee', won: { $sum: { $cond: [{ $eq: ['$outcome', 'won'] }, 1, 0] } } } },
+        ])
+        : Promise.resolve([]),
+
+      // Each rep's single most common loss reason, for a coaching note on their card
+      QuoteRequest.aggregate([
+        { $match: { ...periodFilter, assignee: { $nin: ['', null] }, outcome: 'lost' } },
+        { $group: { _id: { assignee: '$assignee', reason: { $ifNull: ['$lossReason', 'other'] } }, count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
     ]);
 
     const rename = (list, map) => list.map(({ _id, ...rest }) => ({ ...map(_id), ...rest }));
-    const leaderboard = rename(leaderboardRaw, (assignee) => ({ assignee }));
 
     // Offered / won amounts per currency, without VAT (VAT rates differ between offers)
     const { offerTotals } = await import('../../client/src/data/offerText.js');
+
+    const prevWonByAssignee = new Map(prevLeaderboardRaw.map((row) => [row._id, row.won]));
+    const topLossReasonByAssignee = new Map();
+    for (const { _id: { assignee, reason } } of lossReasonByAssigneeRaw) {
+      if (!topLossReasonByAssignee.has(assignee)) topLossReasonByAssignee.set(assignee, reason);
+    }
+
+    // Won proforma value in TRY per rep, for the "ciro" (amount) ranking toggle
+    const revenueByAssignee = new Map();
+    for (const { assignee, outcome, offer } of result.offers) {
+      if (outcome !== 'won' || !assignee || (offer.currency || 'TRY') !== 'TRY') continue;
+      revenueByAssignee.set(assignee, (revenueByAssignee.get(assignee) || 0) + offerTotals(offer).subtotal);
+    }
+
+    const leaderboard = rename(leaderboardRaw, (assignee) => ({ assignee })).map((row) => ({
+      ...row,
+      wonValue: Math.round((revenueByAssignee.get(row.assignee) || 0) * 100) / 100,
+      prevWon: prevWindow ? (prevWonByAssignee.get(row.assignee) ?? 0) : null,
+      topLossReason: topLossReasonByAssignee.get(row.assignee) || null,
+    }));
+
     const money = new Map();
 
     for (const { outcome, offer } of result.offers) {

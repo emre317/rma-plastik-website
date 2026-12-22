@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useEffect, useMemo, useRef, useState,
+} from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft, Banknote, Clock3, Crown, Download, Flag, Flame, FlaskConical, FileCheck2, Globe2, Inbox,
@@ -103,37 +105,124 @@ function RankList({ rows, label, value, suffix, link, limit = 10 }) {
   );
 }
 
+const AVATAR_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+
+// A stable color and initials per name, so the same rep always gets the same avatar
+function avatarColor(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+function initialsOf(name) {
+  return name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0].toLocaleUpperCase('tr')).join('');
+}
+
+// Counts up from the previously shown value instead of jumping straight to the new one
+function useCountUp(value, duration = 700) {
+  const [display, setDisplay] = useState(value);
+  const from = useRef(value);
+
+  useEffect(() => {
+    if (from.current === value) return undefined;
+    const start = from.current;
+    const startTime = performance.now();
+    let frame;
+
+    const tick = (now) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - (1 - t) ** 3;
+      setDisplay(Math.round(start + (value - start) * eased));
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else from.current = value;
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, duration]);
+
+  return display;
+}
+
+// "▲3" / "▼1 geçen döneme göre": null delta (no comparable previous period) renders nothing
+function TrendBadge({ delta, compact = false }) {
+  if (delta == null) return null;
+  const up = delta > 0;
+  const down = delta < 0;
+
+  return (
+    <span className={`adPerfTrend ${up ? 'up' : down ? 'down' : 'flat'}`}>
+      {up ? '▲' : down ? '▼' : '–'}{Math.abs(delta)}
+      {!compact && <small>geçen döneme göre</small>}
+    </span>
+  );
+}
+
 /*
   Top-of-page personal scorecard: the signed-in rep sees their own standing
   first (rank, requests, win rate), with the whole team's board underneath so
   it reads as a real leaderboard, not just a private stat — a nudge, not a
   lecture. The dropdown switches whose card is shown (a manager checking on
-  someone, or a rep sizing up the competition).
+  someone, or a rep sizing up the competition); the Adet/Tutar toggle switches
+  what the ranking itself is won on.
 */
 function PerformanceCard({ leaderboard, ownName, selected, onSelect }) {
-  const sorted = useMemo(() => [...leaderboard].sort((a, b) => b.won - a.won || b.count - a.count), [leaderboard]);
-  const maxWon = Math.max(1, ...sorted.map((row) => row.won));
+  const [mode, setMode] = useState('count');
+  const metricOf = (row) => (mode === 'value' ? row.wonValue : row.won);
+  const formatMetric = (value) => (mode === 'value' ? formatMoney(value, 'TRY', 'tr') : `${nf.format(value)} kazanım`);
+
+  const sorted = useMemo(
+    () => [...leaderboard].sort((a, b) => metricOf(b) - metricOf(a) || b.count - a.count),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [leaderboard, mode]
+  );
+  const max = Math.max(1, ...sorted.map(metricOf));
   const me = sorted.find((row) => row.assignee === selected);
   const rank = me ? sorted.indexOf(me) + 1 : null;
+  const leader = sorted[0];
   const decided = me ? me.won + me.lost : 0;
   const winRate = decided ? me.won / decided : null;
+  const wonDelta = me?.prevWon != null ? me.won - me.prevWon : null;
+
+  const mostImproved = useMemo(() => {
+    const withDelta = leaderboard.filter((row) => row.prevWon != null).map((row) => ({ assignee: row.assignee, delta: row.won - row.prevWon }));
+    if (!withDelta.length) return null;
+    const best = withDelta.reduce((a, b) => (b.delta > a.delta ? b : a));
+    return best.delta > 0 ? best.assignee : null;
+  }, [leaderboard]);
 
   const nameOf = (assignee) => (assignee === ownName ? `${assignee} (Siz)` : assignee);
+
+  const countDisplay = nf.format(useCountUp(me?.count || 0));
+  const quotedDisplay = nf.format(useCountUp(me?.quoted || 0));
+  const wonDisplay = nf.format(useCountUp(me?.won || 0));
+  const winRateDisplay = useCountUp(winRate != null ? Math.round(winRate * 100) : 0);
+
+  const leadMargin = me && rank === 1 && sorted.length > 1 ? metricOf(me) - metricOf(sorted[1]) : null;
+  const gapToLead = me && leader && rank > 1
+    ? (mode === 'value' ? Math.max(0, metricOf(leader) - metricOf(me)) : metricOf(leader) - metricOf(me) + 1)
+    : null;
 
   return (
     <div className="adCard adPerf">
       <div className="adCardHead">
         <h2><Trophy aria-hidden="true" />Performans</h2>
-        {sorted.length > 0 && (
-          <Dropdown
-            className="adDd"
-            icon={UserRound}
-            value={selected}
-            onChange={onSelect}
-            label="Satışçı seç"
-            options={sorted.map((row) => ({ value: row.assignee, label: nameOf(row.assignee) }))}
-          />
-        )}
+        <div className="adPerfHeadActions">
+          <div className="adSegment" role="group" aria-label="Sıralama ölçütü">
+            <button type="button" className={mode === 'count' ? 'active' : ''} aria-pressed={mode === 'count'} onClick={() => setMode('count')}>Adet</button>
+            <button type="button" className={mode === 'value' ? 'active' : ''} aria-pressed={mode === 'value'} onClick={() => setMode('value')}>Tutar (₺)</button>
+          </div>
+          {sorted.length > 0 && (
+            <Dropdown
+              className="adDd"
+              icon={UserRound}
+              value={selected}
+              onChange={onSelect}
+              label="Satışçı seç"
+              options={sorted.map((row) => ({ value: row.assignee, label: nameOf(row.assignee) }))}
+            />
+          )}
+        </div>
       </div>
 
       {!sorted.length ? (
@@ -148,29 +237,51 @@ function PerformanceCard({ leaderboard, ownName, selected, onSelect }) {
               <div>
                 <strong>{rank === 1 ? 'Zirvedesiniz' : `${sorted.length} satışçı arasında ${rank}.`}</strong>
                 <span>{nameOf(me.assignee)}</span>
+                {leadMargin != null && <small className="adPerfSub">2. sıradaki {nameOf(sorted[1].assignee)}’yı {formatMetric(leadMargin)} farkla geride bırakıyorsunuz</small>}
+                {gapToLead != null && <small className="adPerfSub">1. sıraya çıkmak için {formatMetric(gapToLead)} daha gerekiyor</small>}
               </div>
             </div>
             <div className="adPerfStats">
-              <div><strong>{nf.format(me.count)}</strong><span>Talep</span></div>
-              <div><strong>{nf.format(me.quoted)}</strong><span>Teklif Verildi</span></div>
-              <div className="good"><strong>{nf.format(me.won)}</strong><span>Kazanılan</span></div>
+              <div><strong>{countDisplay}</strong><span>Talep</span></div>
+              <div><strong>{quotedDisplay}</strong><span>Teklif Verildi</span></div>
+              <div className="good">
+                <strong>{wonDisplay}</strong><span>Kazanılan</span>
+                <TrendBadge delta={wonDelta} compact />
+              </div>
               <div className={winRate != null && winRate < 0.3 ? 'bad' : ''}>
-                <strong>{winRate != null ? pf.format(winRate) : '—'}</strong><span>Kazanma Oranı</span>
+                <strong>{winRate != null ? `%${winRateDisplay}` : '—'}</strong><span>Kazanma Oranı</span>
               </div>
             </div>
           </div>
 
+          {me.topLossReason && (
+            <p className="adPerfNote">En sık kaybetme nedeni: <strong>{lossReasonLabel(me.topLossReason) || 'Belirtilmemiş'}</strong></p>
+          )}
+
           <ol className="adRank adPerfBoard">
-            {sorted.map((row, index) => (
-              <li key={row.assignee} className={row.assignee === selected ? 'me' : ''}>
-                <div>
-                  <span className="adPerfPos" aria-hidden="true">{index === 0 ? <Crown /> : index + 1}</span>
-                  <span className="adRankName" title={row.assignee}>{nameOf(row.assignee)}</span>
-                  <span className="adRankTrack" aria-hidden="true"><span style={{ width: `${(row.won / maxWon) * 100}%` }} /></span>
-                  <span className="adRankValue">{nf.format(row.won)}<small>kazanıldı</small></span>
-                </div>
-              </li>
-            ))}
+            {sorted.map((row, index) => {
+              const delta = mode === 'count' && row.prevWon != null ? row.won - row.prevWon : null;
+              return (
+                <li key={row.assignee} className={row.assignee === selected ? 'me' : ''}>
+                  <div>
+                    <span className="adPerfPos" aria-hidden="true">{index === 0 ? <Crown /> : index + 1}</span>
+                    <span className="adPerfAvatar" aria-hidden="true" style={{ background: avatarColor(row.assignee) }}>{initialsOf(row.assignee)}</span>
+                    <span className="adPerfNameWrap">
+                      <span className="adRankName" title={row.assignee}>{nameOf(row.assignee)}</span>
+                      {row.assignee === mostImproved && (
+                        <span className="adPerfBadge improved"><TrendingUp aria-hidden="true" />En çok gelişen</span>
+                      )}
+                    </span>
+                    <span className="adRankTrack" aria-hidden="true"><span style={{ width: `${(metricOf(row) / max) * 100}%` }} /></span>
+                    <span className="adRankValue">
+                      {mode === 'value' ? formatMoney(row.wonValue, 'TRY', 'tr') : nf.format(row.won)}
+                      <small>{mode === 'value' ? 'ciro' : 'kazanıldı'}</small>
+                      <TrendBadge delta={delta} compact />
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </>
       )}

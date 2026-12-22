@@ -25107,6 +25107,23 @@ html[lang="ar"] .ecoBandEyebrow {
   font-size: 13px;
 }
 
+.adPerfSub {
+  display: block;
+  margin-top: 4px;
+  max-width: 420px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.adPerfHeadActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .adPerfStats {
   display: flex;
   flex-wrap: wrap;
@@ -25132,6 +25149,10 @@ html[lang="ar"] .ecoBandEyebrow {
   font-weight: 600;
 }
 
+.adPerfStats > div > .adPerfTrend {
+  justify-self: end;
+}
+
 .adPerfStats .good strong {
   color: #86efac;
 }
@@ -25141,7 +25162,8 @@ html[lang="ar"] .ecoBandEyebrow {
 }
 
 .adPerfBoard li > div {
-  grid-template-columns: 24px minmax(90px, 34%) 1fr auto;
+  grid-template-columns: 20px 26px minmax(80px, 30%) 1fr auto;
+  gap: 10px;
 }
 
 .adPerfBoard li.me > div {
@@ -25162,6 +25184,98 @@ html[lang="ar"] .ecoBandEyebrow {
   width: 15px;
   height: 15px;
   color: #d4a017;
+}
+
+.adPerfAvatar {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.adPerfNameWrap {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.adPerfNameWrap .adRankName {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.adPerfBadge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adPerfBadge svg {
+  width: 11px;
+  height: 11px;
+}
+
+.adPerfBadge.improved {
+  background: color-mix(in srgb, var(--status-success) 14%, transparent);
+  color: var(--status-success);
+}
+
+.adPerfTrend {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.adPerfTrend small {
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.adPerfTrend.up {
+  color: var(--status-success);
+}
+
+.adPerfTrend.down {
+  color: var(--status-danger);
+}
+
+.adPerfTrend.flat {
+  color: var(--text-secondary);
+}
+
+.adPerfHero .adPerfTrend.up {
+  color: #86efac;
+}
+
+.adPerfHero .adPerfTrend.down {
+  color: #fca5a5;
+}
+
+.adPerfNote {
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.adPerfNote strong {
+  color: var(--text);
 }
 
 @media (max-width: 640px) {
