@@ -27162,6 +27162,48 @@ html[lang="ar"] .ecoBandEyebrow {
   font-size: 10px;
 }
 
+/* Customer confirmation box, bottom right corner of the document */
+.ofApproval {
+  width: 230px;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--of-line);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.ofApprovalCheck {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: start;
+}
+
+.ofCheckbox {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1.4px solid var(--of-ink);
+  border-radius: 2px;
+}
+
+.ofApproval strong {
+  font-size: 12px;
+}
+
+.ofApproval span {
+  height: 28px;
+  border-bottom: 1px solid var(--of-ink);
+}
+
+.ofApproval small {
+  color: var(--of-soft);
+  font-size: 10px;
+}
+
 .ofFoot {
   padding-top: 12px;
   display: flex;

@@ -207,6 +207,13 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
           <span />
           <small>{copy.signature}</small>
         </div>
+
+        <div className="ofApproval">
+          <label className="ofApprovalCheck"><span className="ofCheckbox" aria-hidden="true" />{copy.approvalText}</label>
+          <strong dir="auto">{quote.company || quote.name}</strong>
+          <span />
+          <small>{copy.customerSignature}</small>
+        </div>
       </section>
 
       <footer className="ofFoot" data-break>
