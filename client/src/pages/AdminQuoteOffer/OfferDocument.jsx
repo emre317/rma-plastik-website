@@ -204,9 +204,9 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
           <span dir="ltr">{[company.phone, company.email].filter(Boolean).join(' · ')}</span>
         </div>
         <div className="ofStamp">
-          <label className="ofApprovalCheck"><span className="ofCheckbox" aria-hidden="true" />{copy.approvalText}</label>
+          <span className="ofApprovalText">{copy.approvalText}</span>
           <strong dir="auto">{quote.company || quote.name}</strong>
-          <span />
+          <span className="ofSignLine" />
           <small>{copy.signature}</small>
         </div>
       </section>
