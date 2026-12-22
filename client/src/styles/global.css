@@ -27152,7 +27152,7 @@ html[lang="ar"] .ecoBandEyebrow {
   text-align: center;
 }
 
-.ofStamp span {
+.ofSignLine {
   height: 48px;
   border-bottom: 1px solid var(--of-ink);
 }
@@ -27160,6 +27160,16 @@ html[lang="ar"] .ecoBandEyebrow {
 .ofStamp small {
   color: var(--of-soft);
   font-size: 10px;
+}
+
+.ofStamp strong {
+  font-size: 12px;
+}
+
+/* Customer's "read, understood, approve" line, above the name and signature line */
+.ofApprovalText {
+  font-size: 10.5px;
+  font-weight: 600;
 }
 
 .ofFoot {
