@@ -173,6 +173,7 @@ export default function AdminPosts() {
   const clearFilters = () => { setQuery(''); setStatus(''); setCategory(''); setLang(''); };
 
   // The date column follows the chosen order
+  const order = SORTS[sort] || SORTS.newest;
   const dateColumn = sort === 'published' || sort === 'publishedOld' ? 'Yayın' : sort === 'updated' ? 'Düzenleme' : 'Eklenme';
   const dateOf = (post) => (sort === 'published' || sort === 'publishedOld' ? post.publishedAt : sort === 'updated' ? post.updatedAt : post.createdAt);
 
@@ -371,7 +372,7 @@ export default function AdminPosts() {
                 onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
                 title="Eklenme tarihine göre sırala"
               >
-                {dateColumn} {sort === 'oldest' ? '↑' : '↓'}
+                {dateColumn} {order.dir === 1 ? '↑' : '↓'}
               </button>
             </span>
             <span>Durum</span>
