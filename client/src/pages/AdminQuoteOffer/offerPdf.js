@@ -54,14 +54,51 @@ async function ensureStylesLoaded(element, { timeoutMs = 10000, intervalMs = 200
   }
 }
 
+/*
+  html2canvas draws from a clone of the page in a hidden iframe, and that
+  clone loads every <link rel="stylesheet"> over the network again, on its
+  own — the check above only confirms the *live* page is styled. A slow
+  connection, an ad blocker, or a stale cached page pointing at a build's CSS
+  file a newer deploy has since replaced can make that second load fail
+  silently, and the capture still proceeds, just unstyled: the live-page
+  check passes, but the PDF a customer receives is plain text with no layout.
+  Side-step it: copy the rules the live page already has loaded straight
+  into the clone as inline text, so the clone needs no network fetch of its
+  own for them.
+*/
+function inlineLiveStylesheets(clonedDocument) {
+  const style = clonedDocument.createElement('style');
+  style.textContent = [...document.styleSheets]
+    .map((sheet) => {
+      try {
+        return [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+      } catch {
+        return ''; // cross-origin stylesheet: can't read its rules; its own <link> still loads on its own
+      }
+    })
+    .join('\n');
+  clonedDocument.head.appendChild(style);
+}
+
 export async function makeOfferPdf(element, html2canvasOptions = {}) {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
 
   await ensureStylesLoaded(element);
   if (document.fonts?.ready) await document.fonts.ready;
 
+  const { onclone, ...restOptions } = html2canvasOptions;
   const scale = 2;
-  const canvas = await html2canvas(element, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, ...html2canvasOptions });
+  const canvas = await html2canvas(element, {
+    scale,
+    backgroundColor: '#ffffff',
+    useCORS: true,
+    logging: false,
+    ...restOptions,
+    onclone: async (clonedDocument, clonedElement) => {
+      inlineLiveStylesheets(clonedDocument);
+      if (onclone) await onclone(clonedDocument, clonedElement);
+    },
+  });
 
   // CSS px per mm of the printable width
   const cssWidth = element.offsetWidth;
