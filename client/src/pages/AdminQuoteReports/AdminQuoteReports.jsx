@@ -46,7 +46,7 @@ const RANGES = [
 ];
 
 // The Performance card has its own, shorter period picker, independent of the rest of the report
-const PERF_RANGES = RANGES.filter((item) => ['month', '1m', '3m', '6m', '12m'].includes(item.id));
+const PERF_RANGES = RANGES.filter((item) => ['month', '1m', '3m', '6m', '12m', 'all'].includes(item.id));
 
 // Every month between two "YYYY-MM" values, inclusive
 function monthsBetween(first, last) {
@@ -320,11 +320,11 @@ export default function AdminQuoteReports() {
   const call = useAdminApi();
   const { admin } = useAdminSession();
 
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('all');
   const [custom, setCustom] = useState({ from: '', to: '' });
   const [assignee, setAssignee] = useState('');
   const [assignees, setAssignees] = useState([]);
-  const [perfRange, setPerfRange] = useState('month');
+  const [perfRange, setPerfRange] = useState('all');
   const [perfSelected, setPerfSelected] = useState('');
   const [report, setReport] = useState(null);
   const [perfReport, setPerfReport] = useState(null);
