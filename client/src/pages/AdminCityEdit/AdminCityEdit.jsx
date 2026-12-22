@@ -116,6 +116,7 @@ export default function AdminCityEdit() {
 
   const [form, setForm] = useState(() => (duplicateFrom ? cityToForm(duplicateFrom, { keepAddress: false }) : emptyCity));
   const [originalSlugTr, setOriginalSlugTr] = useState('');
+  const [originalCitySlug, setOriginalCitySlug] = useState('');
   const [families, setFamilies] = useState([]);
   const [lang, setLang] = useState('tr');
   const [loading, setLoading] = useState(!isNew);
@@ -139,6 +140,7 @@ export default function AdminCityEdit() {
         const { data } = await call(getCity, id);
         const slugTr = data.slugTr || slugifyAddress(data.i18n?.tr?.title || '');
         setOriginalSlugTr(slugTr);
+        setOriginalCitySlug(data.citySlug || '');
         setForm({ ...cityToForm(data), slugTr });
       } catch (err) {
         setMessage({ type: 'error', text: err.message });
@@ -322,6 +324,8 @@ export default function AdminCityEdit() {
         const { data } = await call(updateCity, id, body);
         set('slugTr', data.slugTr || '');
         setOriginalSlugTr(data.slugTr || '');
+        set('citySlug', data.citySlug || '');
+        setOriginalCitySlug(data.citySlug || '');
       }
       setMessage({ type: 'success', text: 'Şehir kaydedildi. Sitede görünmesi için “Yayınla”ya basın.' });
     } catch (err) {
@@ -462,8 +466,11 @@ export default function AdminCityEdit() {
 
               <label className="cmsField">
                 <span>İngilizce ve Arapça adres</span>
-                <input value={form.citySlug} placeholder="otomatik oluşturulur" disabled={!isNew} onChange={(event) => set('citySlug', slugify(event.target.value))} />
-                <small>/en/cities/{form.citySlug || '…'} · /ar/cities/{form.citySlug || '…'}{isNew ? '' : ' · Kayıtlı şehrin bu adresi değiştirilemez.'}</small>
+                <input value={form.citySlug} placeholder="otomatik oluşturulur" onChange={(event) => set('citySlug', slugify(event.target.value))} />
+                <small>/en/cities/{form.citySlug || '…'} · /ar/cities/{form.citySlug || '…'}</small>
+                {originalCitySlug && form.citySlug !== originalCitySlug && (
+                  <small className="cmsWarn">Yayındaki şehrin bu adresi değişirse eski İngilizce/Arapça bağlantılar çalışmaz.</small>
+                )}
               </label>
             </div>
           </div>

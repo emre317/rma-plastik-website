@@ -91,8 +91,8 @@ export default function AdminCities() {
   }
 
   // Satır kopyalama: "Yeni Şehir" formunu bu şehrin ürün/bölüm/görseliyle dolu açar.
-  // Hiçbir şey hemen kaydedilmez — Türkçe adres ve İngilizce/Arapça adres (kayıttan
-  // sonra değiştirilemez) admin yeni şehrin adını yazdıktan sonra kendisi belirler.
+  // Hiçbir şey hemen kaydedilmez — Türkçe ve İngilizce/Arapça adresi admin yeni
+  // şehrin adını yazdıktan sonra kendisi belirler (kaynağınkini miras almaz).
   function duplicate(city) {
     const maxOrder = cities.reduce((max, item) => Math.max(max, item.order || 0), 0);
 
