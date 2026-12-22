@@ -1,6 +1,6 @@
 import {
   LANGUAGE_LABELS, lossReasonLabel, outcomeLabel, quoteReference, statusLabel, DESIGN_INPUT_LABELS, needsText } from '../../components/admin/quoteStatus';
-import { offerTotals } from '../../data/offerText';
+import { formatMoney, offerTotals } from '../../data/offerText';
 import { projectRows } from '../../data/projectBrief';
 import { isManualSource, quoteSourceLabel } from '../../data/quoteSources';
 
@@ -166,13 +166,14 @@ export async function exportReportFile(report, { rangeLabel, monthLabel }) {
     ], [32, 24]),
     ...(report.leaderboard?.length ? [sheet(
       'Performans',
-      ['Satışçı', 'Talep', 'Teklif Verildi', 'Kazanılan', 'Kaybedilen', 'Kazanma Oranı', 'Kazanılan Tutar (₺)', 'Önceki Döneme Göre (kazanılan)'],
+      ['Satışçı', 'Talep', 'Teklif Verildi', 'Kazanılan', 'Kaybedilen', 'Kazanma Oranı', 'Kazanılan Tutar (₺)', 'Diğer Para Birimlerinde Kazanılan', 'Önceki Döneme Göre (kazanılan)'],
       report.leaderboard.map((row) => [
         row.assignee, number(row.count), number(row.quoted), number(row.won), number(row.lost),
         percent(row.won, row.won + row.lost), money(row.wonValue),
+        text(row.wonByCurrency?.map((c) => formatMoney(c.value, c.currency, 'tr')).join(', ')),
         row.prevWon != null ? { value: row.won - row.prevWon, type: Number } : text('—'),
       ]),
-      [20, 10, 14, 12, 12, 14, 18, 24]
+      [20, 10, 14, 12, 12, 14, 18, 28, 24]
     )] : []),
     sheet('Aylık', ['Ay', 'Talep', 'Teklif verilen / kapanan', 'Kazanılan', 'Kaybedilen', 'Oran'], report.byMonth.map((row) => [
       monthLabel(row.month), number(row.count), number(row.quoted), number(row.won), number(row.lost), percent(row.quoted, row.count),

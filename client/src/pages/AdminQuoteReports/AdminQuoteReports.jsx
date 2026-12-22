@@ -26,12 +26,6 @@ const monthLabel = (month, style = 'short') => {
   return new Intl.DateTimeFormat('tr-TR', { month: style, year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, number - 1, 1)));
 };
 
-// "2026-03" -> "Mar" (the year is shown under the first column and every January)
-const shortMonth = (month) => {
-  const [year, number] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year, number - 1, 1)));
-};
-
 const shiftMonths = (months) => {
   const [year, month] = todayValue().split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1 - months + 1, 1));
@@ -50,6 +44,9 @@ const RANGES = [
   { id: 'last', label: 'Geçen Yıl', from: () => `${year - 1}-01-01`, to: () => `${year - 1}-12-31` },
   { id: 'all', label: 'Tümü', from: () => '' },
 ];
+
+// The Performance card has its own, shorter period picker, independent of the rest of the report
+const PERF_RANGES = RANGES.filter((item) => ['month', '1m', '3m', '6m', '12m'].includes(item.id));
 
 // Every month between two "YYYY-MM" values, inclusive
 function monthsBetween(first, last) {
@@ -170,7 +167,9 @@ function TrendBadge({ delta, compact = false, unit = '', invert = false }) {
   someone, or a rep sizing up the competition); the Adet/Tutar toggle switches
   what the ranking itself is won on.
 */
-function PerformanceCard({ leaderboard, ownName, selected, onSelect }) {
+function PerformanceCard({
+  leaderboard, ownName, selected, onSelect, periodId, onPeriodChange,
+}) {
   const [mode, setMode] = useState('count');
   const metricOf = (row) => (mode === 'value' ? row.wonValue : row.won);
   const formatMetric = (value) => (mode === 'value' ? formatMoney(value, 'TRY', 'tr') : `${nf.format(value)} kazanım`);
@@ -195,7 +194,10 @@ function PerformanceCard({ leaderboard, ownName, selected, onSelect }) {
     return best.delta > 0 ? best.assignee : null;
   }, [leaderboard]);
 
-  const nameOf = (assignee) => (assignee === ownName ? `${assignee} (Siz)` : assignee);
+  // Case-insensitive (Turkish locale): a profile's display name and the assignee string
+  // saved on its older requests do not always match letter-for-letter.
+  const ownNameLower = String(ownName || '').toLocaleLowerCase('tr');
+  const nameOf = (assignee) => (assignee.toLocaleLowerCase('tr') === ownNameLower ? `${assignee} (Siz)` : assignee);
 
   const countDisplay = nf.format(useCountUp(me?.count || 0));
   const quotedDisplay = nf.format(useCountUp(me?.quoted || 0));
@@ -212,6 +214,13 @@ function PerformanceCard({ leaderboard, ownName, selected, onSelect }) {
       <div className="adCardHead">
         <h2><Trophy aria-hidden="true" />Performans</h2>
         <div className="adPerfHeadActions">
+          <div className="adSegment" role="group" aria-label="Performans dönemi">
+            {PERF_RANGES.map((item) => (
+              <button key={item.id} type="button" className={periodId === item.id ? 'active' : ''} aria-pressed={periodId === item.id} onClick={() => onPeriodChange(item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </div>
           <div className="adSegment" role="group" aria-label="Sıralama ölçütü">
             <button type="button" className={mode === 'count' ? 'active' : ''} aria-pressed={mode === 'count'} onClick={() => setMode('count')}>Adet</button>
             <button type="button" className={mode === 'value' ? 'active' : ''} aria-pressed={mode === 'value'} onClick={() => setMode('value')}>Tutar (₺)</button>
@@ -280,6 +289,9 @@ function PerformanceCard({ leaderboard, ownName, selected, onSelect }) {
                     <span className="adRankValue">
                       {mode === 'value' ? formatMoney(row.wonValue, 'TRY', 'tr') : nf.format(row.won)}
                       <small>{mode === 'value' ? 'ciro' : 'kazanıldı'}</small>
+                      {mode === 'value' && row.wonByCurrency?.map((c) => (
+                        <small key={c.currency} className="adRankValueExtra" dir="ltr">+ {formatMoney(c.value, c.currency, 'tr')}</small>
+                      ))}
                       <TrendBadge delta={delta} compact />
                     </span>
                   </div>
@@ -304,12 +316,13 @@ export default function AdminQuoteReports() {
   const [custom, setCustom] = useState({ from: '', to: '' });
   const [assignee, setAssignee] = useState('');
   const [assignees, setAssignees] = useState([]);
+  const [perfRange, setPerfRange] = useState('month');
   const [perfSelected, setPerfSelected] = useState('');
   const [report, setReport] = useState(null);
+  const [perfReport, setPerfReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
-  const [hover, setHover] = useState(null);
 
   useEffect(() => {
     call(getQuoteAssignees).then((response) => setAssignees(Array.isArray(response.data) ? response.data : [])).catch(() => {});
@@ -343,20 +356,42 @@ export default function AdminQuoteReports() {
     };
   }, [call, period.from, period.to, assignee]);
 
+  // The Performance card's own period, fetched independently so switching it does not
+  // reload the rest of the report (and vice versa)
+  const perfPeriod = useMemo(() => {
+    const preset = PERF_RANGES.find((item) => item.id === perfRange);
+    return { from: preset.from(), to: preset.to ? preset.to() : '' };
+  }, [perfRange]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    call(getQuoteReport, perfPeriod).then((response) => {
+      if (!cancelled) setPerfReport(response.data);
+    }).catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [call, perfPeriod.from, perfPeriod.to]);
+
   // Whose scorecard the performance card shows: the signed-in rep's own by
   // default; falls back to the top performer once their own name has no rows
   // left in the period (e.g. a manager account, or no requests yet)
   useEffect(() => {
-    const board = report?.leaderboard || [];
+    const board = perfReport?.leaderboard || [];
     if (!board.length) {
       if (perfSelected) setPerfSelected('');
       return;
     }
     if (board.some((row) => row.assignee === perfSelected)) return;
-    const own = board.find((row) => row.assignee === admin?.name);
+    // Names are matched case-insensitively (Turkish locale): a profile's display name and
+    // the assignee string saved on its older requests do not always match letter-for-letter.
+    const ownName = String(admin?.name || '').toLocaleLowerCase('tr');
+    const own = board.find((row) => row.assignee.toLocaleLowerCase('tr') === ownName);
     setPerfSelected(own ? own.assignee : board[0].assignee);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report]);
+  }, [perfReport]);
 
   // Months with no requests are shown as empty columns
   const months = useMemo(() => {
@@ -371,8 +406,6 @@ export default function AdminQuoteReports() {
   const quotedTotal = report ? report.byMonth.reduce((sum, row) => sum + row.quoted, 0) : 0;
   const countries = report ? report.byCountry.filter((row) => row.country !== 'Belirtilmemiş').length : 0;
   const topProduct = report?.byProduct.find((row) => row.name !== 'Genel Talep');
-  const maxMonth = Math.max(1, ...months.map((row) => row.count));
-  const ticks = [maxMonth, Math.round(maxMonth / 2), 0].filter((tick, index, all) => all.indexOf(tick) === index);
   const statusCount = (id) => report?.byStatus.find((row) => row.status === id)?.count || 0;
   const won = report?.outcomes?.won || 0;
   const lost = report?.outcomes?.lost || 0;
@@ -429,12 +462,14 @@ export default function AdminQuoteReports() {
         </button>
       </header>
 
-      {report && (
+      {perfReport && (
         <PerformanceCard
-          leaderboard={report.leaderboard}
+          leaderboard={perfReport.leaderboard}
           ownName={admin?.name}
           selected={perfSelected}
           onSelect={setPerfSelected}
+          periodId={perfRange}
+          onPeriodChange={setPerfRange}
         />
       )}
 
@@ -573,71 +608,6 @@ export default function AdminQuoteReports() {
               </div>
             ) : (
               <p className="adEmpty">Bu dönemde fiyatlı proforma yok. Proformalar talebin detayından hazırlanır.</p>
-            )}
-          </div>
-
-          {/* Requests per month (single series) */}
-          <div className="adCard">
-            <div className="adCardHead">
-              <h2>Aylık teklif talepleri</h2>
-              <span className="adHint"><i className="adLineSwatch" aria-hidden="true" />Çizgi: kazanma oranı · Sütunun üzerine gelince ayrıntı görünür</span>
-            </div>
-
-            {months.length ? (
-              <div className="adColumns" role="table" aria-label="Aylık teklif talepleri">
-                <div className="adColumnsAxis" aria-hidden="true">
-                  {ticks.map((tick) => <span key={tick} style={{ bottom: `${(tick / maxMonth) * 100}%` }}>{nf.format(tick)}</span>)}
-                </div>
-                <div className="adColumnsPlot" onMouseLeave={() => setHover(null)}>
-                  {ticks.map((tick) => <i key={tick} className="adColumnsGrid" style={{ bottom: `${(tick / maxMonth) * 100}%` }} aria-hidden="true" />)}
-                  {months.some((row) => row.won + row.lost > 0) && (
-                    <svg className="adColumnsLine" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                      <polyline
-                        vectorEffect="non-scaling-stroke"
-                        points={months
-                          .map((row, index) => {
-                            const decidedMonth = row.won + row.lost;
-                            if (!decidedMonth) return null;
-                            const x = ((index + 0.5) / months.length) * 100;
-                            const y = 100 - (row.won / decidedMonth) * 100;
-                            return `${x},${y}`;
-                          })
-                          .filter(Boolean)
-                          .join(' ')}
-                      />
-                    </svg>
-                  )}
-                  {months.map((row, index) => (
-                    <div
-                      key={row.month}
-                      role="row"
-                      className={`adColumn ${hover === index ? 'active' : ''}`}
-                      tabIndex={0}
-                      onMouseEnter={() => setHover(index)}
-                      onFocus={() => setHover(index)}
-                      onBlur={() => setHover(null)}
-                    >
-                      <span className="adColumnBar" style={{ height: `${(row.count / maxMonth) * 100}%` }} aria-hidden="true" />
-                      <span className="adColumnLabel" role="cell">
-                        {shortMonth(row.month)}
-                        {(index === 0 || row.month.endsWith('-01')) && <em>{row.month.slice(0, 4)}</em>}
-                      </span>
-                      <span className="visuallyHidden" role="cell">{row.count} talep, {row.quoted} teklif verildi veya kapandı</span>
-                      {hover === index && (
-                        <span className={`adColumnTip ${index > months.length / 2 ? 'left' : ''}`} role="tooltip">
-                          <strong>{monthLabel(row.month, 'long')}</strong>
-                          <span><em>Talep</em>{nf.format(row.count)}</span>
-                          <span><em>Teklif verildi / kapandı</em>{nf.format(row.quoted)}</span>
-                          {row.count > 0 && <span><em>Teklif oranı</em>{pf.format(row.quoted / row.count)}</span>}
-                          {row.won + row.lost > 0 && <span><em>Kazanma oranı</em>{pf.format(row.won / (row.won + row.lost))}</span>}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p className="adEmpty">Bu dönemde talep yok.</p>
             )}
           </div>
 
