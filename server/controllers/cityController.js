@@ -165,12 +165,14 @@ export async function updateCity(req, res) {
     const current = await City.findById(req.params.id);
     if (!current) return fail(res, 404, 'Şehir bulunamadı.');
 
-    const conflict = await addressConflict(City, ['slugTr', 'citySlug'], data.slugTr, current._id);
+    // English/Arabic address: editable, but clearing it keeps the current one (old /en, /ar links stay valid)
+    if (!data.citySlug) data.citySlug = current.citySlug;
+
+    const conflict = (await addressConflict(City, ['slugTr', 'citySlug'], data.slugTr, current._id))
+      || (await addressConflict(City, ['slugTr', 'citySlug'], data.citySlug, current._id));
     if (conflict) return fail(res, 409, conflict);
     if (data.slugTr === '') data.slugTr = await freeAddress(City, ['slugTr', 'citySlug'], data.i18n.tr.title, current._id);
 
-    // The id is used in /en and /ar addresses: it stays as created
-    data.citySlug = current.citySlug;
     Object.assign(current, data);
     await current.save();
 
