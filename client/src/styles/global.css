@@ -10460,12 +10460,35 @@ button.contactChannel {
 }
 
 /* Same scrolling name strip as .industriesTicker, standalone (not nested in a dark section) */
-/* Şehirler hero: whole product visible and centred in its tile, not cropped
-   by the sitewide "fill" (object-fit: cover) treatment used elsewhere */
+/* Şehirler hero: whole product visible and centred, on one shared white
+   panel instead of three separately framed tiles (not cropped by the
+   sitewide "fill" / object-fit: cover treatment used elsewhere) */
+.pageHeader.citiesHero .phMedia.fill {
+  gap: 0;
+  padding: 22px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 34px 60px -30px rgba(0, 0, 0, 0.75);
+}
+
+.pageHeader.citiesHero .phMedia.fill figure {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .pageHeader.citiesHero .phMedia.fill img {
-  padding: 6%;
+  padding: 4%;
   object-fit: contain;
   object-position: center;
+}
+
+/* A short phrase ("1 – 2 Gün") reads oversized at the digit size of the
+   other facts; scale it down so it stays level with its own subtitle */
+.phFacts dt .statValuePlain {
+  font-size: 0.56em;
+  letter-spacing: -0.01em;
 }
 
 .citiesQuickJump {

@@ -12,7 +12,7 @@ export default function StatValue({ value, plain = false }) {
   const match = plain ? null : text.match(PATTERN);
 
   if (!match || !match[2].trim()) {
-    return <bdi className="statValue">{text}</bdi>;
+    return <bdi className={`statValue${plain ? ' statValuePlain' : ''}`}>{text}</bdi>;
   }
 
   return (
