@@ -61,7 +61,7 @@ const STATUS = { new: 'Yeni', reviewing: 'İnceleniyor', contacted: 'İletişime
 const OUTCOME = { won: 'Kazanıldı', lost: 'Kaybedildi', '': 'Açık' };
 const LOSS = {
   price: 'Fiyat', leadTime: 'Teslim Süresi', competitor: 'Rakibi Tercih Etti', noResponse: 'Yanıt Vermedi',
-  specs: 'Ürün / Teknik Uymadı', postponed: 'Proje Ertelendi / İptal', other: 'Diğer',
+  specs: 'Ürün / Teknik Uymadı', postponed: 'Proje Ertelendi', cancelled: 'Proje İptal Edildi', other: 'Diğer',
 };
 
 const day = (value) => (value ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeZone: 'Europe/Istanbul' }).format(new Date(value)) : '');

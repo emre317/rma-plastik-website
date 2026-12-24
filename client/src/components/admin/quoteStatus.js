@@ -19,7 +19,8 @@ export const LOSS_REASONS = [
   { id: 'competitor', label: 'Rakibi Tercih Etti' },
   { id: 'noResponse', label: 'Yanıt Vermedi' },
   { id: 'specs', label: 'Ürün / Teknik Uymadı' },
-  { id: 'postponed', label: 'Proje Ertelendi / İptal' },
+  { id: 'postponed', label: 'Proje Ertelendi' },
+  { id: 'cancelled', label: 'Proje İptal Edildi' },
   { id: 'other', label: 'Diğer' },
 ];
 

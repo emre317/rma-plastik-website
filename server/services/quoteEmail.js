@@ -273,6 +273,138 @@ export async function sendQuoteNotification(quote) {
   });
 }
 
+/* ---------- Lost notification, sent to the managers who can re-contact the customer ---------- */
+
+/* Mirrors LOSS_REASONS in client/src/components/admin/quoteStatus.js */
+const LOSS_REASON_LABELS = {
+  price: 'Fiyat',
+  leadTime: 'Teslim Süresi',
+  competitor: 'Rakibi Tercih Etti',
+  noResponse: 'Yanıt Vermedi',
+  specs: 'Ürün / Teknik Uymadı',
+  postponed: 'Proje Ertelendi',
+  cancelled: 'Proje İptal Edildi',
+  other: 'Diğer',
+};
+
+export const DEFAULT_LOST_NOTIFY = 'mustafayildiz@rmaplastik.com,emreayranci007@gmail.com,info@rmaplastik.com';
+export const lostNotifyAddresses = () => String(process.env.LOST_QUOTE_NOTIFY_TO || '').trim() || DEFAULT_LOST_NOTIFY;
+
+export function buildLostQuoteEmail(quote) {
+  const reference = quoteReference(quote._id);
+  const link = adminUrl(quote._id);
+  const reasonLabel = LOSS_REASON_LABELS[quote.lossReason] || '';
+
+  const rows = [
+    ['Firma', quote.company],
+    ['Yetkili', quote.name],
+    ['E-posta', quote.email, quote.email ? `mailto:${quote.email}` : ''],
+    ['Telefon', quote.phone, quote.phone ? `tel:${quote.phone.replace(/[^\d+]/g, '')}` : ''],
+    ['Ürün', quote.product],
+    ['Sorumlu', quote.assignee],
+    ['Kayıp Nedeni', reasonLabel],
+    ...(quote.lossReason === 'price' && quote.lossDesiredPrice
+      ? [['Müşterinin İstediği Fiyat', new Intl.NumberFormat('tr-TR').format(quote.lossDesiredPrice)]]
+      : []),
+    ['Açıklama', quote.outcomeNote],
+  ].filter(([, value]) => value !== '' && value !== null && value !== undefined);
+
+  const subject = `Teklif kaybedildi: ${quote.company}${reasonLabel ? ` – ${reasonLabel}` : ''} (${reference})`;
+
+  const rowsHtml = rows
+    .map(([label, value, href], index) => {
+      const safe = escapeHtml(value);
+      const content = href
+        ? `<a href="${escapeHtml(href)}" style="color:#e4173a;text-decoration:none;">${safe}</a>`
+        : safe;
+
+      return `
+        <tr>
+          <td style="padding:12px 16px;width:40%;font-size:13px;color:#5c6673;border-top:${index ? '1px solid #e4e8ed' : '0'};vertical-align:top;">${label}</td>
+          <td style="padding:12px 16px;font-size:14px;color:#101317;font-weight:600;border-top:${index ? '1px solid #e4e8ed' : '0'};vertical-align:top;">${content}</td>
+        </tr>`;
+    })
+    .join('');
+
+  const html = `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#f7f9fa;font-family:Arial,Helvetica,sans-serif;color:#101317;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(quote.company)} ile olan teklif kaybedildi olarak işaretlendi; müşteriyle tekrar irtibata geçebilirsiniz.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f9fa;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #d5dae0;">
+
+          <tr>
+            <td style="background:#101317;border-bottom:4px solid #e4173a;padding:28px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="vertical-align:middle;">${emailLogo()}</td>
+                  <td align="right" style="font-size:11px;font-weight:700;color:#818b98;letter-spacing:0.08em;text-transform:uppercase;">${reference}</td>
+                </tr>
+              </table>
+              <p style="margin:22px 0 6px;font-size:11px;font-weight:700;color:#e4173a;letter-spacing:0.08em;text-transform:uppercase;">Teklif Kaybedildi</p>
+              <h1 style="margin:0;font-size:24px;line-height:1.3;color:#ffffff;font-weight:600;">${escapeHtml(quote.company)}</h1>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 32px 8px;">
+              <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#101317;">Bu talep "Kaybedildi" olarak işaretlendi. Yönetici olarak müşteriyle tekrar irtibata geçebilirsiniz.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e4e8ed;border-radius:12px;border-collapse:separate;">
+                ${rowsHtml}
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:24px 32px 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  ${quote.email ? `<td style="background:#e4173a;border-radius:10px;">
+                    <a href="mailto:${escapeHtml(quote.email)}" style="display:inline-block;padding:13px 22px;font-size:13px;font-weight:700;color:#ffffff;text-decoration:none;">Müşteriyle iletişime geç</a>
+                  </td>` : ''}
+                  ${link ? `<td style="width:10px;"></td>
+                  <td style="border:1px solid #d5dae0;border-radius:10px;">
+                    <a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;font-size:13px;font-weight:700;color:#101317;text-decoration:none;">Yönetim panelinde aç</a>
+                  </td>` : ''}
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    `TEKLİF KAYBEDİLDİ – ${reference}`,
+    '',
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    '',
+    link ? `Yönetim paneli: ${link}` : '',
+  ]
+    .filter((line, index, all) => line !== '' || all[index - 1] !== '')
+    .join('\n');
+
+  return { subject, html, text };
+}
+
+export async function sendLostQuoteNotification(quote) {
+  const to = lostNotifyAddresses();
+  const { subject, html, text } = buildLostQuoteEmail(quote);
+
+  return sendMail({ to, subject, html, text });
+}
+
 /* ---------- Confirmation sent to the customer (tr / en / ar) ---------- */
 
 export const quoteReference = (id) => `RMA-${String(id).slice(-6).toUpperCase()}`;

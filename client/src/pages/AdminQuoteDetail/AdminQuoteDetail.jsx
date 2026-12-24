@@ -101,6 +101,7 @@ function ProjectCard({ quote }) {
 const MAIL_KINDS = [
   { kind: 'notification', label: 'Satış Bildirimi' },
   { kind: 'confirmation', label: 'Müşteri Onayı' },
+  { kind: 'lost', label: 'Kayıp Bildirimi (Yöneticiler)' },
 ];
 
 const MAIL_STATUS = {
@@ -133,7 +134,7 @@ function MailStatusCard({ quote, onChange }) {
     <div className="adCard adMailCard">
       <div className="adCardHead"><h2><Mail aria-hidden="true" />E-posta Durumu</h2></div>
       <ul className="adMailList">
-        {MAIL_KINDS.map(({ kind, label }) => {
+        {MAIL_KINDS.filter(({ kind }) => kind !== 'lost' || quote.outcome === 'lost').map(({ kind, label }) => {
           const entry = quote.mail?.[kind];
           const state = entry ? MAIL_STATUS[entry.status] : null;
 
@@ -266,6 +267,7 @@ export default function AdminQuoteDetail() {
   const [assignees, setAssignees] = useState([]);
   const [note, setNote] = useState('');
   const [outcomeNote, setOutcomeNote] = useState('');
+  const [lossDesiredPrice, setLossDesiredPrice] = useState('');
   const [history, setHistory] = useState(null);
   const [customer, setCustomer] = useState(null);
 
@@ -280,6 +282,7 @@ export default function AdminQuoteDetail() {
         if (cancelled) return;
         setQuote(response.data);
         setOutcomeNote(response.data?.outcomeNote || '');
+        setLossDesiredPrice(response.data?.lossDesiredPrice ?? '');
         // Opening a request marks it as read on the server
         notifyQuotesChanged();
       } catch (err) {
@@ -372,6 +375,7 @@ export default function AdminQuoteDetail() {
       const response = await call(updateQuoteTracking, id, changes);
       setQuote(response.data);
       setOutcomeNote(response.data?.outcomeNote || '');
+      setLossDesiredPrice(response.data?.lossDesiredPrice ?? '');
       if (changes.outcome !== undefined) notifyQuotesChanged();
     } catch (err) {
       setError(err.message || 'Takip bilgisi kaydedilemedi.');
@@ -388,6 +392,11 @@ export default function AdminQuoteDetail() {
 
   function saveOutcomeNote() {
     if (outcomeNote.trim() !== (quote.outcomeNote || '')) saveTracking({ outcomeNote: outcomeNote.trim() }, 'outcomeNote');
+  }
+
+  function saveLossDesiredPrice() {
+    const value = lossDesiredPrice === '' ? null : Number(lossDesiredPrice);
+    if (value !== (quote.lossDesiredPrice ?? null)) saveTracking({ lossDesiredPrice: value }, 'lossDesiredPrice');
   }
 
   async function submitNote(event) {
@@ -726,6 +735,23 @@ export default function AdminQuoteDetail() {
                   options={LOSS_REASONS.map((reason) => ({ value: reason.id, label: reason.label }))}
                 />
               </div>
+            )}
+
+            {quote.outcome === 'lost' && quote.lossReason === 'price' && (
+              <label className="cmsField">
+                <span>Müşterinin İstediği Fiyat</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  dir="ltr"
+                  value={lossDesiredPrice}
+                  placeholder="ör. 42000"
+                  onChange={(event) => setLossDesiredPrice(event.target.value)}
+                  onBlur={saveLossDesiredPrice}
+                />
+                <small>{saving === 'lossDesiredPrice' ? 'Kaydediliyor…' : 'Alandan çıkınca kaydedilir.'}</small>
+              </label>
             )}
 
             {quote.outcome && (

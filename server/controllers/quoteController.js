@@ -34,6 +34,7 @@ import { projectFilePath, removeProjectFiles } from '../middleware/projectFiles.
 import {
   isCustomerConfirmationEnabled,
   quoteReference,
+  sendLostQuoteNotification,
   sendOfferEmail,
   sendQuoteConfirmation,
   sendQuoteNotification,
@@ -1388,6 +1389,9 @@ export async function updateQuoteTracking(req, res) {
     }
 
     // Won / lost closes the request; "" re-opens the result (the status stays as it is)
+    // Managers who can re-contact the customer are emailed the moment it is marked lost
+    let outcomeBecameLost = false;
+
     if (body.outcome !== undefined) {
       const outcome = body.outcome === null ? '' : body.outcome;
 
@@ -1395,10 +1399,19 @@ export async function updateQuoteTracking(req, res) {
         return res.status(400).json({ success: false, message: 'Invalid outcome.' });
       }
 
+      if (outcome === 'lost') {
+        const current = await QuoteRequest.findById(req.params.id).select('outcome').lean();
+        if (!current) return notFound(res);
+        outcomeBecameLost = current.outcome !== 'lost';
+      }
+
       update.outcome = outcome;
       update.outcomeAt = outcome ? new Date() : null;
       if (outcome) update.status = 'closed';
-      if (outcome !== 'lost') update.lossReason = '';
+      if (outcome !== 'lost') {
+        update.lossReason = '';
+        update.lossDesiredPrice = null;
+      }
       if (!outcome) update.outcomeNote = '';
     }
 
@@ -1410,6 +1423,23 @@ export async function updateQuoteTracking(req, res) {
       }
 
       if (update.outcome === undefined || update.outcome === 'lost') update.lossReason = reason;
+    }
+
+    // Only meaningful when the loss reason is "price" (the customer's own asking price)
+    if (body.lossDesiredPrice !== undefined) {
+      const raw = body.lossDesiredPrice;
+
+      if (raw === null || raw === '') {
+        update.lossDesiredPrice = null;
+      } else {
+        const price = Number(raw);
+
+        if (!Number.isFinite(price) || price < 0) {
+          return res.status(400).json({ success: false, message: 'Invalid desired price.' });
+        }
+
+        update.lossDesiredPrice = price;
+      }
     }
 
     if (body.outcomeNote !== undefined) {
@@ -1425,6 +1455,11 @@ export async function updateQuoteTracking(req, res) {
 
     if (!quote) {
       return notFound(res);
+    }
+
+    // A mail failure must not fail the request; the delivery result is saved and shown in the panel
+    if (outcomeBecameLost) {
+      trackQuoteMail(quote._id, 'lost', () => sendLostQuoteNotification(quote));
     }
 
     return res.json({ success: true, data: quote });
@@ -2218,7 +2253,7 @@ export async function getUnreadQuoteCount(req, res) {
 /* Sends a quote e-mail again (after an SMTP failure); returns the new delivery status */
 export async function resendQuoteMail(req, res) {
   try {
-    const kind = req.body?.kind === 'confirmation' ? 'confirmation' : 'notification';
+    const kind = ['confirmation', 'lost'].includes(req.body?.kind) ? req.body.kind : 'notification';
 
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ success: false, message: 'Quote request not found.' });
@@ -2227,12 +2262,17 @@ export async function resendQuoteMail(req, res) {
     const quote = await QuoteRequest.findById(req.params.id);
     if (!quote) return res.status(404).json({ success: false, message: 'Quote request not found.' });
 
+    if (kind === 'lost' && quote.outcome !== 'lost') {
+      return res.status(400).json({ success: false, message: 'Talep kaybedildi olarak işaretli değil.' });
+    }
+
     if (!isMailConfigured()) {
       return res.status(400).json({ success: false, message: 'SMTP ayarlı değil; e-posta gönderilemez.' });
     }
 
     const entry = await trackQuoteMail(quote._id, kind, async () => {
       if (kind === 'notification') return sendQuoteNotification(quote);
+      if (kind === 'lost') return sendLostQuoteNotification(quote);
       const settings = await getSiteSettings().catch(() => ({}));
       return sendQuoteConfirmation(quote, settings || {});
     });

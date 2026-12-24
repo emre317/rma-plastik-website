@@ -86,6 +86,7 @@ Set these in `server/.env`:
 | `SMTP_PASS` | that mailbox's password (only in `server/.env` on the server, never in git) |
 | `MAIL_FROM` | optional; default `"RMA Plastik" <SMTP_USER>`. If set, use the same address and single quotes: `'"RMA Plastik" <web@rmaplastik.com>'` |
 | `QUOTE_NOTIFY_TO` | `info@rmaplastik.com` (comma-separated for several) |
+| `LOST_QUOTE_NOTIFY_TO` | sent the moment a request is marked "Kaybedildi" (Lost); default `mustafayildiz@rmaplastik.com,emreayranci007@gmail.com,info@rmaplastik.com` so these managers can re-contact the customer |
 
 Without SMTP settings the request is still saved and a warning is logged; a mail
 error never fails the customer's submission. The same SMTP account sends the customer

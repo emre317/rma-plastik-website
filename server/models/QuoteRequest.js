@@ -27,7 +27,7 @@ export const OFFER_CURRENCIES = ['TRY', 'USD', 'EUR'];
 // Result of a closed request; lost requests keep the main reason
 export const QUOTE_OUTCOMES = ['won', 'lost'];
 
-export const LOSS_REASONS = ['price', 'leadTime', 'competitor', 'noResponse', 'specs', 'postponed', 'other'];
+export const LOSS_REASONS = ['price', 'leadTime', 'competitor', 'noResponse', 'specs', 'postponed', 'cancelled', 'other'];
 
 export const QUOTE_STATUSES = [
   'new',
@@ -56,6 +56,8 @@ const offerLineSchema = new mongoose.Schema(
     unit: { type: String, trim: true, default: '', maxlength: 20 },
     unitPrice: { type: Number, min: 0, max: 1e10, default: 0 },
     discount: { type: Number, min: 0, max: 100, default: 0 },
+    // Sales team's own reference, never shown to the customer: the product's average market price
+    marketPrice: { type: Number, min: 0, max: 1e10, default: 0 },
   },
   { _id: false }
 );
@@ -374,6 +376,14 @@ const quoteRequestSchema = new mongoose.Schema(
       default: '',
     },
 
+    // Only meaningful when lossReason is "price": what the customer said they wanted to pay
+    lossDesiredPrice: {
+      type: Number,
+      min: 0,
+      max: 1e10,
+      default: null,
+    },
+
     outcomeNote: {
       type: String,
       trim: true,
@@ -461,6 +471,8 @@ const quoteRequestSchema = new mongoose.Schema(
     mail: {
       notification: { type: mailStatusSchema, default: null },
       confirmation: { type: mailStatusSchema, default: null },
+      // Sent to the managers (lostNotifyAddresses in services/quoteEmail.js) when the request is marked lost
+      lost: { type: mailStatusSchema, default: null },
     },
 
     // Deleted by MongoDB 3 years after the last activity (services/retention.js);
