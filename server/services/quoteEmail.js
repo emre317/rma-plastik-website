@@ -291,10 +291,12 @@ export const DEFAULT_LOST_NOTIFY = 'mustafayildiz@rmaplastik.com,emreayranci007@
 export const lostNotifyAddresses = () => String(process.env.LOST_QUOTE_NOTIFY_TO || '').trim() || DEFAULT_LOST_NOTIFY;
 
 export async function buildLostQuoteEmail(quote) {
-  const { formatMoney } = await import('../../client/src/data/offerText.js');
+  const { formatMoney, offerTotals } = await import('../../client/src/data/offerText.js');
   const reference = quoteReference(quote._id);
   const link = adminUrl(quote._id);
   const reasonLabel = LOSS_REASON_LABELS[quote.lossReason] || '';
+  const offer = quote.offer;
+  const offerTotal = offer?.lines?.length ? offerTotals(offer).total : null;
 
   const rows = [
     ['Firma', quote.company],
@@ -303,6 +305,7 @@ export async function buildLostQuoteEmail(quote) {
     ['Telefon', quote.phone, quote.phone ? `tel:${quote.phone.replace(/[^\d+]/g, '')}` : ''],
     ['Ürün', quote.product],
     ['Sorumlu', quote.assignee],
+    ...(offerTotal !== null ? [['Verdiğimiz Fiyat', formatMoney(offerTotal, offer.currency, 'tr')]] : []),
     ['Kayıp Nedeni', reasonLabel],
     ...(quote.lossReason === 'price' && quote.lossDesiredPrice
       ? [['Müşterinin İstediği Fiyat', formatMoney(quote.lossDesiredPrice, quote.lossDesiredCurrency, 'tr')]]
