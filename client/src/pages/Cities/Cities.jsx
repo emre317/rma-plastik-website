@@ -48,6 +48,7 @@ export default function Cities() {
         title={p('title')}
         accent={p('titleAccent')}
         lead={p('description')}
+        className="citiesHero"
         mediaTone="fill"
         media={[
           { src: '/images/products/rma-plastik-dikey-su-tanki-rd-15000.webp', alt: 'RMA Plastik dikey su tankı' },
@@ -63,7 +64,7 @@ export default function Cities() {
         facts={[
           { value: cities.length, label: p('citiesLabel') },
           ...(productGroupCount > 0 ? [{ value: productGroupCount, label: p('productGroupsLabel') }] : []),
-          { value: p('deliveryFactValue'), label: p('deliveryFactLabel') },
+          { value: p('deliveryFactValue'), label: p('deliveryFactLabel'), plain: true },
           ...(certificates.length > 0 ? [{ value: certificates.length, label: p('certificatesLabel') }] : []),
         ]}
       />

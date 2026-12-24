@@ -10460,6 +10460,14 @@ button.contactChannel {
 }
 
 /* Same scrolling name strip as .industriesTicker, standalone (not nested in a dark section) */
+/* Şehirler hero: whole product visible and centred in its tile, not cropped
+   by the sitewide "fill" (object-fit: cover) treatment used elsewhere */
+.pageHeader.citiesHero .phMedia.fill img {
+  padding: 6%;
+  object-fit: contain;
+  object-position: center;
+}
+
 .citiesQuickJump {
   display: flex;
 

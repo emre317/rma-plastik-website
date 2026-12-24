@@ -116,7 +116,7 @@ export default function PageHeader({
           <dl className="phFacts">
             {facts.map((fact) => (
               <div key={fact.label}>
-                <dt><StatValue value={fact.value} /></dt>
+                <dt><StatValue value={fact.value} plain={fact.plain} /></dt>
                 <dd>{fact.label}</dd>
               </div>
             ))}
