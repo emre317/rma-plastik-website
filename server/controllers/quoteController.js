@@ -1389,8 +1389,15 @@ export async function updateQuoteTracking(req, res) {
     }
 
     // Won / lost closes the request; "" re-opens the result (the status stays as it is)
-    // Managers who can re-contact the customer are emailed the moment it is marked lost
-    let outcomeBecameLost = false;
+    // Managers who can re-contact the customer are emailed the moment it is marked lost,
+    // and again once the reason is filled in if it was not chosen yet at that point
+    let sendLostMail = false;
+    let current = null;
+
+    async function loadCurrent() {
+      if (!current) current = await QuoteRequest.findById(req.params.id).select('outcome lossReason').lean();
+      return current;
+    }
 
     if (body.outcome !== undefined) {
       const outcome = body.outcome === null ? '' : body.outcome;
@@ -1400,9 +1407,9 @@ export async function updateQuoteTracking(req, res) {
       }
 
       if (outcome === 'lost') {
-        const current = await QuoteRequest.findById(req.params.id).select('outcome').lean();
-        if (!current) return notFound(res);
-        outcomeBecameLost = current.outcome !== 'lost';
+        const existing = await loadCurrent();
+        if (!existing) return notFound(res);
+        sendLostMail = existing.outcome !== 'lost';
       }
 
       update.outcome = outcome;
@@ -1423,7 +1430,15 @@ export async function updateQuoteTracking(req, res) {
         return res.status(400).json({ success: false, message: 'Invalid loss reason.' });
       }
 
-      if (update.outcome === undefined || update.outcome === 'lost') update.lossReason = reason;
+      if (update.outcome === undefined || update.outcome === 'lost') {
+        update.lossReason = reason;
+
+        // The request was already "lost" without a reason yet: tell managers the reason as soon as it is chosen
+        if (!sendLostMail && reason && update.outcome === undefined) {
+          const existing = await loadCurrent();
+          if (existing?.outcome === 'lost' && !existing.lossReason) sendLostMail = true;
+        }
+      }
     }
 
     // Only meaningful when the loss reason is "price" (the customer's own asking price)
@@ -1467,7 +1482,7 @@ export async function updateQuoteTracking(req, res) {
     }
 
     // A mail failure must not fail the request; the delivery result is saved and shown in the panel
-    if (outcomeBecameLost) {
+    if (sendLostMail) {
       trackQuoteMail(quote._id, 'lost', () => sendLostQuoteNotification(quote));
     }
 
