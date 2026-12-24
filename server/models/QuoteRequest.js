@@ -383,6 +383,7 @@ const quoteRequestSchema = new mongoose.Schema(
       max: 1e10,
       default: null,
     },
+    lossDesiredCurrency: { type: String, enum: OFFER_CURRENCIES, default: 'TRY' },
 
     outcomeNote: {
       type: String,

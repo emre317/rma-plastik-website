@@ -24607,6 +24607,20 @@ html[lang="ar"] .ecoBandEyebrow {
   margin-bottom: 12px;
 }
 
+.adPriceCurrencyRow {
+  display: flex;
+  gap: 8px;
+}
+
+.adPriceCurrencyRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.adPriceCurrencyRow .adCurrencyDd {
+  flex: 0 0 92px;
+}
+
 .adQuickDates {
   margin-bottom: 8px;
   display: flex;

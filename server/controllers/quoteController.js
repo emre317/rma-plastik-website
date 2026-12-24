@@ -1411,6 +1411,7 @@ export async function updateQuoteTracking(req, res) {
       if (outcome !== 'lost') {
         update.lossReason = '';
         update.lossDesiredPrice = null;
+        update.lossDesiredCurrency = 'TRY';
       }
       if (!outcome) update.outcomeNote = '';
     }
@@ -1440,6 +1441,14 @@ export async function updateQuoteTracking(req, res) {
 
         update.lossDesiredPrice = price;
       }
+    }
+
+    if (body.lossDesiredCurrency !== undefined) {
+      if (!OFFER_CURRENCIES.includes(body.lossDesiredCurrency)) {
+        return res.status(400).json({ success: false, message: 'Invalid currency.' });
+      }
+
+      update.lossDesiredCurrency = body.lossDesiredCurrency;
     }
 
     if (body.outcomeNote !== undefined) {

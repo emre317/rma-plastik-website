@@ -290,7 +290,8 @@ const LOSS_REASON_LABELS = {
 export const DEFAULT_LOST_NOTIFY = 'mustafayildiz@rmaplastik.com,emreayranci007@gmail.com,info@rmaplastik.com';
 export const lostNotifyAddresses = () => String(process.env.LOST_QUOTE_NOTIFY_TO || '').trim() || DEFAULT_LOST_NOTIFY;
 
-export function buildLostQuoteEmail(quote) {
+export async function buildLostQuoteEmail(quote) {
+  const { formatMoney } = await import('../../client/src/data/offerText.js');
   const reference = quoteReference(quote._id);
   const link = adminUrl(quote._id);
   const reasonLabel = LOSS_REASON_LABELS[quote.lossReason] || '';
@@ -304,7 +305,7 @@ export function buildLostQuoteEmail(quote) {
     ['Sorumlu', quote.assignee],
     ['Kayıp Nedeni', reasonLabel],
     ...(quote.lossReason === 'price' && quote.lossDesiredPrice
-      ? [['Müşterinin İstediği Fiyat', new Intl.NumberFormat('tr-TR').format(quote.lossDesiredPrice)]]
+      ? [['Müşterinin İstediği Fiyat', formatMoney(quote.lossDesiredPrice, quote.lossDesiredCurrency, 'tr')]]
       : []),
     ['Açıklama', quote.outcomeNote],
   ].filter(([, value]) => value !== '' && value !== null && value !== undefined);
@@ -400,7 +401,7 @@ export function buildLostQuoteEmail(quote) {
 
 export async function sendLostQuoteNotification(quote) {
   const to = lostNotifyAddresses();
-  const { subject, html, text } = buildLostQuoteEmail(quote);
+  const { subject, html, text } = await buildLostQuoteEmail(quote);
 
   return sendMail({ to, subject, html, text });
 }

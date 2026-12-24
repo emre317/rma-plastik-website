@@ -9,7 +9,7 @@ import {
 } from '../../services/adminApi';
 import { notifyQuotesChanged } from '../../services/adminAuth';
 import useAdminApi from '../../hooks/useAdminApi';
-import { formatMoney, offerNumber, offerTotals } from '../../data/offerText';
+import { formatMoney, OFFER_CURRENCIES, offerNumber, offerTotals } from '../../data/offerText';
 import usePageTitle from '../../hooks/usePageTitle';
 import {
   LANGUAGE_LABELS, LOSS_REASONS, QUOTE_OUTCOMES, QUOTE_STATUSES, dayValue, followUpState, formatDate, outcomeLabel, quoteReference, statusLabel, statusTone, todayValue, DESIGN_INPUT_LABELS, NEED_LABELS,
@@ -268,6 +268,7 @@ export default function AdminQuoteDetail() {
   const [note, setNote] = useState('');
   const [outcomeNote, setOutcomeNote] = useState('');
   const [lossDesiredPrice, setLossDesiredPrice] = useState('');
+  const [lossDesiredCurrency, setLossDesiredCurrency] = useState('TRY');
   const [history, setHistory] = useState(null);
   const [customer, setCustomer] = useState(null);
 
@@ -283,6 +284,7 @@ export default function AdminQuoteDetail() {
         setQuote(response.data);
         setOutcomeNote(response.data?.outcomeNote || '');
         setLossDesiredPrice(response.data?.lossDesiredPrice ?? '');
+        setLossDesiredCurrency(response.data?.lossDesiredCurrency || 'TRY');
         // Opening a request marks it as read on the server
         notifyQuotesChanged();
       } catch (err) {
@@ -376,6 +378,7 @@ export default function AdminQuoteDetail() {
       setQuote(response.data);
       setOutcomeNote(response.data?.outcomeNote || '');
       setLossDesiredPrice(response.data?.lossDesiredPrice ?? '');
+      setLossDesiredCurrency(response.data?.lossDesiredCurrency || 'TRY');
       if (changes.outcome !== undefined) notifyQuotesChanged();
     } catch (err) {
       setError(err.message || 'Takip bilgisi kaydedilemedi.');
@@ -397,6 +400,11 @@ export default function AdminQuoteDetail() {
   function saveLossDesiredPrice() {
     const value = lossDesiredPrice === '' ? null : Number(lossDesiredPrice);
     if (value !== (quote.lossDesiredPrice ?? null)) saveTracking({ lossDesiredPrice: value }, 'lossDesiredPrice');
+  }
+
+  function changeLossDesiredCurrency(currency) {
+    setLossDesiredCurrency(currency);
+    if (currency !== (quote.lossDesiredCurrency || 'TRY')) saveTracking({ lossDesiredCurrency: currency }, 'lossDesiredCurrency');
   }
 
   async function submitNote(event) {
@@ -738,20 +746,29 @@ export default function AdminQuoteDetail() {
             )}
 
             {quote.outcome === 'lost' && quote.lossReason === 'price' && (
-              <label className="cmsField">
+              <div className="cmsField">
                 <span>Müşterinin İstediği Fiyat</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  dir="ltr"
-                  value={lossDesiredPrice}
-                  placeholder="ör. 42000"
-                  onChange={(event) => setLossDesiredPrice(event.target.value)}
-                  onBlur={saveLossDesiredPrice}
-                />
-                <small>{saving === 'lossDesiredPrice' ? 'Kaydediliyor…' : 'Alandan çıkınca kaydedilir.'}</small>
-              </label>
+                <div className="adPriceCurrencyRow">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    dir="ltr"
+                    value={lossDesiredPrice}
+                    placeholder="ör. 42000"
+                    onChange={(event) => setLossDesiredPrice(event.target.value)}
+                    onBlur={saveLossDesiredPrice}
+                  />
+                  <Dropdown
+                    value={lossDesiredCurrency}
+                    onChange={changeLossDesiredCurrency}
+                    label="Para Birimi"
+                    className="adCurrencyDd"
+                    options={OFFER_CURRENCIES.map((code) => ({ value: code, label: code }))}
+                  />
+                </div>
+                <small>{saving === 'lossDesiredPrice' || saving === 'lossDesiredCurrency' ? 'Kaydediliyor…' : 'Alandan çıkınca kaydedilir.'}</small>
+              </div>
             )}
 
             {quote.outcome && (
