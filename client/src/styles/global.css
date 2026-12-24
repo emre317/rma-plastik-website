@@ -24607,6 +24607,37 @@ html[lang="ar"] .ecoBandEyebrow {
   margin-bottom: 12px;
 }
 
+.adPriceCurrencyRow {
+  display: flex;
+  gap: 8px;
+}
+
+.adPriceCurrencyRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.adPriceCurrencyRow .adCurrencyDd {
+  flex: 0 0 92px;
+}
+
+.adPendingLost {
+  padding: 12px;
+  border: 1px dashed rgba(228, 23, 58, 0.35);
+  border-radius: 10px;
+  background: rgba(228, 23, 58, 0.03);
+}
+
+.adPendingLostActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.adPendingLostActions .cmsButton {
+  flex: 1;
+}
+
 .adQuickDates {
   margin-bottom: 8px;
   display: flex;
@@ -26887,7 +26918,7 @@ html[lang="ar"] .ecoBandEyebrow {
 
 .adOfferNumbers {
   display: grid;
-  grid-template-columns: 0.8fr 0.8fr 1.3fr 0.8fr 1.2fr;
+  grid-template-columns: 0.8fr 0.8fr 1.3fr 0.8fr 1.1fr 1.2fr;
   gap: 8px;
   align-items: end;
 }
@@ -27096,6 +27127,7 @@ html[lang="ar"] .ecoBandEyebrow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .adOfferNumbers label:nth-child(5),
   .adOfferAmount {
     grid-column: span 2;
   }

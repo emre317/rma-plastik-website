@@ -39,7 +39,7 @@ const LANGS = [
 // Proformas are issued either with 20 % VAT or without VAT
 const VAT_RATE = 20;
 
-const emptyLine = (language) => ({ name: '', details: '', quantity: 1, unit: offerCopy(language).unit, unitPrice: 0, discount: 0 });
+const emptyLine = (language) => ({ name: '', details: '', quantity: 1, unit: offerCopy(language).unit, unitPrice: 0, discount: 0, marketPrice: 0 });
 
 // "2026-03-14" + n days
 function addDays(days) {
@@ -672,6 +672,7 @@ export default function AdminQuoteOffer() {
                     <label><span>Birim</span><input value={line.unit} maxLength={20} placeholder={copy.unit} onChange={(event) => updateLine(index, { unit: event.target.value.replace(/[0-9]/g, '') })} /></label>
                     <label><span>Birim fiyat ({offer.currency})</span><input type="number" min="0" step="any" value={line.unitPrice} className={!Number(line.unitPrice) ? 'empty' : ''} onChange={(event) => updateLine(index, { unitPrice: event.target.value })} /></label>
                     <label><span>İskonto %</span><input type="number" min="0" max="100" step="any" value={line.discount} onChange={(event) => updateLine(index, { discount: event.target.value })} /></label>
+                    <label><span>Piyasa Fiyatı (ort.)</span><input type="number" min="0" step="any" value={line.marketPrice} onChange={(event) => updateLine(index, { marketPrice: event.target.value })} /></label>
                     <span className="adOfferAmount"><small>Tutar</small><strong dir="ltr">{money(totals.lines[index])}</strong></span>
                   </div>
                 </li>

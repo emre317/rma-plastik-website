@@ -9,7 +9,7 @@ import {
 } from '../../services/adminApi';
 import { notifyQuotesChanged } from '../../services/adminAuth';
 import useAdminApi from '../../hooks/useAdminApi';
-import { formatMoney, offerNumber, offerTotals } from '../../data/offerText';
+import { formatMoney, OFFER_CURRENCIES, offerNumber, offerTotals } from '../../data/offerText';
 import usePageTitle from '../../hooks/usePageTitle';
 import {
   LANGUAGE_LABELS, LOSS_REASONS, QUOTE_OUTCOMES, QUOTE_STATUSES, dayValue, followUpState, formatDate, outcomeLabel, quoteReference, statusLabel, statusTone, todayValue, DESIGN_INPUT_LABELS, NEED_LABELS,
@@ -101,6 +101,7 @@ function ProjectCard({ quote }) {
 const MAIL_KINDS = [
   { kind: 'notification', label: 'Satış Bildirimi' },
   { kind: 'confirmation', label: 'Müşteri Onayı' },
+  { kind: 'lost', label: 'Kayıp Bildirimi (Yöneticiler)' },
 ];
 
 const MAIL_STATUS = {
@@ -133,7 +134,7 @@ function MailStatusCard({ quote, onChange }) {
     <div className="adCard adMailCard">
       <div className="adCardHead"><h2><Mail aria-hidden="true" />E-posta Durumu</h2></div>
       <ul className="adMailList">
-        {MAIL_KINDS.map(({ kind, label }) => {
+        {MAIL_KINDS.filter(({ kind }) => kind !== 'lost' || quote.outcome === 'lost').map(({ kind, label }) => {
           const entry = quote.mail?.[kind];
           const state = entry ? MAIL_STATUS[entry.status] : null;
 
@@ -266,6 +267,10 @@ export default function AdminQuoteDetail() {
   const [assignees, setAssignees] = useState([]);
   const [note, setNote] = useState('');
   const [outcomeNote, setOutcomeNote] = useState('');
+  const [lossDesiredPrice, setLossDesiredPrice] = useState('');
+  const [lossDesiredCurrency, setLossDesiredCurrency] = useState('TRY');
+  const [pendingLost, setPendingLost] = useState(false);
+  const [pendingLossReason, setPendingLossReason] = useState('');
   const [history, setHistory] = useState(null);
   const [customer, setCustomer] = useState(null);
 
@@ -280,6 +285,8 @@ export default function AdminQuoteDetail() {
         if (cancelled) return;
         setQuote(response.data);
         setOutcomeNote(response.data?.outcomeNote || '');
+        setLossDesiredPrice(response.data?.lossDesiredPrice ?? '');
+        setLossDesiredCurrency(response.data?.lossDesiredCurrency || 'TRY');
         // Opening a request marks it as read on the server
         notifyQuotesChanged();
       } catch (err) {
@@ -372,9 +379,13 @@ export default function AdminQuoteDetail() {
       const response = await call(updateQuoteTracking, id, changes);
       setQuote(response.data);
       setOutcomeNote(response.data?.outcomeNote || '');
+      setLossDesiredPrice(response.data?.lossDesiredPrice ?? '');
+      setLossDesiredCurrency(response.data?.lossDesiredCurrency || 'TRY');
       if (changes.outcome !== undefined) notifyQuotesChanged();
+      return true;
     } catch (err) {
       setError(err.message || 'Takip bilgisi kaydedilemedi.');
+      return false;
     } finally {
       setSaving('');
     }
@@ -383,11 +394,49 @@ export default function AdminQuoteDetail() {
   async function chooseOutcome(outcome) {
     if (outcome === (quote.outcome || '')) return;
     if (outcome === '' && !(await confirm({ title: 'Sonuç kaldırılsın mı?', message: 'Kazanıldı / Kaybedildi bilgisi silinir; talebin durumu değişmez.', confirmLabel: 'Sonucu Kaldır', tone: 'warning' }))) return;
+
+    // Lost needs a reason before it is saved, so the managers' notification e-mail always has one
+    if (outcome === 'lost') {
+      setPendingLossReason('');
+      setLossDesiredPrice('');
+      setLossDesiredCurrency('TRY');
+      setPendingLost(true);
+      return;
+    }
+
     saveTracking({ outcome }, 'outcome');
+  }
+
+  function cancelPendingLost() {
+    setPendingLost(false);
+    setPendingLossReason('');
+  }
+
+  async function confirmPendingLost() {
+    if (!pendingLossReason) return;
+
+    const changes = { outcome: 'lost', lossReason: pendingLossReason };
+
+    if (pendingLossReason === 'price') {
+      changes.lossDesiredPrice = lossDesiredPrice === '' ? null : Number(lossDesiredPrice);
+      changes.lossDesiredCurrency = lossDesiredCurrency;
+    }
+
+    if (await saveTracking(changes, 'outcome')) setPendingLost(false);
   }
 
   function saveOutcomeNote() {
     if (outcomeNote.trim() !== (quote.outcomeNote || '')) saveTracking({ outcomeNote: outcomeNote.trim() }, 'outcomeNote');
+  }
+
+  function saveLossDesiredPrice() {
+    const value = lossDesiredPrice === '' ? null : Number(lossDesiredPrice);
+    if (value !== (quote.lossDesiredPrice ?? null)) saveTracking({ lossDesiredPrice: value }, 'lossDesiredPrice');
+  }
+
+  function changeLossDesiredCurrency(currency) {
+    setLossDesiredCurrency(currency);
+    if (currency !== (quote.lossDesiredCurrency || 'TRY')) saveTracking({ lossDesiredCurrency: currency }, 'lossDesiredCurrency');
   }
 
   async function submitNote(event) {
@@ -705,9 +754,9 @@ export default function AdminQuoteDetail() {
                 <button
                   key={item.id || 'open'}
                   type="button"
-                  className={`${(quote.outcome || '') === item.id ? 'active' : ''} ${item.id}`}
+                  className={`${(quote.outcome || '') === item.id || (pendingLost && item.id === 'lost') ? 'active' : ''} ${item.id}`}
                   aria-pressed={(quote.outcome || '') === item.id}
-                  disabled={Boolean(saving)}
+                  disabled={Boolean(saving) || pendingLost}
                   onClick={() => chooseOutcome(item.id)}
                 >
                   {item.label}
@@ -715,7 +764,52 @@ export default function AdminQuoteDetail() {
               ))}
             </div>
 
-            {quote.outcome === 'lost' && (
+            {pendingLost && (
+              <div className="cmsField adPendingLost">
+                <span>Kayıp Nedeni</span>
+                <Dropdown
+                  value={pendingLossReason}
+                  onChange={setPendingLossReason}
+                  placeholder="Seçin…"
+                  label="Kayıp Nedeni"
+                  options={LOSS_REASONS.map((reason) => ({ value: reason.id, label: reason.label }))}
+                />
+
+                {pendingLossReason === 'price' && (
+                  <div className="cmsField adPendingPrice">
+                    <span>Müşterinin İstediği Fiyat</span>
+                    <div className="adPriceCurrencyRow">
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        dir="ltr"
+                        value={lossDesiredPrice}
+                        placeholder="ör. 42000"
+                        onChange={(event) => setLossDesiredPrice(event.target.value)}
+                      />
+                      <Dropdown
+                        value={lossDesiredCurrency}
+                        onChange={setLossDesiredCurrency}
+                        label="Para Birimi"
+                        className="adCurrencyDd"
+                        options={OFFER_CURRENCIES.map((code) => ({ value: code, label: code }))}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="adPendingLostActions">
+                  <button type="button" className="cmsButton" onClick={cancelPendingLost} disabled={Boolean(saving)}>Vazgeç</button>
+                  <button type="button" className="cmsButton cmsButtonPrimary" onClick={confirmPendingLost} disabled={!pendingLossReason || Boolean(saving)}>
+                    {saving === 'outcome' ? 'Kaydediliyor…' : 'Kaybedildi Olarak Kaydet'}
+                  </button>
+                </div>
+                <small>Yöneticilere giden mail, nedeni içermesi için kaydedilince gönderilir.</small>
+              </div>
+            )}
+
+            {quote.outcome === 'lost' && !pendingLost && (
               <div className="cmsField">
                 <span>Kayıp Nedeni</span>
                 <Dropdown
@@ -725,6 +819,32 @@ export default function AdminQuoteDetail() {
                   label="Kayıp Nedeni"
                   options={LOSS_REASONS.map((reason) => ({ value: reason.id, label: reason.label }))}
                 />
+              </div>
+            )}
+
+            {quote.outcome === 'lost' && quote.lossReason === 'price' && (
+              <div className="cmsField">
+                <span>Müşterinin İstediği Fiyat</span>
+                <div className="adPriceCurrencyRow">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    dir="ltr"
+                    value={lossDesiredPrice}
+                    placeholder="ör. 42000"
+                    onChange={(event) => setLossDesiredPrice(event.target.value)}
+                    onBlur={saveLossDesiredPrice}
+                  />
+                  <Dropdown
+                    value={lossDesiredCurrency}
+                    onChange={changeLossDesiredCurrency}
+                    label="Para Birimi"
+                    className="adCurrencyDd"
+                    options={OFFER_CURRENCIES.map((code) => ({ value: code, label: code }))}
+                  />
+                </div>
+                <small>{saving === 'lossDesiredPrice' || saving === 'lossDesiredCurrency' ? 'Kaydediliyor…' : 'Alandan çıkınca kaydedilir.'}</small>
               </div>
             )}
 
