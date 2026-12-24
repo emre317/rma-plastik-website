@@ -160,7 +160,9 @@ export default function Footer() {
           {footerCities.length > 0 && (
             <nav className="footerColumn" aria-label={t('footer.groups.locations')}>
               <h3>
-                {t('footer.groups.locations')}
+                <LocalizedLink to="/cities">
+                  {t('footer.groups.locations')}
+                </LocalizedLink>
               </h3>
 
               <ul>

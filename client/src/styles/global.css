@@ -4143,6 +4143,10 @@ html[dir="rtl"] .desktopNav a {
   letter-spacing: -.01em;
 }
 
+.footerColumn h3 a {
+  color: inherit;
+}
+
 .footerColumn ul {
   margin: 0;
 
@@ -32654,6 +32658,11 @@ html.booting .heroVideo .heroStats {
 .siteFooter .footerColumn a {
   opacity: 0.86;
   transition: opacity 160ms ease;
+}
+
+/* The "Lokasyonlar" heading is itself a link; keep it as solid as its sibling headings */
+.siteFooter .footerColumn h3 a {
+  opacity: 1;
 }
 
 .siteFooter .footerColumn a:hover {
