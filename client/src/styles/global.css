@@ -24621,6 +24621,23 @@ html[lang="ar"] .ecoBandEyebrow {
   flex: 0 0 92px;
 }
 
+.adPendingLost {
+  padding: 12px;
+  border: 1px dashed rgba(228, 23, 58, 0.35);
+  border-radius: 10px;
+  background: rgba(228, 23, 58, 0.03);
+}
+
+.adPendingLostActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.adPendingLostActions .cmsButton {
+  flex: 1;
+}
+
 .adQuickDates {
   margin-bottom: 8px;
   display: flex;
