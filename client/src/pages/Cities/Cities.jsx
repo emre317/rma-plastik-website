@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, MapPin, MessageSquare } from 'lucide-react';
+import { MapPin, MessageSquare } from 'lucide-react';
 
 import Seo from '../../seo/Seo';
 import PageHeader from '../../components/ui/PageHeader';
+import Dropdown from '../../components/ui/Dropdown';
 import { LocalizedLink } from '../../components/i18n/LocalizedLink';
 import { stripLinks } from '../../components/i18n/LinkedText';
 import Arrow from '../../components/i18n/Arrow';
@@ -28,8 +29,12 @@ export default function Cities() {
 
   const p = (key, options) => t(`pages.cities.${key}`, options);
 
-  const handlePickCity = (event) => {
-    const slug = event.target.value;
+  const cityOptions = cities.map((city) => ({
+    value: city.slug,
+    label: city.i18n?.[lang]?.title || city.i18n?.tr?.title || city.slug,
+  }));
+
+  const handlePickCity = (slug) => {
     if (slug) navigate(localizePath(`/cities/${slug}`, lang));
   };
 
@@ -51,7 +56,7 @@ export default function Cities() {
         className="citiesHero"
         mediaTone="fill"
         media={[
-          { src: '/images/products/rma-plastik-dikey-su-tanki-rd-15000-whitebg.webp', alt: 'RMA Plastik dikey su tankı' },
+          { src: '/images/products/rma-plastik-dikey-su-tanki-v2.webp', alt: 'RMA Plastik dikey su tankı' },
           { src: '/images/products/rma-plastik-silo-tanki-whitebg.webp', alt: 'RMA Plastik silo tankı' },
           { src: '/images/products/rma-plastik-tekstil-arabasi-whitebg.webp', alt: 'RMA Plastik tekstil arabası' },
         ]}
@@ -71,18 +76,17 @@ export default function Cities() {
 
       {cities.length > 0 && (
         <div className="citiesQuickJump">
-          <label htmlFor="citiesQuickJumpSelect">{p('pickCityLabel')}</label>
-          <span className="citiesQuickJumpControl">
-            <select id="citiesQuickJumpSelect" defaultValue="" onChange={handlePickCity}>
-              <option value="" disabled>{p('pickCityPlaceholder')}</option>
-              {cities.map((city) => (
-                <option key={city.slug} value={city.slug}>
-                  {city.i18n?.[lang]?.title || city.i18n?.tr?.title || city.slug}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="citiesQuickJumpIcon" aria-hidden="true" />
-          </span>
+          <label>{p('pickCityLabel')}</label>
+          <Dropdown
+            value=""
+            onChange={handlePickCity}
+            options={cityOptions}
+            placeholder={p('pickCityPlaceholder')}
+            label={p('pickCityLabel')}
+            searchable={cities.length > 8}
+            searchPlaceholder={p('pickCityPlaceholder')}
+            icon={MapPin}
+          />
         </div>
       )}
 

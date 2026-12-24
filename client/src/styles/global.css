@@ -10519,72 +10519,36 @@ button.contactChannel {
   white-space: nowrap;
 }
 
-.citiesQuickJumpControl {
-  position: relative;
-
-  display: inline-flex;
+.citiesQuickJump .dd {
+  min-width: 260px;
 }
 
-.citiesQuickJumpControl select {
-  appearance: none;
-
-  min-width: 220px;
-
-  padding: 10px 40px 10px 16px;
-
+.citiesQuickJump .ddTrigger {
+  min-height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-
   border-radius: 10px;
-
   background: rgba(255, 255, 255, 0.06);
-
   color: #fff;
-
-  font-size: 14px;
-
-  font-weight: 600;
-
-  cursor: pointer;
+  box-shadow: none;
 }
 
-.citiesQuickJumpControl select option {
-  color: var(--ink-900, #111827);
-
-  background: #fff;
+.citiesQuickJump .ddTrigger:hover {
+  border-color: rgba(255, 255, 255, 0.32);
 }
 
-.citiesQuickJumpControl select:focus-visible {
-  outline: 2px solid var(--accent-light);
-
-  outline-offset: 2px;
+.citiesQuickJump .dd.open .ddTrigger,
+.citiesQuickJump .ddTrigger:focus-visible {
+  border-color: var(--accent-light);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
 }
 
-.citiesQuickJumpIcon {
-  position: absolute;
+.citiesQuickJump .ddIcon,
+.citiesQuickJump .ddChevron {
+  color: rgba(255, 255, 255, 0.7);
+}
 
-  top: 50%;
-
-  right: 14px;
-
-  width: 16px;
-
-  height: 16px;
-
-  transform: translateY(-50%);
-
+.citiesQuickJump .ddValue.placeholder {
   color: rgba(255, 255, 255, 0.6);
-
-  pointer-events: none;
-}
-
-[dir="rtl"] .citiesQuickJumpIcon {
-  right: auto;
-
-  left: 14px;
-}
-
-[dir="rtl"] .citiesQuickJumpControl select {
-  padding: 10px 16px 10px 40px;
 }
 
 .citiesTicker {
