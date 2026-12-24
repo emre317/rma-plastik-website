@@ -776,23 +776,26 @@ export default function AdminQuoteDetail() {
                 />
 
                 {pendingLossReason === 'price' && (
-                  <div className="adPriceCurrencyRow">
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      dir="ltr"
-                      value={lossDesiredPrice}
-                      placeholder="Müşterinin istediği fiyat, ör. 42000"
-                      onChange={(event) => setLossDesiredPrice(event.target.value)}
-                    />
-                    <Dropdown
-                      value={lossDesiredCurrency}
-                      onChange={setLossDesiredCurrency}
-                      label="Para Birimi"
-                      className="adCurrencyDd"
-                      options={OFFER_CURRENCIES.map((code) => ({ value: code, label: code }))}
-                    />
+                  <div className="cmsField adPendingPrice">
+                    <span>Müşterinin İstediği Fiyat</span>
+                    <div className="adPriceCurrencyRow">
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        dir="ltr"
+                        value={lossDesiredPrice}
+                        placeholder="ör. 42000"
+                        onChange={(event) => setLossDesiredPrice(event.target.value)}
+                      />
+                      <Dropdown
+                        value={lossDesiredCurrency}
+                        onChange={setLossDesiredCurrency}
+                        label="Para Birimi"
+                        className="adCurrencyDd"
+                        options={OFFER_CURRENCIES.map((code) => ({ value: code, label: code }))}
+                      />
+                    </div>
                   </div>
                 )}
 
