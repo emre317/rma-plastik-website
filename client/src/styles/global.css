@@ -10460,6 +10460,102 @@ button.contactChannel {
 }
 
 /* Same scrolling name strip as .industriesTicker, standalone (not nested in a dark section) */
+.citiesQuickJump {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 14px;
+
+  padding: 18px 20px;
+
+  flex-wrap: wrap;
+
+  background: var(--ink-900);
+
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.citiesQuickJump label {
+  color: rgba(255, 255, 255, 0.6);
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+}
+
+.citiesQuickJumpControl {
+  position: relative;
+
+  display: inline-flex;
+}
+
+.citiesQuickJumpControl select {
+  appearance: none;
+
+  min-width: 220px;
+
+  padding: 10px 40px 10px 16px;
+
+  border: 1px solid rgba(255, 255, 255, 0.16);
+
+  border-radius: 10px;
+
+  background: rgba(255, 255, 255, 0.06);
+
+  color: #fff;
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.citiesQuickJumpControl select option {
+  color: var(--ink-900, #111827);
+
+  background: #fff;
+}
+
+.citiesQuickJumpControl select:focus-visible {
+  outline: 2px solid var(--accent-light);
+
+  outline-offset: 2px;
+}
+
+.citiesQuickJumpIcon {
+  position: absolute;
+
+  top: 50%;
+
+  right: 14px;
+
+  width: 16px;
+
+  height: 16px;
+
+  transform: translateY(-50%);
+
+  color: rgba(255, 255, 255, 0.6);
+
+  pointer-events: none;
+}
+
+[dir="rtl"] .citiesQuickJumpIcon {
+  right: auto;
+
+  left: 14px;
+}
+
+[dir="rtl"] .citiesQuickJumpControl select {
+  padding: 10px 16px 10px 40px;
+}
+
 .citiesTicker {
   overflow: hidden;
 
