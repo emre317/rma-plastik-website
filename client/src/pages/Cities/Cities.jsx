@@ -51,9 +51,9 @@ export default function Cities() {
         className="citiesHero"
         mediaTone="fill"
         media={[
-          { src: '/images/products/rma-plastik-dikey-su-tanki-rd-15000.webp', alt: 'RMA Plastik dikey su tankı' },
-          { src: '/images/products/rma-plastik-silo-tanki.webp', alt: 'RMA Plastik silo tankı' },
-          { src: '/images/products/rma-plastik-tekstil-arabasi.webp', alt: 'RMA Plastik tekstil arabası' },
+          { src: '/images/products/rma-plastik-dikey-su-tanki-rd-15000-whitebg.webp', alt: 'RMA Plastik dikey su tankı' },
+          { src: '/images/products/rma-plastik-silo-tanki-whitebg.webp', alt: 'RMA Plastik silo tankı' },
+          { src: '/images/products/rma-plastik-tekstil-arabasi-whitebg.webp', alt: 'RMA Plastik tekstil arabası' },
         ]}
         actions={(
           <button type="button" className="button primary quoteButton" onClick={() => openQuote()}>
