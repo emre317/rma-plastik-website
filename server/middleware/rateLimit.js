@@ -67,6 +67,25 @@ export const meetingSubmitLimiter = rateLimit({
   ),
 });
 
+export const supportSubmitLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: limitMessage(
+    'Too many requests. Please try again later or contact us by email.'
+  ),
+});
+
+// Reference + e-mail lookup (public): generous for a customer, a wall for guessing the reference
+export const supportLookupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: limitMessage('Too many requests. Please try again later.'),
+});
+
 // Website calendar: read only, but not unlimited
 export const availabilityLimiter = rateLimit({
   windowMs: 60 * 1000,

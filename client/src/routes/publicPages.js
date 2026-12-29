@@ -27,6 +27,7 @@ const loaders = {
   Cities: () => import('../pages/Cities/Cities'),
   CityDetail: () => import('../pages/CityDetail/CityDetail'),
   Contact: () => import('../pages/Contact/Contact'),
+  Support: () => import('../pages/Support/Support'),
   Blog: () => import('../pages/Blog/Blog'),
   BlogPost: () => import('../pages/BlogPost/BlogPost'),
   Videos: () => import('../pages/Videos/Videos'),

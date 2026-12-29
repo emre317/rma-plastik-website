@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 
 import quoteRoutes from './routes/quoteRoutes.js';
+import supportRoutes from './routes/supportRoutes.js';
 import leadRoutes from './routes/leadRoutes.js';
 import meetingRoutes from './routes/meetingRoutes.js';
 import consentRoutes from './routes/consentRoutes.js';
@@ -121,6 +122,8 @@ app.use(
   '/api/quote',
   quoteRoutes
 );
+
+app.use('/api/support', supportRoutes);
 
 app.use('/api/leads', leadRoutes);
 

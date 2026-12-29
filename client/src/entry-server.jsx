@@ -39,6 +39,7 @@ export function getPublicPaths(lang) {
     // City pages target the Turkish market only (noindex elsewhere, so not prerendered there)
     ...(lang === 'tr' && CITIES.length ? ['/cities', ...CITIES.map(({ slug }) => `/cities/${slug}`)] : []),
     '/contact',
+    '/support',
     '/blog',
     // Articles only exist in the languages they were written in
     ...postsForLanguage(lang).map((post) => `/blog/${post.slug}`),

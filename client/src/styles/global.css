@@ -6100,6 +6100,158 @@ button.contactChannel {
     visibility 0s;
 }
 
+/* Support bubble: a small choice popover instead of a tooltip */
+
+.floatingContactPopover {
+  position: absolute;
+
+  top: 50%;
+
+  inset-inline-end: calc(100% + 14px);
+
+  transform: translateY(-50%);
+
+  width: 248px;
+
+  padding: 10px;
+
+  border-radius: var(--radius-md);
+
+  background: #fff;
+
+  box-shadow: 0 18px 44px -14px rgba(16, 19, 23, 0.4);
+
+  border: 1px solid rgba(16, 19, 23, 0.08);
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 6px;
+
+  animation: bubbleIn 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.floatingContactPopoverHead {
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 2px 6px 6px;
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.02em;
+
+  text-transform: uppercase;
+
+  color: var(--ink-500);
+}
+
+.floatingContactPopoverHead button {
+  display: grid;
+
+  place-items: center;
+
+  width: 22px;
+
+  height: 22px;
+
+  border-radius: 50%;
+
+  color: var(--ink-500);
+
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.floatingContactPopoverHead button:hover,
+.floatingContactPopoverHead button:focus-visible {
+  background: var(--ink-100);
+
+  color: var(--ink-900);
+}
+
+.floatingContactPopoverHead svg {
+  width: 14px;
+
+  height: 14px;
+}
+
+.floatingContactPopoverOption {
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 10px;
+
+  border-radius: var(--radius-sm);
+
+  text-align: start;
+
+  transition: background 160ms ease;
+}
+
+.floatingContactPopoverOption:hover,
+.floatingContactPopoverOption:focus-visible {
+  background: var(--ink-100);
+}
+
+.floatingContactPopoverIcon {
+  display: grid;
+
+  flex: none;
+
+  place-items: center;
+
+  width: 36px;
+
+  height: 36px;
+
+  border-radius: 10px;
+
+  color: #6d4fe0;
+
+  background: rgba(109, 79, 224, 0.1);
+}
+
+.floatingContactPopoverIcon svg {
+  width: 18px;
+
+  height: 18px;
+}
+
+.floatingContactPopoverOption strong {
+  display: block;
+
+  font-size: 14px;
+
+  color: var(--ink-900);
+}
+
+.floatingContactPopoverOption small {
+  display: block;
+
+  margin-top: 2px;
+
+  font-size: 12px;
+
+  color: var(--ink-500);
+}
+
+@media (max-width: 640px) {
+  .floatingContactPopover {
+    inset-inline-end: calc(100% + 8px);
+
+    width: 220px;
+  }
+}
+
 /* WhatsApp: soft pulse to draw attention */
 
 .floatingContact-whatsapp a::after {

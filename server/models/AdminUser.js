@@ -7,13 +7,15 @@ import bcrypt from 'bcryptjs';
     sales    quote requests, proformas, sales report, potential customers
     content  products, blog, projects, photos, FAQ, export network, videos, texts, publishing
   Every role can read the content lists and change its own password.
+  Destek talepleri (support) is open to every role: any panel user can pick
+  up and answer a support ticket, regardless of their main area.
 */
 export const ADMIN_ROLES = ['admin', 'sales', 'content'];
 
 export const ROLE_AREAS = {
-  admin: ['sales', 'content', 'settings', 'users', 'audit'],
-  sales: ['sales'],
-  content: ['content'],
+  admin: ['sales', 'content', 'settings', 'users', 'audit', 'support'],
+  sales: ['sales', 'support'],
+  content: ['content', 'support'],
 };
 
 export const roleCan = (role, area) => (ROLE_AREAS[role] || []).includes(area);

@@ -25,6 +25,7 @@ const {
   Cities,
   CityDetail,
   Contact,
+  Support,
   Blog,
   BlogPost,
   Videos,
@@ -105,6 +106,7 @@ export default function AppRoutes() {
         <Route path="cities/:slug" element={<CityDetail />} />
 
         <Route path="contact" element={<Contact />} />
+        <Route path="support" element={<Support />} />
 
         <Route path="blog" element={<Blog />} />
         <Route path="blog/:slug" element={<BlogPost />} />

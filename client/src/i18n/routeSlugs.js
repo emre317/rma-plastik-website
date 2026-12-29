@@ -22,6 +22,7 @@ export const PAGE_WORDS = {
     industries: 'sektorler',
     cities: 'sehirler',
     contact: 'iletisim',
+    support: 'destek',
     videos: 'videolar',
     certificates: 'sertifikalar',
   },

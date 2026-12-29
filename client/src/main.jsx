@@ -17,6 +17,7 @@ import { PublicBrowserRouter } from './routing/PublicRouter';
 import './styles/global.css';
 import './styles/meetings.css';
 import './styles/certificates.css';
+import './styles/support.css';
 
 const root = document.getElementById('root');
 

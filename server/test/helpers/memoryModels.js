@@ -23,8 +23,38 @@ function matches(doc, filter = {}) {
     if (condition === null) return value == null;
     // An array field matches when one of its elements does (as in MongoDB)
     if (Array.isArray(value) && !Array.isArray(condition)) return value.includes(condition);
+    // Ids compare by string value, not by reference (ObjectId vs. string, etc.)
+    if (key === '_id' || key.endsWith('._id')) return String(value) === String(condition);
     return value === condition;
   });
+}
+
+/* Applies a Mongo-style update (plain fields, or $set/$push/$pull/$inc) to a document in place */
+function applyUpdate(doc, update) {
+  const keys = Object.keys(update);
+  if (!keys.length || !keys.every((key) => key.startsWith('$'))) {
+    doc.set(update);
+    return;
+  }
+  if (update.$set) doc.set(update.$set);
+  if (update.$inc) {
+    Object.entries(update.$inc).forEach(([key, amount]) => doc.set(key, (get(doc, key) || 0) + amount));
+  }
+  if (update.$push) {
+    Object.entries(update.$push).forEach(([key, value]) => {
+      const arr = get(doc, key);
+      if (Array.isArray(arr)) arr.push(value);
+    });
+  }
+  if (update.$pull) {
+    Object.entries(update.$pull).forEach(([key, condition]) => {
+      const arr = get(doc, key);
+      if (!Array.isArray(arr)) return;
+      for (let i = arr.length - 1; i >= 0; i -= 1) {
+        if (matches(arr[i], condition)) arr.splice(i, 1);
+      }
+    });
+  }
 }
 
 function query(list) {
@@ -82,7 +112,7 @@ export function memoryModel(Model) {
   };
   Model.updateOne = async (filter, update, options = {}) => {
     const doc = store.find((item) => matches(item, filter));
-    if (doc) { doc.set(update.$set || update); return { matchedCount: 1 }; }
+    if (doc) { applyUpdate(doc, update); return { matchedCount: 1 }; }
     if (options.upsert) { await Model.create({ ...filter, ...(update.$set || update) }); return { matchedCount: 0, upsertedCount: 1 }; }
     return { matchedCount: 0 };
   };
@@ -94,14 +124,14 @@ export function memoryModel(Model) {
   Model.findOneAndUpdate = async (filter, update) => {
     const doc = store.find((item) => matches(item, filter));
     if (!doc) return null;
-    doc.set(update.$set || update);
+    applyUpdate(doc, update);
     return doc;
   };
 
   Model.findByIdAndUpdate = async (id, update) => {
     const doc = store.find((item) => String(item._id) === String(id));
     if (!doc) return null;
-    doc.set(update.$set || update);
+    applyUpdate(doc, update);
     return doc;
   };
 
