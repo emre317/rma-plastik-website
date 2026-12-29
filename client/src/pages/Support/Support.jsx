@@ -14,6 +14,7 @@ import { LocalizedLink } from '../../components/i18n/LocalizedLink';
 import useLanguage from '../../hooks/useLanguage';
 import company from '../../data/company';
 import portfolio from '../../data/productPortfolio';
+import formatNumber from '../../utils/formatNumber';
 import { TICKET_FILE_TYPES, TICKET_MAX_FILES, TICKET_MAX_FILE_MB } from '../../data/ticketFiles';
 import { lookupSupportTicket, replySupportTicket, submitSupportTicket } from '../../services/api';
 import { visitAttribution } from '../../analytics/attribution';
@@ -72,7 +73,8 @@ function NewTicketForm({ onSent }) {
   const trT = i18n.getFixedT('tr');
 
   const [form, setForm] = useState(emptyForm);
-  const [productChoice, setProductChoice] = useState('');
+  const [productGroupId, setProductGroupId] = useState('');
+  const [productModelKey, setProductModelKey] = useState('');
   const [files, setFiles] = useState([]);
   const [fileNotes, setFileNotes] = useState([]);
   const [errors, setErrors] = useState({});
@@ -82,16 +84,49 @@ function NewTicketForm({ onSent }) {
   const fileInputRef = useRef(null);
   const formRef = useRef(null);
 
-  const productOptions = portfolio.map((item) => ({
-    value: trT(`productExplorer.items.${item.id}.title`),
-    label: t(`productExplorer.items.${item.id}.title`),
-  }));
-
   const set = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
     if (errors[name]) setErrors((current) => ({ ...current, [name]: '' }));
   };
   const onInput = (name) => (event) => set(name, event.target.value);
+
+  const groupTitle = (groupId, tf) => tf(`productExplorer.items.${groupId}.title`);
+
+  const productOptions = portfolio.map((item) => ({
+    value: item.id,
+    label: groupTitle(item.id, t),
+  }));
+
+  // Specific models of the chosen group, for the second "exact model" dropdown
+  const chosenGroup = portfolio.find((item) => item.id === productGroupId);
+  const modelOptions = (chosenGroup?.members || []).flatMap((family) =>
+    family.rows.map((row) => ({
+      value: `${family.id}|${row.code}`,
+      label: typeof row.volume === 'number' ? `${row.code} · ${formatNumber(row.volume, lang)} L` : row.code,
+    }))
+  );
+
+  function chooseProductGroup(value) {
+    setProductGroupId(value);
+    setProductModelKey('');
+    if (!value || value === OTHER_PRODUCT) {
+      set('product', '');
+    } else {
+      set('product', groupTitle(value, trT));
+    }
+  }
+
+  function chooseProductModel(key) {
+    setProductModelKey(key);
+    if (!key) {
+      set('product', productGroupId ? groupTitle(productGroupId, trT) : '');
+      return;
+    }
+    const [familyId, code] = key.split('|');
+    const row = chosenGroup?.members.find((family) => family.id === familyId)?.rows.find((item) => item.code === code);
+    const volume = row && typeof row.volume === 'number' ? ` · ${formatNumber(row.volume, 'tr')} L` : '';
+    set('product', `${groupTitle(productGroupId, trT)} – ${code}${volume}`);
+  }
 
   function addFiles(list) {
     const notes = [];
@@ -210,31 +245,43 @@ function NewTicketForm({ onSent }) {
       </Field>
 
       <div className="spGrid2">
-        <Field label={s('fields.product')} optional>
+        <Field label={s('fields.productGroup')} optional>
           <Dropdown
-            value={productChoice}
-            onChange={(value) => {
-              setProductChoice(value);
-              set('product', value === OTHER_PRODUCT ? '' : value);
-            }}
+            value={productGroupId}
+            onChange={chooseProductGroup}
             options={[
               { value: '', label: s('placeholders.productChoose') },
               ...productOptions,
               { value: OTHER_PRODUCT, label: s('placeholders.productOther') },
             ]}
             placeholder={s('placeholders.productChoose')}
-            label={s('fields.product')}
+            label={s('fields.productGroup')}
             searchable
             searchPlaceholder={s('placeholders.productSearch')}
           />
-          {productChoice === OTHER_PRODUCT && (
+          {productGroupId === OTHER_PRODUCT && (
             <input
-              className="spProductOther"
+              className="spFieldExtra"
               type="text"
               maxLength={200}
               value={form.product}
               onChange={onInput('product')}
               placeholder={s('placeholders.product')}
+            />
+          )}
+          {modelOptions.length > 0 && (
+            <Dropdown
+              className="spFieldExtra"
+              value={productModelKey}
+              onChange={chooseProductModel}
+              options={[
+                { value: '', label: s('placeholders.productModel') },
+                ...modelOptions,
+              ]}
+              placeholder={s('placeholders.productModel')}
+              label={s('fields.product')}
+              searchable
+              searchPlaceholder={s('placeholders.productModelSearch')}
             />
           )}
         </Field>

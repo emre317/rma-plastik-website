@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Mail, MapPin, Phone } from 'lucide-react';
+import { LifeBuoy, Mail, MapPin, Phone, Send } from 'lucide-react';
 
 import { LocalizedLink } from './i18n/LocalizedLink';
 import LanguageSwitcher from './i18n/LanguageSwitcher';
@@ -209,18 +209,18 @@ export default function Footer() {
                 </a>
               </li>
 
-              <li>
+              <li className="footerActions">
                 <button
                   type="button"
                   className="footerQuoteLink"
                   onClick={() => openQuote()}
                 >
+                  <Send className="footerQuoteLinkIcon" aria-hidden="true" />
                   {t('footer.links.requestQuote')}
                 </button>
-              </li>
 
-              <li>
-                <LocalizedLink to="/support" className="footerQuoteLink">
+                <LocalizedLink to="/support" className="footerQuoteLink footerQuoteLinkGhost">
+                  <LifeBuoy className="footerQuoteLinkIcon" aria-hidden="true" />
                   {t('footer.links.support')}
                 </LocalizedLink>
               </li>

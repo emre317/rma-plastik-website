@@ -172,7 +172,6 @@ export default function AdminSidebar() {
         <nav className="adNav" aria-label="Yönetim menüsü">
           {nav.map((section) => (
             <div key={section.group || 'home'} className="adNavGroup">
-              {section.group && <span className="adNavLabel">{section.group}</span>}
               <div className="adNavItems">
               {section.items.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} title={item.hint} className={({ isActive }) => (isActive ? 'active' : '')}>

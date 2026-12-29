@@ -113,8 +113,8 @@
   border-color: var(--status-danger);
 }
 
-/* Product dropdown: the free-text input shown only after picking "Diğer" */
-.spField .spProductOther {
+/* Product group: the free-text input ("Diğer") or the model dropdown shown under it */
+.spField .spFieldExtra {
   margin-block-start: 8px;
 }
 
