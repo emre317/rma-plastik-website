@@ -134,6 +134,15 @@ function buttonHtml(label, href, primary = true) {
 export const DEFAULT_SUPPORT_EMAIL = 'info@rmaplastik.com';
 export const supportNotifyAddress = () => String(process.env.SUPPORT_NOTIFY_TO || '').trim() || DEFAULT_SUPPORT_EMAIL;
 
+/* info@ stays visibly Cc'd on every ticket e-mail, unless it is already among the given addresses */
+function infoCc(addresses) {
+  const already = String(addresses || '')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  return already.includes(DEFAULT_SUPPORT_EMAIL.toLowerCase()) ? undefined : DEFAULT_SUPPORT_EMAIL;
+}
+
 export function buildTicketEmail(ticket) {
   const createdAt = formatDate(ticket.createdAt || new Date());
   const reference = ticketReference(ticket._id);
@@ -198,6 +207,7 @@ export async function sendTicketNotification(ticket) {
 
   return sendMail({
     to,
+    cc: infoCc(to),
     // Reply-To stays on our own domain (see services/quoteEmail.js for why);
     // the "Müşteriye yanıt ver" button covers replying to the customer.
     replyTo: to,
@@ -368,6 +378,7 @@ export async function sendTicketConfirmation(ticket, contact = {}) {
 
   return sendMail({
     to: { name: String(ticket.name || '').slice(0, 80), address: ticket.email },
+    cc: infoCc(ticket.email),
     ...(replyTo ? { replyTo } : {}),
     subject,
     html,
@@ -452,10 +463,13 @@ export function buildReplyEmail(ticket, replyText) {
 export async function sendTicketReply(ticket, replyText) {
   const { subject, html, text } = buildReplyEmail(ticket, replyText);
   const sales = supportNotifyAddress().split(',').map((item) => item.trim()).filter(Boolean);
+  // info@ goes as a visible Cc; any other configured team address stays a silent Bcc
+  const otherTeam = sales.filter((address) => address.toLowerCase() !== DEFAULT_SUPPORT_EMAIL.toLowerCase());
 
   return sendMail({
     to: { name: String(ticket.name || '').slice(0, 80), address: ticket.email },
-    ...(sales.length ? { bcc: sales } : {}),
+    cc: DEFAULT_SUPPORT_EMAIL,
+    ...(otherTeam.length ? { bcc: otherTeam } : {}),
     replyTo: sales[0] || undefined,
     subject,
     html,
@@ -505,5 +519,5 @@ export async function sendCustomerFollowupNotification(ticket, messageText) {
   const to = supportNotifyAddress();
   const { subject, html, text } = buildCustomerFollowupEmail(ticket, messageText);
 
-  return sendMail({ to, replyTo: ticket.email || to, subject, html, text });
+  return sendMail({ to, cc: infoCc(to), replyTo: ticket.email || to, subject, html, text });
 }
