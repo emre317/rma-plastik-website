@@ -6152,7 +6152,14 @@ button.contactChannel {
   color: var(--ink-500);
 }
 
-.floatingContactPopoverHead button {
+/*
+  Higher specificity than ".floatingContactItem :is(a, button)" (the round
+  bubble buttons): these two are plain buttons nested inside that same <li>,
+  not bubbles, and must not inherit the 54px circle/overflow-hidden rules.
+*/
+.floatingContactPopover button.floatingContactPopoverHeadClose {
+  position: static;
+
   display: grid;
 
   place-items: center;
@@ -6161,18 +6168,30 @@ button.contactChannel {
 
   height: 22px;
 
+  border: 0;
+
   border-radius: 50%;
 
+  overflow: visible;
+
   color: var(--ink-500);
+
+  background: none;
+
+  box-shadow: none;
 
   transition: background 160ms ease, color 160ms ease;
 }
 
-.floatingContactPopoverHead button:hover,
-.floatingContactPopoverHead button:focus-visible {
+.floatingContactPopover button.floatingContactPopoverHeadClose:hover,
+.floatingContactPopover button.floatingContactPopoverHeadClose:focus-visible {
   background: var(--ink-100);
 
   color: var(--ink-900);
+
+  transform: none;
+
+  box-shadow: none;
 }
 
 .floatingContactPopoverHead svg {
@@ -6181,7 +6200,13 @@ button.contactChannel {
   height: 14px;
 }
 
-.floatingContactPopoverOption {
+.floatingContactPopover button.floatingContactPopoverOption {
+  position: static;
+
+  width: 100%;
+
+  height: auto;
+
   display: flex;
 
   align-items: center;
@@ -6190,16 +6215,30 @@ button.contactChannel {
 
   padding: 10px;
 
+  border: 0;
+
   border-radius: var(--radius-sm);
 
+  overflow: visible;
+
   text-align: start;
+
+  color: inherit;
+
+  background: none;
+
+  box-shadow: none;
 
   transition: background 160ms ease;
 }
 
-.floatingContactPopoverOption:hover,
-.floatingContactPopoverOption:focus-visible {
+.floatingContactPopover button.floatingContactPopoverOption:hover,
+.floatingContactPopover button.floatingContactPopoverOption:focus-visible {
   background: var(--ink-100);
+
+  transform: none;
+
+  box-shadow: none;
 }
 
 .floatingContactPopoverIcon {
@@ -24902,6 +24941,63 @@ html[lang="ar"] .ecoBandEyebrow {
   margin: 0;
   color: var(--text-secondary);
   font-size: 13.5px;
+}
+
+/* Support ticket conversation: customer-visible thread (admin/pages/AdminSupportTicketDetail) */
+
+.adThread {
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.adBubble {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink-050);
+}
+
+.adBubble.admin {
+  justify-self: end;
+  background: color-mix(in srgb, var(--accent) 12%, white);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.adBubbleMeta {
+  margin-bottom: 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.adBubbleMeta strong {
+  font-size: 12.5px;
+}
+
+.adBubbleMeta time {
+  color: var(--text-secondary);
+}
+
+.adBubble p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.adBubble .adMailError {
+  display: block;
+  margin-top: 6px;
+}
+
+.adMailError {
+  color: var(--rma-red, #c8102e);
+  font-size: 12px;
 }
 
 /* List: follow-up tab, assignee filter, export */

@@ -317,6 +317,151 @@ export async function downloadOfferRevisionPdf(id, revision, filename, token) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+/* ---------- Support tickets (Destek Talepleri) ---------- */
+
+function supportParams({ status, category, assignee, channel, search } = {}) {
+  const params = new URLSearchParams();
+
+  if (status && status !== 'all') params.set('status', status);
+  if (category && category !== 'all') params.set('category', category);
+  if (assignee) params.set('assignee', assignee);
+  if (channel) params.set('channel', channel);
+  if (search?.trim()) params.set('search', search.trim());
+
+  return params;
+}
+
+export function getSupportTickets({ page = 1, limit = 20, ...filters } = {}, token) {
+  const params = supportParams(filters);
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+
+  return request(`/support?${params.toString()}`, {
+    token,
+    fallbackMessage: 'Destek talepleri yüklenemedi.',
+  });
+}
+
+export function getSupportStats(token) {
+  return request('/support/stats', {
+    token,
+    fallbackMessage: 'İstatistikler yüklenemedi.',
+  });
+}
+
+export function getUnreadSupportCount(token) {
+  return request('/support/unread-count', {
+    token,
+    fallbackMessage: 'Okunmamış sayısı alınamadı.',
+  });
+}
+
+export function exportSupportTickets(filters, token) {
+  return request(`/support/export?${supportParams(filters).toString()}`, {
+    token,
+    fallbackMessage: 'Talepler dışa aktarılamadı.',
+  });
+}
+
+export function getSupportAssignees(token) {
+  return request('/support/assignees', {
+    token,
+    fallbackMessage: 'Atanan kişiler yüklenemedi.',
+  });
+}
+
+export function getSupportTicketById(id, token) {
+  return request(`/support/${encodeURIComponent(id)}`, {
+    token,
+    fallbackMessage: 'Destek talebi yüklenemedi.',
+  });
+}
+
+export function updateSupportStatus(id, status, token) {
+  return request(`/support/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: { status },
+    token,
+    fallbackMessage: 'Durum güncellenemedi.',
+  });
+}
+
+/* { category, assignee } — either or both; assignee: '' clears it */
+export function updateSupportTracking(id, changes, token) {
+  return request(`/support/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: changes,
+    token,
+    fallbackMessage: 'Takip bilgisi kaydedilemedi.',
+  });
+}
+
+export function addSupportNote(id, text, token) {
+  return request(`/support/${encodeURIComponent(id)}/notes`, {
+    method: 'POST',
+    body: { text },
+    token,
+    fallbackMessage: 'Not kaydedilemedi.',
+  });
+}
+
+export function deleteSupportNote(id, noteId, token) {
+  return request(`/support/${encodeURIComponent(id)}/notes/${encodeURIComponent(noteId)}`, {
+    method: 'DELETE',
+    token,
+    fallbackMessage: 'Not silinemedi.',
+  });
+}
+
+/* Replies to the customer; a 502 means the reply was saved but the e-mail
+   could not be sent (server/controllers/supportController.js addSupportReply) —
+   the caller should still reload the ticket to show the saved reply. */
+export function addSupportReply(id, text, token) {
+  return request(`/support/${encodeURIComponent(id)}/reply`, {
+    method: 'POST',
+    body: { text },
+    token,
+    fallbackMessage: 'Yanıt gönderilemedi.',
+  });
+}
+
+/* Admin role only */
+export function deleteSupportTicket(id, token) {
+  return request(`/support/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+    fallbackMessage: 'Destek talebi silinemedi.',
+  });
+}
+
+/* A customer's attachment: fetched with the login, saved by the browser */
+export async function downloadSupportFile(id, file, token) {
+  const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE_URL}/support/${encodeURIComponent(id)}/files/${encodeURIComponent(file.id)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new ApiError('Sunucuya ulaşılamadı.', 0);
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(data.message || 'Dosya indirilemedi.', response.status);
+  }
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 /* Catalogue downloads (potential customers) */
 
 function leadParams({ search, consent } = {}) {

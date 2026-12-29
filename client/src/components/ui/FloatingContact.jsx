@@ -59,7 +59,7 @@ export default function FloatingContact() {
         <div className="floatingContactPopover" role="dialog" aria-label={t('floatingContact.supportChoose')}>
           <div className="floatingContactPopoverHead">
             <span>{t('floatingContact.supportChoose')}</span>
-            <button type="button" onClick={() => setSupportOpen(false)} aria-label={t('floatingContact.supportClose')}>
+            <button type="button" className="floatingContactPopoverHeadClose" onClick={() => setSupportOpen(false)} aria-label={t('floatingContact.supportClose')}>
               <X aria-hidden="true" />
             </button>
           </div>

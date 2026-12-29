@@ -10,9 +10,9 @@ export const ROLES = [
 ];
 
 const AREAS = {
-  admin: ['sales', 'content', 'settings', 'users', 'audit'],
-  sales: ['sales'],
-  content: ['content'],
+  admin: ['sales', 'content', 'support', 'settings', 'users', 'audit'],
+  sales: ['sales', 'support'],
+  content: ['content', 'support'],
 };
 
 export const roleLabel = (id) => ROLES.find((role) => role.id === id)?.label || 'Yönetici';

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Award, BarChart3, Boxes, Briefcase, CalendarDays, ChevronDown, Camera, Factory, ExternalLink, FileText, Inbox, LayoutDashboard, LogOut, MapPin, Menu, PlayCircle, Settings, Table2, Type, UserPlus, Users, X, History,
+  Award, BarChart3, Boxes, Briefcase, CalendarDays, ChevronDown, Camera, Factory, ExternalLink, FileText, Inbox, LayoutDashboard, LifeBuoy, LogOut, MapPin, Menu, PlayCircle, Settings, Table2, Type, UserPlus, Users, X, History,
 } from 'lucide-react';
 
-import { getMeetingSummary, getUnreadLeadCount, getUnreadQuoteCount } from '../../services/adminApi';
+import { getMeetingSummary, getUnreadLeadCount, getUnreadQuoteCount, getUnreadSupportCount } from '../../services/adminApi';
 import PublishPanel from './PublishPanel';
 import { useAdminSession } from './AdminSession';
 import { roleLabel } from './roles';
@@ -12,6 +12,7 @@ import BrandLogo from '../BrandLogo';
 import {
   MEETINGS_CHANGED_EVENT,
   QUOTES_CHANGED_EVENT,
+  TICKETS_CHANGED_EVENT,
   clearAdminSession,
   getAdminToken,
   isAuthError,
@@ -23,6 +24,13 @@ const NAV = [
     group: '',
     items: [
       { to: '/admin', label: 'Özet', icon: LayoutDashboard, end: true },
+    ],
+  },
+  {
+    group: 'Destek',
+    collapsible: true,
+    items: [
+      { to: '/admin/support', label: 'Destek Talepleri', icon: LifeBuoy, hint: 'İade, değişim, teknik destek, arıza ve şikayet talepleri', badge: 'tickets', area: 'support' },
     ],
   },
   {
@@ -97,6 +105,7 @@ export default function AdminSidebar() {
   const token = getAdminToken();
   const { admin, can } = useAdminSession();
   const sales = can('sales');
+  const support = can('support');
 
   // Only the menu items this role may open; empty groups disappear
   const nav = NAV
@@ -106,6 +115,7 @@ export default function AdminSidebar() {
   const [unread, setUnread] = useState(0);
   const [newLeads, setNewLeads] = useState(0);
   const [pendingMeetings, setPendingMeetings] = useState(0);
+  const [newTickets, setNewTickets] = useState(0);
   const [open, setOpen] = useState(false);
   const [closedGroups, setClosedGroups] = useState(readClosedGroups);
 
@@ -128,17 +138,23 @@ export default function AdminSidebar() {
     async function loadUnreadCount() {
       try {
         // Unread counts are sales data: other roles do not ask for them
-        if (!sales) return;
+        if (sales) {
+          const [response, leads, meetings] = await Promise.all([
+            getUnreadQuoteCount(token),
+            getUnreadLeadCount(token).catch(() => null),
+            getMeetingSummary(token).catch(() => null),
+          ]);
+          if (!cancelled) {
+            setUnread(response.data?.unread || 0);
+            setNewLeads(leads?.data?.unread || 0);
+            setPendingMeetings(meetings?.data?.pending || 0);
+          }
+        }
 
-        const [response, leads, meetings] = await Promise.all([
-          getUnreadQuoteCount(token),
-          getUnreadLeadCount(token).catch(() => null),
-          getMeetingSummary(token).catch(() => null),
-        ]);
-        if (!cancelled) {
-          setUnread(response.data?.unread || 0);
-          setNewLeads(leads?.data?.unread || 0);
-          setPendingMeetings(meetings?.data?.pending || 0);
+        // Support tickets: every role can manage them (models/AdminUser.js)
+        if (support) {
+          const tickets = await getUnreadSupportCount(token);
+          if (!cancelled) setNewTickets(tickets.data?.unread || 0);
         }
       } catch (error) {
         if (!cancelled && isAuthError(error)) {
@@ -152,13 +168,15 @@ export default function AdminSidebar() {
     loadUnreadCount();
     window.addEventListener(QUOTES_CHANGED_EVENT, loadUnreadCount);
     window.addEventListener(MEETINGS_CHANGED_EVENT, loadUnreadCount);
+    window.addEventListener(TICKETS_CHANGED_EVENT, loadUnreadCount);
 
     return () => {
       cancelled = true;
       window.removeEventListener(QUOTES_CHANGED_EVENT, loadUnreadCount);
       window.removeEventListener(MEETINGS_CHANGED_EVENT, loadUnreadCount);
+      window.removeEventListener(TICKETS_CHANGED_EVENT, loadUnreadCount);
     };
-  }, [token, pathname, navigate, sales]);
+  }, [token, pathname, navigate, sales, support]);
 
   function logout() {
     clearAdminSession();
@@ -173,7 +191,7 @@ export default function AdminSidebar() {
         <BrandLogo variant="light" alt="RMA Plastik" />
         <button type="button" className="adMenuButton" onClick={() => setOpen(true)} aria-label="Menüyü aç">
           <Menu aria-hidden="true" />
-          {(unread > 0 || pendingMeetings > 0) && <span className="adDot" aria-hidden="true" />}
+          {(unread > 0 || pendingMeetings > 0 || newTickets > 0) && <span className="adDot" aria-hidden="true" />}
         </button>
       </div>
 
@@ -198,7 +216,7 @@ export default function AdminSidebar() {
             const expanded = !section.collapsible || containsCurrent || !closedGroups.includes(section.group);
             const groupId = `adnav-${section.group}`;
             // Unread / waiting counts of the pages inside, shown on a closed group
-            const badgeCount = (item) => (item.badge === true ? unread : item.badge === 'meetings' ? pendingMeetings : item.badge === 'leads' ? newLeads : 0);
+            const badgeCount = (item) => (item.badge === true ? unread : item.badge === 'meetings' ? pendingMeetings : item.badge === 'leads' ? newLeads : item.badge === 'tickets' ? newTickets : 0);
             const waiting = section.items.reduce((sum, item) => sum + badgeCount(item), 0);
 
             return (
@@ -233,6 +251,9 @@ export default function AdminSidebar() {
                   )}
                   {item.badge === 'leads' && newLeads > 0 && (
                     <span className="adNavBadge" aria-label={`${newLeads} yeni`}>{newLeads}</span>
+                  )}
+                  {item.badge === 'tickets' && newTickets > 0 && (
+                    <span className="adNavBadge" aria-label={`${newTickets} okunmamış`}>{newTickets}</span>
                   )}
                 </NavLink>
               ))}

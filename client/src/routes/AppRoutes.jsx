@@ -49,6 +49,8 @@ const AdminDashboard = lazy(() => import('../pages/AdminDashboard/AdminDashboard
 const AdminQuotes = lazy(() => import('../pages/AdminQuotes/AdminQuotes'));
 const AdminQuoteReports = lazy(() => import('../pages/AdminQuoteReports/AdminQuoteReports'));
 const AdminLeads = lazy(() => import('../pages/AdminLeads/AdminLeads'));
+const AdminSupportTickets = lazy(() => import('../pages/AdminSupportTickets/AdminSupportTickets'));
+const AdminSupportTicketDetail = lazy(() => import('../pages/AdminSupportTicketDetail/AdminSupportTicketDetail'));
 const AdminQuoteOffer = lazy(() => import('../pages/AdminQuoteOffer/AdminQuoteOffer'));
 const AdminMeetings = lazy(() => import('../pages/AdminMeetings/AdminMeetings'));
 const AdminMeetingDetail = lazy(() => import('../pages/AdminMeetingDetail/AdminMeetingDetail'));
@@ -132,6 +134,8 @@ export default function AppRoutes() {
           <Route path="/admin/meetings/:id" element={<RequireArea area="sales"><AdminMeetingDetail /></RequireArea>} />
           <Route path="/admin/quote-reports" element={<RequireArea area="sales"><AdminQuoteReports /></RequireArea>} />
           <Route path="/admin/leads" element={<RequireArea area="sales"><AdminLeads /></RequireArea>} />
+          <Route path="/admin/support" element={<RequireArea area="support"><AdminSupportTickets /></RequireArea>} />
+          <Route path="/admin/support/:id" element={<RequireArea area="support"><AdminSupportTicketDetail /></RequireArea>} />
           <Route path="/admin/quotes/:id/offer" element={<RequireArea area="sales"><AdminQuoteOffer /></RequireArea>} />
           <Route path="/admin/quotes/new" element={<RequireArea area="sales"><AdminQuoteNew /></RequireArea>} />
           <Route path="/admin/quotes/:id" element={<RequireArea area="sales"><AdminQuoteDetail /></RequireArea>} />

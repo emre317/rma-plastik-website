@@ -87,3 +87,10 @@ export const MEETINGS_CHANGED_EVENT = 'rma:meetings-changed';
 export function notifyMeetingsChanged() {
   window.dispatchEvent(new Event(MEETINGS_CHANGED_EVENT));
 }
+
+/* Support ticket pages tell the sidebar that unread counts may have changed. */
+export const TICKETS_CHANGED_EVENT = 'rma:tickets-changed';
+
+export function notifyTicketsChanged() {
+  window.dispatchEvent(new Event(TICKETS_CHANGED_EVENT));
+}
