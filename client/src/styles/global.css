@@ -6117,7 +6117,9 @@ button.contactChannel {
     visibility 0s;
 }
 
-/* Support bubble: a centered choice dialog, the same mechanics as the meeting dialog (.mtModal in meetings.css) */
+/* Support bubble: the same two-column dialog shell as the meeting dialog
+   (.mtDialog in meetings.css), kept here with its own class names so
+   meetings.css stays scoped to the meeting request dialog only. */
 
 .spChoiceModal {
   position: fixed;
@@ -6147,11 +6149,11 @@ button.contactChannel {
 
 .spChoiceDialog {
   position: relative;
-  width: min(420px, 100%);
-  padding: 32px 28px 28px;
-  display: flex;
-  flex-direction: column;
+  width: min(880px, 100%);
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
   border-radius: var(--radius-lg);
+  overflow: hidden;
   background: #fff;
   box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55);
   transform: translateY(16px) scale(0.985);
@@ -6166,6 +6168,7 @@ button.contactChannel {
   position: absolute;
   top: 16px;
   inset-inline-end: 16px;
+  z-index: 3;
   width: 40px;
   height: 40px;
   display: grid;
@@ -6188,82 +6191,229 @@ button.contactChannel {
   height: 18px;
 }
 
-.spChoiceIcon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 14px;
-  border-radius: 14px;
-  color: #6d4fe0;
-  background: rgba(109, 79, 224, 0.1);
+/* Side panel */
+
+.spChoiceAside {
+  position: relative;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  color: #fff;
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, #6d4fe0 32%, transparent), transparent 62%),
+    radial-gradient(90% 50% at 100% 100%, color-mix(in srgb, var(--rma-blue) 26%, transparent), transparent 60%),
+    var(--ink-900);
 }
 
-.spChoiceIcon svg {
+.spChoiceAsideIcon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #fff;
+  background: #6d4fe0;
+  box-shadow: 0 12px 28px -10px rgba(109, 79, 224, 0.6);
+}
+
+.spChoiceAsideIcon svg {
   width: 26px;
   height: 26px;
 }
 
-.spChoiceDialog h2 {
-  margin: 0 0 16px;
-  padding-inline-end: 36px;
-  font-size: 19px;
-  font-weight: 800;
+.spChoiceAside .eyebrow {
+  margin: 8px 0 0;
+  color: #b9a6ff;
+}
+
+.spChoiceAside h2 {
+  margin: 0;
+  font-family: var(--font-heading, inherit);
+  font-size: 26px;
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.spChoiceAside h2 span {
+  display: block;
+  color: #b9a6ff;
+}
+
+.spChoiceAsideText {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.spChoicePoints {
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.spChoicePoints li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.spChoicePoints svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  color: #b9a6ff;
+}
+
+.spChoiceAsideContact {
+  margin: auto 0 0;
+  padding: 16px 0 0;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.spChoiceAsideContact p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12.5px;
+}
+
+.spChoiceAsideContact a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.spChoiceAsideContact a svg {
+  width: 15px;
+  height: 15px;
+  color: #b9a6ff;
+}
+
+.spChoiceAsideContact a:hover {
+  color: #b9a6ff;
+}
+
+/* Main column */
+
+.spChoiceMain {
+  min-width: 0;
+  padding: 34px 32px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.spChoiceStepLabel {
+  margin: 0 0 6px;
+  color: #6d4fe0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.spChoiceMainTitle {
+  margin: 0 0 22px;
   color: var(--ink-900);
+  font-family: var(--font-heading, inherit);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.spChoiceOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .spChoiceOption {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-  border: 1px solid var(--ink-150);
-  border-radius: var(--radius-md);
+  position: relative;
+  padding: 24px 22px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+  border: 1.5px solid var(--ink-150);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: var(--ink-600);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.55;
   text-align: start;
-  color: inherit;
-  background: none;
   cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease;
-}
-
-.spChoiceOption + .spChoiceOption {
-  margin-top: 10px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .spChoiceOption:hover,
 .spChoiceOption:focus-visible {
-  background: var(--ink-050);
-  border-color: rgba(109, 79, 224, 0.35);
-}
-
-.spChoiceOptionIcon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  color: #6d4fe0;
-  background: rgba(109, 79, 224, 0.1);
-}
-
-.spChoiceOptionIcon svg {
-  width: 20px;
-  height: 20px;
+  border-color: var(--ink-300);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
 }
 
 .spChoiceOption strong {
-  display: block;
-  font-size: 15px;
   color: var(--ink-900);
+  font-size: 17px;
+  font-weight: 700;
 }
 
-.spChoiceOption small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
-  color: var(--ink-500);
+.spChoiceOptionIcon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #fff;
+  background: #6d4fe0;
+}
+
+.spChoiceOption-track .spChoiceOptionIcon {
+  background: linear-gradient(135deg, #5b5fc7 0%, var(--rma-blue) 100%);
+}
+
+.spChoiceOptionIcon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.spChoiceOptionCheck {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--ink-200);
+  border-radius: 50%;
+}
+
+@media (max-width: 720px) {
+  .spChoiceDialog {
+    grid-template-columns: 1fr;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+  }
+
+  .spChoiceOptions {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* WhatsApp: soft pulse to draw attention */

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, LifeBuoy, Mail, Phone, Search, SquarePen, X } from 'lucide-react';
+import { CalendarDays, LifeBuoy, Mail, Phone, Search, ShieldCheck, SquarePen, X } from 'lucide-react';
 
 import { WhatsappIcon } from '../icons/SocialIcons';
 import { useMeeting } from '../meeting/MeetingContext';
@@ -145,23 +145,46 @@ export default function FloatingContact() {
             <X aria-hidden="true" />
           </button>
 
-          <span className="spChoiceIcon" aria-hidden="true"><LifeBuoy /></span>
-          <h2 id="support-choice-title">{t('floatingContact.supportChoose')}</h2>
+          <aside className="spChoiceAside">
+            <span className="spChoiceAsideIcon" aria-hidden="true"><LifeBuoy /></span>
+            <p className="eyebrow">{t('floatingContact.supportEyebrow')}</p>
+            <h2 id="support-choice-title">
+              {t('floatingContact.supportTitle')} <span>{t('floatingContact.supportTitleAccent')}</span>
+            </h2>
+            <p className="spChoiceAsideText">{t('floatingContact.supportAsideText')}</p>
 
-          <button type="button" className="spChoiceOption" onClick={() => goToSupport('new')}>
-            <span className="spChoiceOptionIcon" aria-hidden="true"><SquarePen /></span>
-            <span>
-              <strong>{t('floatingContact.supportNew')}</strong>
-              <small>{t('floatingContact.supportNewHint')}</small>
-            </span>
-          </button>
-          <button type="button" className="spChoiceOption" onClick={() => goToSupport('track')}>
-            <span className="spChoiceOptionIcon" aria-hidden="true"><Search /></span>
-            <span>
-              <strong>{t('floatingContact.supportTrack')}</strong>
-              <small>{t('floatingContact.supportTrackHint')}</small>
-            </span>
-          </button>
+            <ul className="spChoicePoints">
+              <li><Mail aria-hidden="true" /><span>{t('floatingContact.supportPoints.received')}</span></li>
+              <li><ShieldCheck aria-hidden="true" /><span>{t('floatingContact.supportPoints.reference')}</span></li>
+              <li><Search aria-hidden="true" /><span>{t('floatingContact.supportPoints.track')}</span></li>
+            </ul>
+
+            <div className="spChoiceAsideContact">
+              <p>{t('support.needHelpTitle')}</p>
+              <a href={company.phone.href}><Phone aria-hidden="true" />{company.phone.display}</a>
+              <a href={`mailto:${company.email}`}><Mail aria-hidden="true" />{company.email}</a>
+            </div>
+          </aside>
+
+          <div className="spChoiceMain">
+            <p className="spChoiceStepLabel">{t('floatingContact.supportStepLabel')}</p>
+            <h3 className="spChoiceMainTitle">{t('floatingContact.supportChoose')}</h3>
+
+            <div className="spChoiceOptions">
+              <button type="button" className="spChoiceOption spChoiceOption-new" onClick={() => goToSupport('new')}>
+                <span className="spChoiceOptionIcon" aria-hidden="true"><SquarePen /></span>
+                <strong>{t('floatingContact.supportNew')}</strong>
+                <span>{t('floatingContact.supportNewHint')}</span>
+                <span className="spChoiceOptionCheck" aria-hidden="true" />
+              </button>
+              <button type="button" className="spChoiceOption spChoiceOption-track" onClick={() => goToSupport('track')}>
+                <span className="spChoiceOptionIcon" aria-hidden="true"><Search /></span>
+                <strong>{t('floatingContact.supportTrack')}</strong>
+                <span>{t('floatingContact.supportTrackHint')}</span>
+                <span className="spChoiceOptionCheck" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </>
