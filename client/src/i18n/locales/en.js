@@ -364,6 +364,7 @@ const en = {
       waterTanks: 'Water Tanks',
       products: 'Products',
       requestQuote: 'Get a Quote',
+      support: 'Submit a Support Request',
     },
     rights: 'All rights reserved.',
     social: {
@@ -1799,6 +1800,9 @@ const en = {
       category: 'Choose a category',
       subject: 'Briefly summarise your request',
       product: 'e.g. RD 5000 Vertical Tank',
+      productChoose: 'Choose a product or product group',
+      productOther: 'Other (not in the list)',
+      productSearch: 'Search products…',
       orderRef: 'Order or invoice number, if any',
       message: 'Describe your request in detail. For a fault report, noting when it started and how it appeared speeds things up.',
     },

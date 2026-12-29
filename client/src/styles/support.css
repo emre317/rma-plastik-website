@@ -113,6 +113,11 @@
   border-color: var(--status-danger);
 }
 
+/* Product dropdown: the free-text input shown only after picking "Diğer" */
+.spField .spProductOther {
+  margin-block-start: 8px;
+}
+
 .spHint {
   margin-block-start: 6px;
   font-size: 12px;

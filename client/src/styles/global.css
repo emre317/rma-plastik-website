@@ -6100,195 +6100,153 @@ button.contactChannel {
     visibility 0s;
 }
 
-/* Support bubble: a small choice popover instead of a tooltip */
+/* Support bubble: a centered choice dialog, the same mechanics as the meeting dialog (.mtModal in meetings.css) */
 
-.floatingContactPopover {
+.spChoiceModal {
+  position: fixed;
+  inset: 0;
+  z-index: 1210;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 220ms ease, visibility 0s linear 220ms;
+}
+
+.spChoiceModal.open {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 220ms ease, visibility 0s;
+}
+
+.spChoiceBackdrop {
   position: absolute;
+  inset: 0;
+  background: rgba(16, 19, 23, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
 
-  top: 50%;
-
-  inset-inline-end: calc(100% + 14px);
-
-  transform: translateY(-50%);
-
-  width: 248px;
-
-  padding: 10px;
-
-  border-radius: var(--radius-md);
-
-  background: #fff;
-
-  box-shadow: 0 18px 44px -14px rgba(16, 19, 23, 0.4);
-
-  border: 1px solid rgba(16, 19, 23, 0.08);
-
+.spChoiceDialog {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 32px 28px 28px;
   display: flex;
-
   flex-direction: column;
-
-  gap: 6px;
-
-  animation: bubbleIn 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55);
+  transform: translateY(16px) scale(0.985);
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.floatingContactPopoverHead {
-  display: flex;
-
-  align-items: center;
-
-  justify-content: space-between;
-
-  padding: 2px 6px 6px;
-
-  font-size: 12px;
-
-  font-weight: 700;
-
-  letter-spacing: 0.02em;
-
-  text-transform: uppercase;
-
-  color: var(--ink-500);
-}
-
-/*
-  Higher specificity than ".floatingContactItem :is(a, button)" (the round
-  bubble buttons): these two are plain buttons nested inside that same <li>,
-  not bubbles, and must not inherit the 54px circle/overflow-hidden rules.
-*/
-.floatingContactPopover button.floatingContactPopoverHeadClose {
-  position: static;
-
-  display: grid;
-
-  place-items: center;
-
-  width: 22px;
-
-  height: 22px;
-
-  border: 0;
-
-  border-radius: 50%;
-
-  overflow: visible;
-
-  color: var(--ink-500);
-
-  background: none;
-
-  box-shadow: none;
-
-  transition: background 160ms ease, color 160ms ease;
-}
-
-.floatingContactPopover button.floatingContactPopoverHeadClose:hover,
-.floatingContactPopover button.floatingContactPopoverHeadClose:focus-visible {
-  background: var(--ink-100);
-
-  color: var(--ink-900);
-
+.spChoiceModal.open .spChoiceDialog {
   transform: none;
-
-  box-shadow: none;
 }
 
-.floatingContactPopoverHead svg {
-  width: 14px;
-
-  height: 14px;
-}
-
-.floatingContactPopover button.floatingContactPopoverOption {
-  position: static;
-
-  width: 100%;
-
-  height: auto;
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 12px;
-
-  padding: 10px;
-
-  border: 0;
-
-  border-radius: var(--radius-sm);
-
-  overflow: visible;
-
-  text-align: start;
-
-  color: inherit;
-
-  background: none;
-
-  box-shadow: none;
-
-  transition: background 160ms ease;
-}
-
-.floatingContactPopover button.floatingContactPopoverOption:hover,
-.floatingContactPopover button.floatingContactPopoverOption:focus-visible {
-  background: var(--ink-100);
-
-  transform: none;
-
-  box-shadow: none;
-}
-
-.floatingContactPopoverIcon {
+.spChoiceClose {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  width: 40px;
+  height: 40px;
   display: grid;
-
-  flex: none;
-
   place-items: center;
-
-  width: 36px;
-
-  height: 36px;
-
-  border-radius: 10px;
-
-  color: #6d4fe0;
-
-  background: rgba(109, 79, 224, 0.1);
+  border: 1px solid var(--ink-150);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--ink-700);
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
 }
 
-.floatingContactPopoverIcon svg {
+.spChoiceClose:hover {
+  background: var(--ink-100);
+  transform: rotate(90deg);
+}
+
+.spChoiceClose svg {
   width: 18px;
-
   height: 18px;
 }
 
-.floatingContactPopoverOption strong {
-  display: block;
+.spChoiceIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  color: #6d4fe0;
+  background: rgba(109, 79, 224, 0.1);
+}
 
-  font-size: 14px;
+.spChoiceIcon svg {
+  width: 26px;
+  height: 26px;
+}
 
+.spChoiceDialog h2 {
+  margin: 0 0 16px;
+  padding-inline-end: 36px;
+  font-size: 19px;
+  font-weight: 800;
   color: var(--ink-900);
 }
 
-.floatingContactPopoverOption small {
-  display: block;
-
-  margin-top: 2px;
-
-  font-size: 12px;
-
-  color: var(--ink-500);
+.spChoiceOption {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--ink-150);
+  border-radius: var(--radius-md);
+  text-align: start;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
 }
 
-@media (max-width: 640px) {
-  .floatingContactPopover {
-    inset-inline-end: calc(100% + 8px);
+.spChoiceOption + .spChoiceOption {
+  margin-top: 10px;
+}
 
-    width: 220px;
-  }
+.spChoiceOption:hover,
+.spChoiceOption:focus-visible {
+  background: var(--ink-050);
+  border-color: rgba(109, 79, 224, 0.35);
+}
+
+.spChoiceOptionIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #6d4fe0;
+  background: rgba(109, 79, 224, 0.1);
+}
+
+.spChoiceOptionIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.spChoiceOption strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink-900);
+}
+
+.spChoiceOption small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink-500);
 }
 
 /* WhatsApp: soft pulse to draw attention */
@@ -40493,74 +40451,10 @@ html[lang="ar"] .pgBody small {
   margin-top: 2mm;
 }
 
-/* Admin menu: collapsible groups (AdminSidebar, e.g. İçerik) */
+/* Admin menu: section groups (AdminSidebar) */
 .adNavItems {
   display: grid;
   gap: 2px;
-}
-
-.adNavItems[hidden] {
-  display: none;
-}
-
-.adSidebar .adNavToggle {
-  width: 100%;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  font-family: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: color 160ms ease, background 160ms ease;
-}
-
-.adSidebar .adNavToggle:hover:not(:disabled) {
-  color: rgba(255, 255, 255, 0.75);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.adSidebar .adNavToggle:disabled {
-  cursor: default;
-}
-
-.adNavToggle > span:first-child {
-  flex: 1;
-}
-
-.adNavCount {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 10px;
-  letter-spacing: 0;
-}
-
-.adNavChevron {
-  width: 14px;
-  height: 14px;
-  transition: transform 200ms ease;
-}
-
-.adNavGroup.expanded .adNavChevron {
-  transform: rotate(180deg);
-}
-
-.adNavGroup.collapsible.expanded .adNavItems {
-  animation: adNavOpen 180ms ease both;
-}
-
-@keyframes adNavOpen {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
 }
 
 /* Admin · product family: "Standart özellikler" editor */

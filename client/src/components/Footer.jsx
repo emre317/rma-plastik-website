@@ -218,6 +218,12 @@ export default function Footer() {
                   {t('footer.links.requestQuote')}
                 </button>
               </li>
+
+              <li>
+                <LocalizedLink to="/support" className="footerQuoteLink">
+                  {t('footer.links.support')}
+                </LocalizedLink>
+              </li>
             </ul>
           </div>
 

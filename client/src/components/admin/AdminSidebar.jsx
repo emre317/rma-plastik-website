@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Award, BarChart3, Boxes, Briefcase, CalendarDays, ChevronDown, Camera, Factory, ExternalLink, FileText, Inbox, LayoutDashboard, LifeBuoy, LogOut, MapPin, Menu, PlayCircle, Settings, Table2, Type, UserPlus, Users, X, History,
+  Award, BarChart3, Boxes, Briefcase, CalendarDays, Camera, Factory, ExternalLink, FileText, Inbox, LayoutDashboard, LifeBuoy, LogOut, MapPin, Menu, PlayCircle, Settings, Table2, Type, UserPlus, Users, X, History,
 } from 'lucide-react';
 
 import { getMeetingSummary, getUnreadLeadCount, getUnreadQuoteCount, getUnreadSupportCount } from '../../services/adminApi';
@@ -27,25 +27,17 @@ const NAV = [
     ],
   },
   {
-    group: 'Destek',
-    collapsible: true,
-    items: [
-      { to: '/admin/support', label: 'Destek Talepleri', icon: LifeBuoy, hint: 'İade, değişim, teknik destek, arıza ve şikayet talepleri', badge: 'tickets', area: 'support' },
-    ],
-  },
-  {
     group: 'Satış',
-    collapsible: true,
     items: [
       { to: '/admin/quotes', label: 'Teklif Talepleri', icon: Inbox, badge: true, area: 'sales' },
       { to: '/admin/quote-reports', label: 'Satış Raporu', icon: BarChart3, hint: 'Ülke, ürün, kanal ve kazanma oranı', area: 'sales' },
       { to: '/admin/meetings', label: 'Toplantılar', icon: CalendarDays, hint: 'Yüz yüze ve online toplantı talepleri', badge: 'meetings', area: 'sales' },
       { to: '/admin/leads', label: 'Potansiyel Müşteriler', icon: UserPlus, hint: 'Kataloğu indiren ziyaretçiler', badge: 'leads', area: 'sales' },
+      { to: '/admin/support', label: 'Destek Talepleri', icon: LifeBuoy, hint: 'İade, değişim, teknik destek, arıza ve şikayet talepleri', badge: 'tickets', area: 'support' },
     ],
   },
   {
     group: 'Katalog',
-    collapsible: true,
     items: [
       { to: '/admin/product-groups', label: 'Ürün Grupları', icon: Boxes, hint: 'Menüdeki ve Ürünler sayfasındaki gruplar', area: 'content' },
       { to: '/admin/product-families', label: 'Ürün Tabloları', icon: Table2, hint: 'Ürün ve su deposu modelleri', area: 'content' },
@@ -55,7 +47,6 @@ const NAV = [
   },
   {
     group: 'İçerik',
-    collapsible: true,
     items: [
       { to: '/admin/posts', label: 'Blog Yazıları', icon: FileText, area: 'content' },
       { to: '/admin/projects', label: 'Referans Projeler', icon: Briefcase, hint: 'Özel üretim projeleri', area: 'content' },
@@ -67,7 +58,6 @@ const NAV = [
   },
   {
     group: 'Ayarlar',
-    collapsible: true,
     items: [
       { to: '/admin/settings', label: 'Site Ayarları', icon: Settings, hint: 'Telefon, e-posta, adres', area: 'settings' },
       { to: '/admin/users', label: 'Kullanıcılar', icon: Users, hint: 'Panel hesapları, roller ve şifreler', area: 'users' },
@@ -75,28 +65,6 @@ const NAV = [
     ],
   },
 ];
-
-// Menu groups open and close with their title; the ones the user closed are
-// kept per browser. At first only Ayarlar is closed (v2: new default for all).
-const GROUPS_KEY = 'rma_admin_closed_groups_v2';
-const DEFAULT_CLOSED = ['Ayarlar'];
-
-function readClosedGroups() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(GROUPS_KEY) || 'null');
-    return Array.isArray(saved) ? saved : DEFAULT_CLOSED;
-  } catch {
-    return DEFAULT_CLOSED;
-  }
-}
-
-function saveClosedGroups(list) {
-  try {
-    localStorage.setItem(GROUPS_KEY, JSON.stringify(list));
-  } catch {
-    // Private mode: the choice lasts for this page only
-  }
-}
 
 export default function AdminSidebar() {
   const navigate = useNavigate();
@@ -117,14 +85,6 @@ export default function AdminSidebar() {
   const [pendingMeetings, setPendingMeetings] = useState(0);
   const [newTickets, setNewTickets] = useState(0);
   const [open, setOpen] = useState(false);
-  const [closedGroups, setClosedGroups] = useState(readClosedGroups);
-
-  const toggleGroup = (group) =>
-    setClosedGroups((current) => {
-      const next = current.includes(group) ? current.filter((item) => item !== group) : [...current, group];
-      saveClosedGroups(next);
-      return next;
-    });
 
   // Phones: the menu closes after navigation
   useEffect(() => setOpen(false), [pathname]);
@@ -210,35 +170,10 @@ export default function AdminSidebar() {
         </div>
 
         <nav className="adNav" aria-label="Yönetim menüsü">
-          {nav.map((section) => {
-            const containsCurrent = section.items.some((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));
-            // A collapsible group is open when chosen, and always while one of its pages is shown
-            const expanded = !section.collapsible || containsCurrent || !closedGroups.includes(section.group);
-            const groupId = `adnav-${section.group}`;
-            // Unread / waiting counts of the pages inside, shown on a closed group
-            const badgeCount = (item) => (item.badge === true ? unread : item.badge === 'meetings' ? pendingMeetings : item.badge === 'leads' ? newLeads : item.badge === 'tickets' ? newTickets : 0);
-            const waiting = section.items.reduce((sum, item) => sum + badgeCount(item), 0);
-
-            return (
-            <div key={section.group || 'home'} className={`adNavGroup ${section.collapsible ? 'collapsible' : ''} ${expanded ? 'expanded' : ''}`}>
-              {section.group && (section.collapsible ? (
-                <button
-                  type="button"
-                  className="adNavLabel adNavToggle"
-                  aria-expanded={expanded}
-                  aria-controls={groupId}
-                  onClick={() => toggleGroup(section.group)}
-                  disabled={containsCurrent}
-                  title={containsCurrent ? 'Açık sayfa bu grupta' : undefined}
-                >
-                  <span>{section.group}</span>
-                  {!expanded && (waiting > 0
-                    ? <span className="adNavBadge" aria-label={`${waiting} bekleyen`}>{waiting}</span>
-                    : <span className="adNavCount">{section.items.length}</span>)}
-                  <ChevronDown aria-hidden="true" className="adNavChevron" />
-                </button>
-              ) : <span className="adNavLabel">{section.group}</span>)}
-              <div id={section.collapsible ? groupId : undefined} className="adNavItems" hidden={!expanded}>
+          {nav.map((section) => (
+            <div key={section.group || 'home'} className="adNavGroup">
+              {section.group && <span className="adNavLabel">{section.group}</span>}
+              <div className="adNavItems">
               {section.items.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} title={item.hint} className={({ isActive }) => (isActive ? 'active' : '')}>
                   <item.icon aria-hidden="true" />
@@ -259,9 +194,7 @@ export default function AdminSidebar() {
               ))}
               </div>
             </div>
-            );
-          })}
-
+          ))}
         </nav>
 
         <div className="adSidebarFoot">

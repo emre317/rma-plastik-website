@@ -363,6 +363,7 @@ const tr = {
       waterTanks: 'Su Depoları',
       products: 'Ürünler',
       requestQuote: 'Teklif Al',
+      support: 'Destek Talebi Oluştur',
     },
     rights: 'Tüm hakları saklıdır.',
     social: {
@@ -1797,6 +1798,9 @@ const tr = {
       category: 'Bir kategori seçin',
       subject: 'Talebinizi kısaca özetleyin',
       product: 'Örn. RD 5000 Dikey Depo',
+      productChoose: 'Ürün veya ürün grubu seçin',
+      productOther: 'Diğer (listede yok)',
+      productSearch: 'Ürün ara…',
       orderRef: 'Varsa sipariş veya fatura numarası',
       message: 'Talebinizi detaylı şekilde açıklayın. Arıza bildiriminde sorunun ne zaman başladığını ve nasıl ortaya çıktığını belirtmeniz süreci hızlandırır.',
     },

@@ -13,8 +13,9 @@ import company from '../../data/company';
   email) fixed to the side of the screen: solid, high-contrast bubbles (brand
   red, WhatsApp green, phone blue, e-mail black) with a white ring; a tooltip
   slides out on hover. The meeting bubble opens the meeting request dialog;
-  the support bubble opens a small choice (new request / track a request)
-  instead of navigating straight away.
+  the support bubble opens a centered choice dialog (new request / track a
+  request), the same way the meeting dialog opens, instead of navigating
+  straight away.
 */
 export default function FloatingContact() {
   const { t } = useTranslation();
@@ -22,23 +23,27 @@ export default function FloatingContact() {
   const { code: lang } = useLanguage();
   const navigate = useNavigate();
   const [supportOpen, setSupportOpen] = useState(false);
-  const supportRef = useRef(null);
+  const closeRef = useRef(null);
 
+  // Scroll lock, Escape and starting focus, the same as the meeting dialog
   useEffect(() => {
     if (!supportOpen) return undefined;
 
-    const onPointerDown = (event) => {
-      if (!supportRef.current?.contains(event.target)) setSupportOpen(false);
-    };
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = setTimeout(() => closeRef.current?.focus(), 60);
+
     const onKeyDown = (event) => {
       if (event.key === 'Escape') setSupportOpen(false);
     };
-
-    document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
+      clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
+      previousFocus?.focus?.();
     };
   }, [supportOpen]);
 
@@ -53,32 +58,8 @@ export default function FloatingContact() {
       label: t('floatingContact.support'),
       icon: LifeBuoy,
       color: '#6d4fe0',
-      onClick: () => setSupportOpen((current) => !current),
-      ref: supportRef,
-      popup: supportOpen && (
-        <div className="floatingContactPopover" role="dialog" aria-label={t('floatingContact.supportChoose')}>
-          <div className="floatingContactPopoverHead">
-            <span>{t('floatingContact.supportChoose')}</span>
-            <button type="button" className="floatingContactPopoverHeadClose" onClick={() => setSupportOpen(false)} aria-label={t('floatingContact.supportClose')}>
-              <X aria-hidden="true" />
-            </button>
-          </div>
-          <button type="button" className="floatingContactPopoverOption" onClick={() => goToSupport('new')}>
-            <span className="floatingContactPopoverIcon" aria-hidden="true"><SquarePen /></span>
-            <span>
-              <strong>{t('floatingContact.supportNew')}</strong>
-              <small>{t('floatingContact.supportNewHint')}</small>
-            </span>
-          </button>
-          <button type="button" className="floatingContactPopoverOption" onClick={() => goToSupport('track')}>
-            <span className="floatingContactPopoverIcon" aria-hidden="true"><Search /></span>
-            <span>
-              <strong>{t('floatingContact.supportTrack')}</strong>
-              <small>{t('floatingContact.supportTrackHint')}</small>
-            </span>
-          </button>
-        </div>
-      ),
+      onClick: () => setSupportOpen(true),
+      modal: true,
     },
     {
       key: 'meeting',
@@ -112,48 +93,77 @@ export default function FloatingContact() {
   ].filter(Boolean);
 
   return (
-    <nav className="floatingContact" data-track-area="floating_bubbles" aria-label={t('floatingContact.label')}>
-      <ul>
-        {items.map((item, index) => {
-          const inner = (
-            <>
-              <span className="floatingContactFill" aria-hidden="true" />
-              <item.icon className="floatingContactIcon" aria-hidden="true" />
-            </>
-          );
+    <>
+      <nav className="floatingContact" data-track-area="floating_bubbles" aria-label={t('floatingContact.label')}>
+        <ul>
+          {items.map((item, index) => {
+            const inner = (
+              <>
+                <span className="floatingContactFill" aria-hidden="true" />
+                <item.icon className="floatingContactIcon" aria-hidden="true" />
+              </>
+            );
 
-          return (
-            <li
-              key={item.key}
-              ref={item.ref}
-              className={`floatingContactItem floatingContact-${item.key}`}
-              style={{ '--bubble-color': item.color, '--bubble-delay': `${index * 90}ms` }}
-            >
-              {item.onClick ? (
-                <button type="button" onClick={item.onClick} aria-label={item.label} aria-haspopup="dialog" aria-expanded={item.popup ? Boolean(supportOpen) : undefined}>
-                  {inner}
-                </button>
-              ) : (
-                <a
-                  href={item.href}
-                  aria-label={item.label}
-                  {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  {inner}
-                </a>
-              )}
+            return (
+              <li
+                key={item.key}
+                className={`floatingContactItem floatingContact-${item.key}`}
+                style={{ '--bubble-color': item.color, '--bubble-delay': `${index * 90}ms` }}
+              >
+                {item.onClick ? (
+                  <button
+                    type="button"
+                    onClick={item.onClick}
+                    aria-label={item.label}
+                    {...(item.modal ? { 'aria-haspopup': 'dialog', 'aria-expanded': supportOpen } : {})}
+                  >
+                    {inner}
+                  </button>
+                ) : (
+                  <a
+                    href={item.href}
+                    aria-label={item.label}
+                    {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
+                    {inner}
+                  </a>
+                )}
 
-              {!item.popup && (
                 <span className="floatingContactTooltip" aria-hidden="true">
                   {item.label}
                 </span>
-              )}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
-              {item.popup}
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+      <div className={`spChoiceModal ${supportOpen ? 'open' : ''}`} aria-hidden={!supportOpen} inert={!supportOpen}>
+        <div className="spChoiceBackdrop" onClick={() => setSupportOpen(false)} />
+        <div className="spChoiceDialog" role="dialog" aria-modal="true" aria-labelledby="support-choice-title">
+          <button type="button" ref={closeRef} className="spChoiceClose" onClick={() => setSupportOpen(false)} aria-label={t('floatingContact.supportClose')}>
+            <X aria-hidden="true" />
+          </button>
+
+          <span className="spChoiceIcon" aria-hidden="true"><LifeBuoy /></span>
+          <h2 id="support-choice-title">{t('floatingContact.supportChoose')}</h2>
+
+          <button type="button" className="spChoiceOption" onClick={() => goToSupport('new')}>
+            <span className="spChoiceOptionIcon" aria-hidden="true"><SquarePen /></span>
+            <span>
+              <strong>{t('floatingContact.supportNew')}</strong>
+              <small>{t('floatingContact.supportNewHint')}</small>
+            </span>
+          </button>
+          <button type="button" className="spChoiceOption" onClick={() => goToSupport('track')}>
+            <span className="spChoiceOptionIcon" aria-hidden="true"><Search /></span>
+            <span>
+              <strong>{t('floatingContact.supportTrack')}</strong>
+              <small>{t('floatingContact.supportTrackHint')}</small>
+            </span>
+          </button>
+        </div>
+      </div>
+    </>
   );
 }

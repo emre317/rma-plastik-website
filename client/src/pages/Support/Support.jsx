@@ -9,15 +9,18 @@ import {
 import Seo from '../../seo/Seo';
 import PageHeader from '../../components/ui/PageHeader';
 import Arrow from '../../components/i18n/Arrow';
+import Dropdown from '../../components/ui/Dropdown';
 import { LocalizedLink } from '../../components/i18n/LocalizedLink';
 import useLanguage from '../../hooks/useLanguage';
 import company from '../../data/company';
+import portfolio from '../../data/productPortfolio';
 import { TICKET_FILE_TYPES, TICKET_MAX_FILES, TICKET_MAX_FILE_MB } from '../../data/ticketFiles';
 import { lookupSupportTicket, replySupportTicket, submitSupportTicket } from '../../services/api';
 import { visitAttribution } from '../../analytics/attribution';
 import { track } from '../../analytics/track';
 
 const CATEGORIES = ['return', 'exchange', 'technical', 'fault', 'complaint', 'product', 'other'];
+const OTHER_PRODUCT = '__other__';
 const STATUSES = ['new', 'inProgress', 'waitingCustomer', 'resolved', 'closed'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REFERENCE_PATTERN = /^DT-[0-9A-F]{6}$/i;
@@ -59,13 +62,17 @@ function StatusBadge({ status }) {
 /* ---------- "Yeni Talep" form ---------- */
 
 function NewTicketForm({ onSent }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { code: lang } = useLanguage();
   const uid = useId();
   const s = (key, options) => t(`support.${key}`, options);
   const id = (name) => `${uid}-${name}`;
+  // The Turkish title is stored regardless of site language, so the panel
+  // always shows the same product name whatever language the visitor used
+  const trT = i18n.getFixedT('tr');
 
   const [form, setForm] = useState(emptyForm);
+  const [productChoice, setProductChoice] = useState('');
   const [files, setFiles] = useState([]);
   const [fileNotes, setFileNotes] = useState([]);
   const [errors, setErrors] = useState({});
@@ -74,6 +81,11 @@ function NewTicketForm({ onSent }) {
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef(null);
   const formRef = useRef(null);
+
+  const productOptions = portfolio.map((item) => ({
+    value: trT(`productExplorer.items.${item.id}.title`),
+    label: t(`productExplorer.items.${item.id}.title`),
+  }));
 
   const set = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
@@ -180,11 +192,17 @@ function NewTicketForm({ onSent }) {
         </Field>
       </div>
 
-      <Field label={s('fields.category')} optional htmlFor={id('category')}>
-        <select id={id('category')} value={form.category} onChange={onInput('category')}>
-          <option value="">{s('placeholders.category')}</option>
-          {CATEGORIES.map((key) => <option key={key} value={key}>{s(`categories.${key}`)}</option>)}
-        </select>
+      <Field label={s('fields.category')} optional>
+        <Dropdown
+          value={form.category}
+          onChange={(value) => set('category', value)}
+          options={[
+            { value: '', label: s('placeholders.category') },
+            ...CATEGORIES.map((key) => ({ value: key, label: s(`categories.${key}`) })),
+          ]}
+          placeholder={s('placeholders.category')}
+          label={s('fields.category')}
+        />
       </Field>
 
       <Field label={`${s('fields.subject')} *`} error={errors.subject} htmlFor={id('subject')}>
@@ -192,8 +210,33 @@ function NewTicketForm({ onSent }) {
       </Field>
 
       <div className="spGrid2">
-        <Field label={s('fields.product')} optional htmlFor={id('product')}>
-          <input id={id('product')} type="text" maxLength={200} value={form.product} onChange={onInput('product')} placeholder={s('placeholders.product')} />
+        <Field label={s('fields.product')} optional>
+          <Dropdown
+            value={productChoice}
+            onChange={(value) => {
+              setProductChoice(value);
+              set('product', value === OTHER_PRODUCT ? '' : value);
+            }}
+            options={[
+              { value: '', label: s('placeholders.productChoose') },
+              ...productOptions,
+              { value: OTHER_PRODUCT, label: s('placeholders.productOther') },
+            ]}
+            placeholder={s('placeholders.productChoose')}
+            label={s('fields.product')}
+            searchable
+            searchPlaceholder={s('placeholders.productSearch')}
+          />
+          {productChoice === OTHER_PRODUCT && (
+            <input
+              className="spProductOther"
+              type="text"
+              maxLength={200}
+              value={form.product}
+              onChange={onInput('product')}
+              placeholder={s('placeholders.product')}
+            />
+          )}
         </Field>
         <Field label={s('fields.orderRef')} optional htmlFor={id('orderRef')}>
           <input id={id('orderRef')} type="text" maxLength={120} value={form.orderRef} onChange={onInput('orderRef')} placeholder={s('placeholders.orderRef')} />
