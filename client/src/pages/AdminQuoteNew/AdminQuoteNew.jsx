@@ -8,6 +8,7 @@ import {
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import useModelQuote from '../../hooks/useModelQuote';
+import { loadLanguage } from '../../i18n';
 import { createManualQuote, getQuoteAssignees, lookupQuoteCustomers } from '../../services/adminApi';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import portfolio from '../../data/productPortfolio';
@@ -235,14 +236,20 @@ export default function AdminQuoteNew() {
   // The chosen request language changed: keep already-added catalogue models'
   // stored name/details in step with it (the picker's own labels stay Turkish)
   useEffect(() => {
-    setItems((current) => current.map((item) => {
-      if (!item.ref) return item;
-      const [familyId, code] = item.ref.split('|');
-      const entry = catalogue.find((candidate) => candidate.family.id === familyId && candidate.row.code === code);
-      if (!entry) return item;
-      const product = quoteFor(entry.family, entry.row, form.language);
-      return { ...item, name: product.name, details: product.summary.join(' · ').slice(0, 600) };
-    }));
+    let cancelled = false;
+    // The language's texts first, otherwise the labels stay Turkish
+    loadLanguage(form.language).then(() => {
+      if (cancelled) return;
+      setItems((current) => current.map((item) => {
+        if (!item.ref) return item;
+        const [familyId, code] = item.ref.split('|');
+        const entry = catalogue.find((candidate) => candidate.family.id === familyId && candidate.row.code === code);
+        if (!entry) return item;
+        const product = quoteFor(entry.family, entry.row, form.language);
+        return { ...item, name: product.name, details: product.summary.join(' · ').slice(0, 600) };
+      }));
+    }).catch(() => {});
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.language]);
 

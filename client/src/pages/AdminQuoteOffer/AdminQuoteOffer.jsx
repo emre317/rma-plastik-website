@@ -9,6 +9,8 @@ import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
 import useModelQuote from '../../hooks/useModelQuote';
 import families from '../../data/productTables';
+import portfolio from '../../data/productPortfolio';
+import { loadLanguage } from '../../i18n';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import {
   downloadOfferRevisionPdf, fetchSharedOfferFiles, getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, offerFilesUrl,
@@ -58,6 +60,11 @@ const repFields = (user) => ({
   preparedByPhone: user?.phone || '',
   preparedByWhatsapp: true,
 });
+
+const DOCUMENT_LANGS = LANGS.map((item) => item.code);
+
+// A technical label in Turkish inside a description
+const TURKISH_LABEL = / · (Hacim \(lt\)|Çap \(cm\)|Yükseklik \(cm\)|En \(cm\)|Boy \(cm\)|Tip): /;
 
 /* The signed-in user in the sales team list (fresher than the copy kept at login) */
 function currentRep(team) {
@@ -210,27 +217,62 @@ export default function AdminQuoteOffer() {
   };
   const catalogueDetails = (name) => catalogueProduct(name)?.summary.join(' · ').slice(0, 600) || '';
 
+  // The panel is Turkish: the other languages' texts have to be loaded before a
+  // product can be described in the document's language
+  const [textsReady, setTextsReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(DOCUMENT_LANGS.map(loadLanguage))
+      .then(() => { if (!cancelled) setTextsReady(true); })
+      .catch(() => { if (!cancelled) setMessage({ type: 'error', text: 'Ürün metinleri yüklenemedi. Sayfayı yenileyin.' }); });
+    return () => { cancelled = true; };
+  }, []);
+
   // Suggestions while typing a line's product name
   const modelNames = useMemo(
-    () => (offer?.language ? families.flatMap((family) => family.rows.map((row) => quoteFor(family, row, offer.language).name)) : []),
-    [offer?.language, quoteFor],
+    () => (textsReady && offer?.language ? families.flatMap((family) => family.rows.map((row) => quoteFor(family, row, offer.language).name)) : []),
+    [textsReady, offer?.language, quoteFor],
   );
 
-  // Opening a proforma: lines of a recognised model that have no description
-  // (added before the description was filled automatically) get it, once
-  const filledFor = useRef(null);
+  // A line's catalogue name and description in the document's language. Texts
+  // written by hand are left as they are.
+  const localizeLine = (line) => {
+    const [match] = matchedOfferProducts({ lines: [line] });
+
+    if (!match) {
+      const titleIn = (groupId, code) => i18n.getFixedT(code)(`productExplorer.items.${groupId}.title`, { defaultValue: '' });
+      const group = portfolio.find((item) => DOCUMENT_LANGS.some((code) => titleIn(item.id, code) === line.name));
+      const name = group ? titleIn(group.id, offer.language) : '';
+      return name && name !== line.name ? { ...line, name } : line;
+    }
+
+    const products = DOCUMENT_LANGS.map((code) => quoteFor(match.family, match.row, code));
+    const target = products[DOCUMENT_LANGS.indexOf(offer.language)];
+    const summary = (product) => product.summary.join(' · ').slice(0, 600);
+    const details = String(line.details || '').trim();
+    const automatic = !details
+      || products.some((product) => summary(product) === details)
+      // Made before the language's texts were loaded: translated title, Turkish labels
+      || (offer.language !== 'tr' && details.split(' · ')[1] === match.row.code && TURKISH_LABEL.test(details));
+    const name = products.some((product) => product.name === line.name) ? target.name : line.name;
+    const nextDetails = automatic ? summary(target) : line.details;
+
+    return name === line.name && nextDetails === line.details ? line : { ...line, name, details: nextDetails };
+  };
+
+  // Opening a proforma or changing its language brings the lines into that language
+  const localizedFor = useRef('');
   useEffect(() => {
-    if (!offer || !quote || quote._id !== id || filledFor.current === id) return;
-    filledFor.current = id;
-    const lines = offer.lines.map((line) => {
-      const details = String(line.details || '').trim() ? '' : catalogueDetails(line.name);
-      return details ? { ...line, details } : line;
-    });
+    if (!textsReady || !offer || !quote || quote._id !== id) return;
+    const key = `${id}|${offer.language}`;
+    if (localizedFor.current === key) return;
+    localizedFor.current = key;
+    const lines = offer.lines.map(localizeLine);
     if (lines.every((line, index) => line === offer.lines[index])) return;
     setOffer({ ...offer, lines });
     setDirty(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, offer, quote]);
+  }, [textsReady, id, offer, quote]);
 
   const update = (changes) => {
     setOffer((current) => ({ ...current, ...changes }));
@@ -278,6 +320,7 @@ export default function AdminQuoteOffer() {
   // one was written by hand
   const fillDetails = (index, previousName) => {
     const line = offer.lines[index];
+    if (!textsReady) return;
     if (line.name === previousName && line.details.trim()) return;
     const automatic = !line.details.trim() || line.details === catalogueDetails(previousName);
     const details = catalogueDetails(line.name);
