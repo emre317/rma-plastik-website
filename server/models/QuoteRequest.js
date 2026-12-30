@@ -418,7 +418,7 @@ const quoteRequestSchema = new mongoose.Schema(
           paymentTerms: { type: String, trim: true, default: '', maxlength: 300 },
           validUntil: { type: Date, default: null },
           notes: { type: String, trim: true, default: '', maxlength: 2000 },
-          terms: { type: String, trim: true, default: '', maxlength: 3000 },
+          terms: { type: String, trim: true, default: '', maxlength: 10000 },
           preparedBy: { type: String, trim: true, default: '', maxlength: 120 },
           preparedByPhone: { type: String, trim: true, default: '', maxlength: 40 },
           // The sales representative shown on the proforma and in the e-mail (picked

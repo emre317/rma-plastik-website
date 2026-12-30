@@ -27914,6 +27914,16 @@ html[lang="ar"] .ecoBandEyebrow {
   line-height: 1.6;
 }
 
+.ofGeneralTerms {
+  gap: 3px;
+}
+
+.ofGeneralTerms p {
+  font-size: 9px;
+  line-height: 1.35;
+  text-align: justify;
+}
+
 .ofBank p {
   padding: 10px 14px;
   border-inline-start: 3px solid var(--of-accent);

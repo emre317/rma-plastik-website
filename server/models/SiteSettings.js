@@ -51,10 +51,10 @@ const siteSettingsSchema = new mongoose.Schema(
       ],
       default: [],
     },
-    offerTerms: str(3000),
+    offerTerms: str(10000),
     // Default general terms of English / Arabic proformas (Arabic falls back to English)
-    offerTermsEn: str(3000),
-    offerTermsAr: str(3000),
+    offerTermsEn: str(10000),
+    offerTermsAr: str(10000),
 
     // One-time catalogue changes already applied (services/catalogueMigrations.js)
     catalogueMigrations: { type: [String], default: [] },

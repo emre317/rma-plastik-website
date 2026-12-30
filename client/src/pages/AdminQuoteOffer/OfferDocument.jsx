@@ -158,9 +158,13 @@ const OfferDocument = forwardRef(function OfferDocument({ quote, offer, company 
       )}
 
       {offer.terms && (
-        <section className="ofBlock ofSmall" data-break>
+        <section className="ofBlock ofSmall ofGeneralTerms" data-break>
           <h2 className="ofLabel">{copy.terms}</h2>
-          <p dir="auto">{offer.terms}</p>
+          {/* One paragraph per line, so blank lines take no room and pages break between clauses */}
+          {offer.terms.split('\n').filter((line) => line.trim()).map((line, index) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <p key={index} dir="auto" data-break>{line.trim()}</p>
+          ))}
         </section>
       )}
 

@@ -1610,7 +1610,7 @@ function offerPayload(body = {}) {
     paymentTerms: cleanString(body.paymentTerms).slice(0, 300),
     validUntil: parseDay(body.validUntil) || null,
     notes: cleanString(body.notes).slice(0, 2000),
-    terms: cleanString(body.terms).slice(0, 3000),
+    terms: cleanString(body.terms).slice(0, 10000),
     preparedBy: cleanString(body.preparedBy).slice(0, 120),
     preparedByPhone: cleanString(body.preparedByPhone).slice(0, 40),
     preparedByTitle: cleanString(body.preparedByTitle).slice(0, 80),
@@ -1633,7 +1633,7 @@ export async function translateOfferTexts(req, res) {
     const texts = req.body?.texts && typeof req.body.texts === 'object' ? req.body.texts : {};
     const items = Object.entries(texts)
       .slice(0, 6)
-      .map(([id, text]) => ({ id: String(id).slice(0, 40), text: cleanString(text).slice(0, 3000), maxLength: 3000 }))
+      .map(([id, text]) => ({ id: String(id).slice(0, 40), text: cleanString(text).slice(0, 10000), maxLength: 10000 }))
       .filter((item) => item.text);
 
     if (!items.length) {

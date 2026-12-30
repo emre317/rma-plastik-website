@@ -24,7 +24,7 @@ const SETTINGS_FIELDS = [
 ];
 
 // Longer texts; every other field is at most 300 characters
-const SETTINGS_LIMITS = { companyLegalName: 200, taxOffice: 120, taxNumber: 40, taxInfo: 160, offerBankInfo: 800, offerTerms: 3000, offerTermsEn: 3000, offerTermsAr: 3000 };
+const SETTINGS_LIMITS = { companyLegalName: 200, taxOffice: 120, taxNumber: 40, taxInfo: 160, offerBankInfo: 800, offerTerms: 10000, offerTermsEn: 10000, offerTermsAr: 10000 };
 
 function str(value, max = 5000) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';

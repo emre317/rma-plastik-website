@@ -849,7 +849,7 @@ export default function AdminQuoteOffer() {
             </label>
             <label className="cmsField">
               <span>Genel Koşullar</span>
-              <textarea rows={4} value={offer.terms} maxLength={3000} onChange={(event) => update({ terms: event.target.value })} />
+              <textarea rows={4} value={offer.terms} maxLength={10000} onChange={(event) => update({ terms: event.target.value })} />
               <small>
                 Belge diline göre varsayılan metin gelir (Türkçe / İngilizce / Arapça); metinleri ve banka bilgilerini <Link to="/admin/settings">Site ayarları → Proforma fatura</Link> bölümünden girin.
                 {offer.language !== 'tr' && !defaultOfferTerms(settings, offer.language) && <strong> Bu dil için varsayılan genel koşul metni girilmemiş.</strong>}
