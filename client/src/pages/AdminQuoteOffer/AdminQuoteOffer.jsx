@@ -7,6 +7,8 @@ import {
 
 import useAdminApi from '../../hooks/useAdminApi';
 import usePageTitle from '../../hooks/usePageTitle';
+import useModelQuote from '../../hooks/useModelQuote';
+import families from '../../data/productTables';
 import { getAdminUser, notifyQuotesChanged } from '../../services/adminAuth';
 import {
   downloadOfferRevisionPdf, fetchSharedOfferFiles, getOfferTranslateStatus, getQuoteAssignees, getQuoteById, googleTranslateUrl, offerFilesUrl,
@@ -109,8 +111,10 @@ export default function AdminQuoteOffer() {
   const { id } = useParams();
   const { i18n } = useTranslation();
   const call = useAdminApi();
+  const quoteFor = useModelQuote();
   const docRef = useRef(null);
   const paperRef = useRef(null);
+  const nameBeforeEdit = useRef('');
   const datasheetRefs = useRef({});
   const [scale, setScale] = useState(0.6);
 
@@ -199,6 +203,19 @@ export default function AdminQuoteOffer() {
   const matchedProducts = useMemo(() => matchedOfferProducts(offer), [offer]);
   const datasheetT = useMemo(() => i18n.getFixedT(offer?.language || 'tr'), [i18n, offer?.language]);
 
+  // The catalogue model named in a line, as the quote form describes it
+  const catalogueProduct = (name) => {
+    const [match] = matchedOfferProducts({ lines: [{ name }] });
+    return match ? quoteFor(match.family, match.row, offer.language) : null;
+  };
+  const catalogueDetails = (name) => catalogueProduct(name)?.summary.join(' · ').slice(0, 600) || '';
+
+  // Suggestions while typing a line's product name
+  const modelNames = useMemo(
+    () => (offer?.language ? families.flatMap((family) => family.rows.map((row) => quoteFor(family, row, offer.language).name)) : []),
+    [offer?.language, quoteFor],
+  );
+
   const update = (changes) => {
     setOffer((current) => ({ ...current, ...changes }));
     setDirty(true);
@@ -240,6 +257,16 @@ export default function AdminQuoteOffer() {
 
   const updateLine = (index, changes) =>
     update({ lines: offer.lines.map((line, position) => (position === index ? { ...line, ...changes } : line)) });
+
+  // Leaving the name field: a recognised model brings its description, unless
+  // one was written by hand
+  const fillDetails = (index, previousName) => {
+    const line = offer.lines[index];
+    if (line.name === previousName && line.details.trim()) return;
+    const automatic = !line.details.trim() || line.details === catalogueDetails(previousName);
+    const details = catalogueDetails(line.name);
+    if (automatic && details && details !== line.details) updateLine(index, { details });
+  };
 
   const moveLine = (index, direction) => {
     const target = index + direction;
@@ -653,13 +680,20 @@ export default function AdminQuoteOffer() {
               <span className="adHint">{offer.lines.length} satır</span>
             </div>
 
+            <datalist id="adOfferModels">
+              {modelNames.map((name, position) => (
+                // eslint-disable-next-line react/no-array-index-key
+                <option key={position} value={name} />
+              ))}
+            </datalist>
+
             <ol className="adOfferLines">
               {offer.lines.map((line, index) => (
                 // eslint-disable-next-line react/no-array-index-key
                 <li key={index}>
                   <div className="adOfferLineHead">
                     <span className="adOfferLineIndex">{index + 1}</span>
-                    <input className="adOfferName" value={line.name} maxLength={200} placeholder="Ürün / hizmet adı" aria-label="Ürün adı" onChange={(event) => updateLine(index, { name: event.target.value })} />
+                    <input className="adOfferName" value={line.name} maxLength={200} placeholder="Ürün / hizmet adı veya model kodu (ör. RSM 24000)" aria-label="Ürün adı" list="adOfferModels" onFocus={(event) => { nameBeforeEdit.current = event.target.value; }} onBlur={() => fillDetails(index, nameBeforeEdit.current)} onChange={(event) => updateLine(index, { name: event.target.value })} />
                     <span className="adOfferLineTools">
                       <button type="button" className="adIconButton" onClick={() => moveLine(index, -1)} disabled={index === 0} aria-label="Yukarı">↑</button>
                       <button type="button" className="adIconButton" onClick={() => moveLine(index, 1)} disabled={index === offer.lines.length - 1} aria-label="Aşağı">↓</button>
