@@ -216,6 +216,22 @@ export default function AdminQuoteOffer() {
     [offer?.language, quoteFor],
   );
 
+  // Opening a proforma: lines of a recognised model that have no description
+  // (added before the description was filled automatically) get it, once
+  const filledFor = useRef(null);
+  useEffect(() => {
+    if (!offer || !quote || quote._id !== id || filledFor.current === id) return;
+    filledFor.current = id;
+    const lines = offer.lines.map((line) => {
+      const details = String(line.details || '').trim() ? '' : catalogueDetails(line.name);
+      return details ? { ...line, details } : line;
+    });
+    if (lines.every((line, index) => line === offer.lines[index])) return;
+    setOffer({ ...offer, lines });
+    setDirty(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, offer, quote]);
+
   const update = (changes) => {
     setOffer((current) => ({ ...current, ...changes }));
     setDirty(true);
